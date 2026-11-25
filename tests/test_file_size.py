@@ -25,7 +25,6 @@ TOO_LONG = {
     "frontend/js/tabs/orchestrator.js",
     "tests/backend/publishing/test_publisher_api.py",
     "tests/core/trackers/test_jira_client.py",
-    "tests/pipeline/runner/test_claude_runner.py",
 }
 
 
