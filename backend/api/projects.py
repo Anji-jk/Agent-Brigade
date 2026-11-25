@@ -4,7 +4,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request
 from sqlalchemy.orm import Session
 
-import backend.services.projects as service
+import core.db.repositories.projects as service
 from backend.schemas.project import ProjectOut
 from core.db import get_session
 

@@ -16,12 +16,12 @@ from backend.api import health, orchestrator, planning, projects, publisher, run
 from backend.services.overview import OverviewService
 from backend.services.planning import Executor, PlanningService
 from backend.services.progress import ProgressService
-from backend.services.projects import sync_env_project
 from backend.services.publisher import PublisherService
 from backend.services.run_control import Launcher, RunControlService
 from backend.services.task_continue import ContinueService
 from backend.services.task_control import TaskControlService
 from core.db import get_session, init_db, make_engine
+from core.db.repositories.projects import sync_env_project
 from core.settings import Settings, get_settings
 from core.trackers.jira.client import JiraClient
 from pipeline.control.launch import launch_loop
