@@ -1,11 +1,11 @@
 import pytest
 
 from pipeline.planning import __main__ as cli
-from pipeline.planning.plan_file import load_plan
-from pipeline.planning.planner import plan_story
+from pipeline.planning.agent.planner import plan_story
+from pipeline.planning.plan.plan_file import load_plan
 from tests.pipeline.planning.planning_setup import GOOD, jira_board, planned, planner, project
+from tests.pipeline.planning.ready.test_readiness import settings as make_settings
 from tests.pipeline.planning.story_samples import story
-from tests.pipeline.planning.test_readiness import settings as make_settings
 
 
 class Client:

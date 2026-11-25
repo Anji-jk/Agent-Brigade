@@ -1,6 +1,6 @@
 import pytest
 
-from pipeline.planning.safety import prohibitions
+from pipeline.planning.ready.safety import prohibitions
 
 
 @pytest.mark.parametrize(

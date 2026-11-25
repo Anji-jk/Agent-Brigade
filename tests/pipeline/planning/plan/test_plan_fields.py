@@ -1,6 +1,6 @@
 import pytest
 
-from pipeline.planning.plan_fields import PlanValidationError, check_task
+from pipeline.planning.plan.plan_fields import PlanValidationError, check_task
 
 
 def task(task_id="T1", **overrides):

@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
 
-from pipeline.planning.plan_fields import COMPLEXITIES
+from pipeline.planning.plan.plan_fields import COMPLEXITIES
 
 PROFILES_FILE = Path(__file__).resolve().with_name("profiles.toml")
 EFFORTS = ("low", "medium", "high", "xhigh", "max")

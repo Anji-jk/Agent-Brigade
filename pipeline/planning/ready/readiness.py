@@ -14,7 +14,7 @@ with the plan, and the build runs them once on the untouched story branch before
 
 Nothing here writes anything or starts an agent. It only reads Jira and Git.
 
-python -m pipeline.planning.readiness SMT-12
+python -m pipeline.planning.ready.readiness SMT-12
 """
 
 import argparse
@@ -25,7 +25,7 @@ from core.trackers.errors import TrackerError
 from core.trackers.jira.client import JiraClient
 from core.trackers.jira.story import read_story
 from core.trackers.models import Story
-from pipeline.planning.check_model import (
+from pipeline.planning.ready.check_model import (
     FAILED,
     GROUPS,
     LABELS,
@@ -36,8 +36,8 @@ from pipeline.planning.check_model import (
     StoryCheck,
     plural,
 )
-from pipeline.planning.folder_checks import check_checkout, check_project_files
-from pipeline.planning.story_checks import check_story
+from pipeline.planning.ready.folder_checks import check_checkout, check_project_files
+from pipeline.planning.ready.story_checks import check_story
 
 # The checks live in check_model, story_checks and folder_checks; they are named here too,
 # because this is the module the rest of the code (and python -m) uses.
@@ -103,7 +103,7 @@ def format_checks(result: StoryCheck) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="python -m pipeline.planning.readiness")
+    parser = argparse.ArgumentParser(prog="python -m pipeline.planning.ready.readiness")
     parser.add_argument("story", help="the story's Jira key, such as SMT-12")
     args = parser.parse_args(argv)
     settings = get_settings()

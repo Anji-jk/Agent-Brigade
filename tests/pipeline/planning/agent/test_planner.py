@@ -2,9 +2,9 @@ import json
 
 import pytest
 
-from pipeline.planning import planner as p
-from pipeline.planning.plan_file import load_plan
-from pipeline.planning.planner_limits import planner_limits
+from pipeline.planning.agent import planner as p
+from pipeline.planning.agent.planner_limits import planner_limits
+from pipeline.planning.plan.plan_file import load_plan
 from pipeline.runner.agent_types import AgentError
 from tests.pipeline.planning.planning_setup import GOOD, planned, planner, project
 from tests.pipeline.planning.story_samples import ANSWER, answer, story, work_item

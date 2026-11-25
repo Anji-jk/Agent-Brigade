@@ -13,9 +13,9 @@ from pathlib import PurePosixPath
 from typing import Any
 
 from core.trackers.models import Story, WorkItem
-from pipeline.planning.plan_fields import PlanValidationError
-from pipeline.planning.plan_file import validate_tasks
-from pipeline.planning.story_tasks import jira_tasks
+from pipeline.planning.plan.plan_fields import PlanValidationError
+from pipeline.planning.plan.plan_file import validate_tasks
+from pipeline.planning.plan.story_tasks import jira_tasks
 
 WAITING, APPROVED = "waiting", "approved"
 PLANNER_FIELDS = (

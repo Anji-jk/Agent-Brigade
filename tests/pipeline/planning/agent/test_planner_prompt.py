@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from pipeline.planning.planner_prompt import fix_prompt, planner_prompt
+from pipeline.planning.agent.planner_prompt import fix_prompt, planner_prompt
 from tests.pipeline.planning.planning_setup import planned
 from tests.pipeline.planning.story_samples import story, work_item
 

@@ -25,7 +25,7 @@ from core.settings import Settings
 from pipeline.control.process.launch import loop_alive
 from pipeline.control.process.processes import CommandLine, command_line
 from pipeline.control.signals import task_control as control
-from pipeline.planning.plan_file import PlanFileError, load_plan
+from pipeline.planning.plan.plan_file import PlanFileError, load_plan
 from pipeline.stages.attempt_log import attempt_dir
 from pipeline.stages.interrupt import settle_waiting
 from pipeline.stages.schedule import MERGED, task_states

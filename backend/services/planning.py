@@ -40,8 +40,8 @@ from core.trackers.jira.client import JiraClient
 from core.trackers.jira.story import check_story_key, read_story
 from core.trackers.jira.sync import SyncResult, sync_board
 from pipeline.planning.approval import ApprovalError, approve_plan, mark_superseded
-from pipeline.planning.plan_file import PlanFileError, load_plan
-from pipeline.planning.readiness import StoryCheck, run_checks
+from pipeline.planning.plan.plan_file import PlanFileError, load_plan
+from pipeline.planning.ready.readiness import StoryCheck, run_checks
 from pipeline.runner.agent_types import AgentRunner
 from pipeline.workspace.vcs.git import repository_root
 

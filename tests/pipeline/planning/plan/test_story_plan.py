@@ -1,8 +1,8 @@
 import pytest
 
-from pipeline.planning import story_plan as sp
-from pipeline.planning.plan_fields import PlanValidationError
-from pipeline.planning.plan_file import validate_tasks
+from pipeline.planning.plan import story_plan as sp
+from pipeline.planning.plan.plan_fields import PlanValidationError
+from pipeline.planning.plan.plan_file import validate_tasks
 from tests.pipeline.planning.story_samples import ANSWER, answer, entry, story
 
 

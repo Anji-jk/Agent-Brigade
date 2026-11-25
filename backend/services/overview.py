@@ -30,7 +30,7 @@ from core.db.repositories.projects import sync_env_project
 from core.runs import run_directory
 from core.settings import Settings
 from pipeline.control.process import state
-from pipeline.planning.plan_file import PlanFileError, load_plan
+from pipeline.planning.plan.plan_file import PlanFileError, load_plan
 
 FINISHED, RUNNING, STOPPED, FAILED, INTERRUPTED = (
     "finished",

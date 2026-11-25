@@ -34,7 +34,7 @@ from core.trackers.jira.client import JiraClient
 from pipeline.control.process.heartbeat import beating
 from pipeline.jira_sync.background import BackgroundSync
 from pipeline.jira_sync.hook import make_sync
-from pipeline.planning.plan_order import overlapping_tasks
+from pipeline.planning.plan.plan_order import overlapping_tasks
 from pipeline.runner.agent_types import AgentRunner
 from pipeline.stages import events
 from pipeline.stages.attempt_log import AttemptLog

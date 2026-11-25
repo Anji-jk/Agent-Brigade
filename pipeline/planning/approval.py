@@ -19,8 +19,8 @@ from core.runs import utc_now
 from core.trackers.errors import TrackerError
 from core.trackers.jira.client import JiraClient
 from core.trackers.jira.story import read_story
-from pipeline.planning.plan_file import PlanFileError, load_plan, save_approval
-from pipeline.planning.story_plan import APPROVED
+from pipeline.planning.plan.plan_file import PlanFileError, load_plan, save_approval
+from pipeline.planning.plan.story_plan import APPROVED
 
 SUPERSEDED = "superseded"
 

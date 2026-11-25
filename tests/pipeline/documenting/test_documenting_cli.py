@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 from pipeline.documenting import __main__ as cli
-from pipeline.planning.plan_file import PlanFileError
+from pipeline.planning.plan.plan_file import PlanFileError
 
 TASKS = [
     {"jira_key": "SMT-57", "title": "Backend: endpoint"},

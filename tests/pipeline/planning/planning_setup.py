@@ -2,11 +2,11 @@
 
 import json
 
-from pipeline.planning.planner import plan_story
+from pipeline.planning.agent.planner import plan_story
 from tests.doubles.claude import FakeClaude
 from tests.doubles.jira import FakeJira
+from tests.pipeline.planning.ready.test_readiness import ready_project, settings
 from tests.pipeline.planning.story_samples import ANSWER, story
-from tests.pipeline.planning.test_readiness import ready_project, settings
 
 GOOD = json.dumps(ANSWER)
 

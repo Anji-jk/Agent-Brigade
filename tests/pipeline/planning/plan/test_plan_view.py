@@ -1,6 +1,6 @@
 import json
 
-from pipeline.planning.plan_view import format_plan
+from pipeline.planning.plan.plan_view import format_plan
 from tests.pipeline.planning.planning_setup import planned
 from tests.pipeline.planning.story_samples import answer
 

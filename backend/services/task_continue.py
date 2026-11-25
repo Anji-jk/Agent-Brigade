@@ -31,7 +31,7 @@ from pipeline.control.process.processes import CommandLine, command_line
 from pipeline.control.process.state import STOPPED, build_state
 from pipeline.control.signals import continue_request
 from pipeline.control.signals import task_control as control
-from pipeline.planning.plan_file import PlanFileError, load_plan
+from pipeline.planning.plan.plan_file import PlanFileError, load_plan
 from pipeline.stages import checkpoint
 from pipeline.stages.attempt_resume import resume_ready
 from pipeline.stages.errors import BuildError

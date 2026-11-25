@@ -2,9 +2,9 @@ import json
 
 import pytest
 
-from pipeline.planning import plan_file as pf
-from pipeline.planning.plan_fields import PlanValidationError
-from pipeline.planning.plan_file import PlanFileError
+from pipeline.planning.plan import plan_file as pf
+from pipeline.planning.plan.plan_fields import PlanValidationError
+from pipeline.planning.plan.plan_file import PlanFileError
 
 
 def task(task_id="T1", **overrides):

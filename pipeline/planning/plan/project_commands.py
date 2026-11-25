@@ -19,7 +19,7 @@ import re
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from pipeline.planning.plan_fields import PlanValidationError
+from pipeline.planning.plan.plan_fields import PlanValidationError
 
 SETUP, CHECKS = "setup", "project_checks"
 KINDS = (SETUP, CHECKS)

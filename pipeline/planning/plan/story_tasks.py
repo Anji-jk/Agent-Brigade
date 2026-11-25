@@ -8,7 +8,7 @@ import re
 from typing import Any
 
 from core.trackers.models import Story
-from pipeline.planning.plan_fields import MAX_TASKS, MAX_TEXT, MAX_TITLE, PlanValidationError
+from pipeline.planning.plan.plan_fields import MAX_TASKS, MAX_TEXT, MAX_TITLE, PlanValidationError
 
 _BULLET = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s*)?")
 

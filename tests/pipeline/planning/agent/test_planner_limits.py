@@ -1,6 +1,10 @@
 import pytest
 
-from pipeline.planning.planner_limits import PlannerLimits, load_planner_limits, planner_limits
+from pipeline.planning.agent.planner_limits import (
+    PlannerLimits,
+    load_planner_limits,
+    planner_limits,
+)
 from pipeline.planning.profiles import ProfileError, load_profiles
 
 GOOD = """

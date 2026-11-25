@@ -4,7 +4,7 @@ from pydantic import SecretStr
 
 from core.settings import Settings
 from core.trackers.models import Epic, Story, WorkItem
-from pipeline.planning import readiness as r
+from pipeline.planning.ready import readiness as r
 from tests.doubles.jira import FakeJira
 from tests.pipeline.workspace.repo import git, make_repo
 

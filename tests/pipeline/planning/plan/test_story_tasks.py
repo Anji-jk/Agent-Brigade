@@ -1,7 +1,7 @@
 import pytest
 
-from pipeline.planning import story_tasks as st
-from pipeline.planning.plan_fields import PlanValidationError
+from pipeline.planning.plan import story_tasks as st
+from pipeline.planning.plan.plan_fields import PlanValidationError
 from tests.pipeline.planning.story_samples import story, work_item
 
 

@@ -1,8 +1,8 @@
 """The story checks: sub-tasks, acceptance criteria, forbidden work, blocked-by loops."""
 
 from core.trackers.models import Story
-from pipeline.planning.check_model import FAILED, OK, Check, plural
-from pipeline.planning.safety import prohibitions
+from pipeline.planning.ready.check_model import FAILED, OK, Check, plural
+from pipeline.planning.ready.safety import prohibitions
 
 
 def _loops(story: Story) -> list[str]:

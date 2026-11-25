@@ -3,7 +3,7 @@
 import json
 
 from core.files.atomic import write_json_atomic
-from pipeline.planning.plan_file import load_plan, plan_path
+from pipeline.planning.plan.plan_file import load_plan, plan_path
 from pipeline.runner.agent_types import AgentError, AgentReply
 from pipeline.stages.builder_run import build_attempt
 from pipeline.stages.check_report import write_check_report

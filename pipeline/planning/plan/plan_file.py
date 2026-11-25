@@ -12,9 +12,9 @@ from typing import Any
 
 from core.files.atomic import write_json_atomic
 from core.runs import project_folder, run_directory, utc_now
-from pipeline.planning.plan_fields import MAX_TASKS, PlanValidationError, check_task
-from pipeline.planning.plan_order import check_order
-from pipeline.planning.project_commands import check_command_lists
+from pipeline.planning.plan.plan_fields import MAX_TASKS, PlanValidationError, check_task
+from pipeline.planning.plan.plan_order import check_order
+from pipeline.planning.plan.project_commands import check_command_lists
 
 SCHEMA_VERSION = 2
 PLAN_FILE_NAME = "plan.json"

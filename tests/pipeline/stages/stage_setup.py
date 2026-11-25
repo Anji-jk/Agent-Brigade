@@ -2,9 +2,9 @@
 
 import sys
 
-from pipeline.planning.plan_file import save_plan
-from tests.pipeline.planning.test_plan_file import document, task
-from tests.pipeline.planning.test_readiness import settings
+from pipeline.planning.plan.plan_file import save_plan
+from tests.pipeline.planning.plan.test_plan_file import document, task
+from tests.pipeline.planning.ready.test_readiness import settings
 from tests.pipeline.workspace.repo import git, make_repo
 
 RUN = "SMT-61-20261113-6b1a"

@@ -10,7 +10,7 @@ from pipeline.planning.approval import (
     approve_plan,
     mark_superseded,
 )
-from pipeline.planning.plan_file import load_plan
+from pipeline.planning.plan.plan_file import load_plan
 from tests.pipeline.planning.planning_setup import jira_board, planned
 from tests.pipeline.planning.story_samples import answer
 

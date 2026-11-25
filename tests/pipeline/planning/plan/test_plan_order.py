@@ -1,7 +1,7 @@
 import pytest
 
-from pipeline.planning.plan_fields import PlanValidationError
-from pipeline.planning.plan_order import check_order, overlapping_tasks
+from pipeline.planning.plan.plan_fields import PlanValidationError
+from pipeline.planning.plan.plan_order import check_order, overlapping_tasks
 
 
 def task(task_id="T1", **overrides):

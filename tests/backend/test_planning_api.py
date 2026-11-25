@@ -8,11 +8,11 @@ from backend.main import create_app
 from core.db import get_session, make_engine
 from core.db.repositories import story_runs
 from core.trackers.jira.story import read_story
-from pipeline.planning.plan_file import load_plan
+from pipeline.planning.plan.plan_file import load_plan
 from tests.doubles.jira import SITE
 from tests.pipeline.planning.planning_setup import GOOD, jira_board, planner
+from tests.pipeline.planning.ready.test_readiness import ready_project, settings
 from tests.pipeline.planning.story_samples import answer
-from tests.pipeline.planning.test_readiness import ready_project, settings
 
 RUN_ID = re.compile(r"SMT-56-\d{8}-[0-9a-f]{4}")
 OTHER = json.dumps(answer(SMT_59={"complexity": "medium"}))

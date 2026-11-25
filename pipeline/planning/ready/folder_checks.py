@@ -2,8 +2,8 @@
 
 from pathlib import Path
 
-from pipeline.planning.check_model import FAILED, OK, WARNING, Check, plural
-from pipeline.planning.claude_md_check import check_project
+from pipeline.planning.ready.check_model import FAILED, OK, WARNING, Check, plural
+from pipeline.planning.ready.claude_md_check import check_project
 from pipeline.workspace.vcs import git
 
 

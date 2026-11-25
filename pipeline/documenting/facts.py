@@ -18,7 +18,7 @@ from pipeline.documenting.facts_model import (
     StoryFacts,
     TaskFact,
 )
-from pipeline.planning.plan_file import load_plan
+from pipeline.planning.plan.plan_file import load_plan
 from pipeline.workspace.vcs.git import GitError, run_git
 
 

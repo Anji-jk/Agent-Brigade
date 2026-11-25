@@ -1,5 +1,5 @@
 from pipeline.stages.builder_prompt import builder_prompt
-from tests.pipeline.planning.test_plan_file import task
+from tests.pipeline.planning.plan.test_plan_file import task
 
 
 def full_task():

@@ -12,17 +12,17 @@ from pathlib import Path
 from typing import Any
 
 from core.trackers.models import Story
-from pipeline.planning.plan_fields import PlanValidationError
-from pipeline.planning.plan_file import parse_planner_answer
-from pipeline.planning.planner_limits import planner_limits
-from pipeline.planning.planner_prompt import fix_prompt
-from pipeline.planning.project_commands import check_commands
-from pipeline.planning.story_plan import merge_planner_output
+from pipeline.planning.agent.planner_limits import planner_limits
+from pipeline.planning.agent.planner_prompt import fix_prompt
+from pipeline.planning.plan.plan_fields import PlanValidationError
+from pipeline.planning.plan.plan_file import parse_planner_answer
+from pipeline.planning.plan.project_commands import check_commands
+from pipeline.planning.plan.story_plan import merge_planner_output
 from pipeline.runner.agent_types import AgentError, AgentReply, AgentRequest, AgentRunner
 from pipeline.runner.command import path_rule, secret_rules
 from pipeline.workspace.vcs.git import repository_state
 
-REPO_ROOT = Path(__file__).resolve().parents[2]  # the Agent-Brigade folder
+REPO_ROOT = Path(__file__).resolve().parents[3]  # the Agent-Brigade folder
 AGENT = "planner"
 TOOLS = ("Read", "Grep", "Glob")
 FIX_ROUNDS = 1  # times a refused answer is sent back

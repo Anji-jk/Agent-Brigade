@@ -14,8 +14,8 @@ from pathlib import Path
 from typing import Any
 
 from core.settings import Settings
-from pipeline.planning.plan_file import load_plan
-from pipeline.planning.story_plan import APPROVED
+from pipeline.planning.plan.plan_file import load_plan
+from pipeline.planning.plan.story_plan import APPROVED
 from pipeline.stages.prepare_report import (
     AttemptReady,
     Prepared,

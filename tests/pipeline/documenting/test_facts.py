@@ -8,7 +8,7 @@ from core.db.repositories import merge_rows, story_runs
 from pipeline.documenting.facts import FactsError, collect_facts
 from pipeline.documenting.facts_format import format_facts
 from pipeline.documenting.facts_model import facts_path, write_facts
-from pipeline.planning.plan_file import PlanFileError
+from pipeline.planning.plan.plan_file import PlanFileError
 from tests.pipeline.stages.builder_setup import build_project
 from tests.pipeline.stages.stage_setup import RUN, approved_project
 from tests.pipeline.workspace.repo import git

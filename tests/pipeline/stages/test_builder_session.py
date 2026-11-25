@@ -1,7 +1,7 @@
 from pathlib import PureWindowsPath
 
 from pipeline.stages import builder_session as s
-from tests.pipeline.planning.test_plan_file import task
+from tests.pipeline.planning.plan.test_plan_file import task
 
 
 def test_only_approved_lines_and_their_parts_may_run():

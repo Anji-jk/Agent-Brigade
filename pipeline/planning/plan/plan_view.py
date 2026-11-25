@@ -3,9 +3,9 @@
 from typing import Any
 
 from pipeline.planning.approval import SUPERSEDED
+from pipeline.planning.plan.project_commands import describe
+from pipeline.planning.plan.story_plan import APPROVED
 from pipeline.planning.profiles import profile_for
-from pipeline.planning.project_commands import describe
-from pipeline.planning.story_plan import APPROVED
 
 
 def _task_lines(task: dict[str, Any], by_id: dict[str, dict], new_links: set) -> list[str]:

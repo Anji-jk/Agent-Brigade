@@ -3,10 +3,10 @@ from dataclasses import replace
 
 import pytest
 
+from pipeline.planning.agent.planner import PlanningError, plan_story
+from pipeline.planning.agent.replan import replan_story
 from pipeline.planning.approval import approve_plan
-from pipeline.planning.plan_file import load_plan
-from pipeline.planning.planner import PlanningError, plan_story
-from pipeline.planning.replan import replan_story
+from pipeline.planning.plan.plan_file import load_plan
 from tests.pipeline.planning.planning_setup import GOOD, jira_board, planner, project
 from tests.pipeline.planning.story_samples import answer, story
 

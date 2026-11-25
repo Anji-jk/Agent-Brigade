@@ -19,7 +19,7 @@ from sqlalchemy import Engine
 
 from core.db import get_session
 from core.db.repositories import merge_rows
-from pipeline.planning.plan_order import overlapping_tasks
+from pipeline.planning.plan.plan_order import overlapping_tasks
 from pipeline.stages.stage_inputs import find_task
 from pipeline.workspace.vcs import layout
 from pipeline.workspace.vcs.git import commit_of

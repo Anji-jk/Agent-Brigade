@@ -1,7 +1,7 @@
 import pytest
 
-from pipeline.planning import project_commands as pc
-from pipeline.planning.plan_fields import PlanValidationError
+from pipeline.planning.plan import project_commands as pc
+from pipeline.planning.plan.plan_fields import PlanValidationError
 
 CLAUDE = """## Commands
 Install: `npm ci`

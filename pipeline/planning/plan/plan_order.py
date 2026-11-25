@@ -8,7 +8,7 @@ confirm it, which only ever reduces what runs at the same time.
 from pathlib import PurePosixPath
 from typing import Any
 
-from pipeline.planning.plan_fields import PlanValidationError
+from pipeline.planning.plan.plan_fields import PlanValidationError
 
 
 def check_order(tasks: list[dict[str, Any]]) -> None:

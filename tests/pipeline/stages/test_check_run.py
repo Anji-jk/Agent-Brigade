@@ -5,7 +5,7 @@ import pytest
 from core.db import get_session
 from core.db.models import Check, SubTask
 from core.files.atomic import write_json_atomic
-from pipeline.planning.plan_file import load_plan, plan_path
+from pipeline.planning.plan.plan_file import load_plan, plan_path
 from pipeline.stages import __main__ as cli
 from pipeline.stages import builder_run as b
 from pipeline.stages import check_run as c
