@@ -7,9 +7,9 @@ file names, so nothing but the expected shapes is let through.
 import re
 from pathlib import Path
 
-from pipeline.feed.agent_stream import agent_items
-from pipeline.feed.items import Item
-from pipeline.feed.step_items import orchestrator_items, story_items
+from pipeline.feed.model.items import Item
+from pipeline.feed.parsers.agent_stream import agent_items
+from pipeline.feed.parsers.step_items import orchestrator_items, story_items
 from pipeline.stages import attempt_log, events
 
 ORCHESTRATOR = "orchestrator"

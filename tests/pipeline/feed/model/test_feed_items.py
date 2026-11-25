@@ -1,4 +1,4 @@
-from pipeline.feed.items import Item, feed, shorten, stable_index
+from pipeline.feed.model.items import Item, feed, shorten, stable_index
 
 
 def item(index, **kw):

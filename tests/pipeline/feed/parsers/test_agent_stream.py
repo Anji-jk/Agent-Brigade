@@ -1,7 +1,7 @@
 import json
 
-from pipeline.feed.agent_stream import agent_items
-from pipeline.feed.tool_text import PathTrimmer, tool_title
+from pipeline.feed.parsers.agent_stream import agent_items
+from pipeline.feed.parsers.tool_text import PathTrimmer, tool_title
 
 CWD = "C:\\bw\\SMT-61-x\\SMT-62-1"
 INIT = {

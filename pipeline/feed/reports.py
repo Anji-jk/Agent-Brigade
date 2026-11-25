@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from core.masking import mask_secrets
-from pipeline.feed.items import shorten
+from pipeline.feed.model.items import shorten
 from pipeline.feed.sources import KEY, FeedError
 from pipeline.stages.stage_inputs import read_report, report_path
 

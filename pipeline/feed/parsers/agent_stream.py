@@ -13,9 +13,9 @@ import json
 from pathlib import Path
 from typing import Any
 
-from pipeline.feed.items import Item
-from pipeline.feed.readers import json_lines, read_lines
-from pipeline.feed.tool_text import (
+from pipeline.feed.model.items import Item
+from pipeline.feed.model.readers import json_lines, read_lines
+from pipeline.feed.parsers.tool_text import (
     PathTrimmer,
     one_line,
     result_summary,

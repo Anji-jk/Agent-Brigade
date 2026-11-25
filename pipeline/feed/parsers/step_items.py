@@ -11,9 +11,9 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from pipeline.feed.items import Item
-from pipeline.feed.readers import json_lines
-from pipeline.feed.tool_text import one_line
+from pipeline.feed.model.items import Item
+from pipeline.feed.model.readers import json_lines
+from pipeline.feed.parsers.tool_text import one_line
 
 STARTS = {
     "builder_started": "builder",

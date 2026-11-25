@@ -1,4 +1,4 @@
-from pipeline.feed.readers import json_lines, read_lines
+from pipeline.feed.model.readers import json_lines, read_lines
 
 
 def test_a_missing_file_has_no_lines(tmp_path):

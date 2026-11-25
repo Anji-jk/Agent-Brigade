@@ -24,7 +24,7 @@ from pipeline.control.process.state import build_state
 from pipeline.control.signals import continue_request
 from pipeline.control.signals import task_control as control
 from pipeline.feed import reports, sources
-from pipeline.feed.items import feed
+from pipeline.feed.model.items import feed
 from pipeline.planning.plan_file import PlanFileError, load_plan
 
 WAITING = "waiting"

@@ -1,6 +1,6 @@
 import json
 
-from pipeline.feed.step_items import orchestrator_items, story_items
+from pipeline.feed.parsers.step_items import orchestrator_items, story_items
 
 
 def write(tmp_path, lines, name="events.jsonl"):
