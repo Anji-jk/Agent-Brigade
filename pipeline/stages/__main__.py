@@ -90,7 +90,7 @@ from pipeline.stages.story_loop import run_story
 from pipeline.stages.task_run import run_task
 from pipeline.stages.tester_report import format_tester, write_tester_result
 from pipeline.stages.tester_run import run_tester
-from pipeline.workspace.git import GitError
+from pipeline.workspace.vcs.git import GitError
 
 HANDLED = (PrepareError, BuildError, AgentError, PlanFileError, GitError, TrackerError, ValueError)
 

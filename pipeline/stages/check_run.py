@@ -18,7 +18,7 @@ from pipeline.checks.measure import CheckReport, measure_attempt
 from pipeline.stages.builder_run import BuildError
 from pipeline.stages.check_report import check_rows
 from pipeline.stages.prepare import approved_plan, project_root
-from pipeline.workspace import layout
+from pipeline.workspace.vcs import layout
 
 
 def _task(plan: dict[str, Any], key: str) -> dict[str, Any]:

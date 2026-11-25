@@ -26,10 +26,10 @@ from pipeline.stages.merge_checks import check_lines, failure_text, run_checks
 from pipeline.stages.merge_report import FAILED, MERGED, MergeResult
 from pipeline.stages.prepare import approved_plan, project_root
 from pipeline.stages.stage_inputs import find_task
-from pipeline.workspace import layout
-from pipeline.workspace.git import head_commit
-from pipeline.workspace.lock import LockError, merge_lock
-from pipeline.workspace.merge import (
+from pipeline.workspace.runtime.lock import LockError, merge_lock
+from pipeline.workspace.vcs import layout
+from pipeline.workspace.vcs.git import head_commit
+from pipeline.workspace.vcs.merge import (
     MergeConflict,
     abort_merge,
     begin_merge,

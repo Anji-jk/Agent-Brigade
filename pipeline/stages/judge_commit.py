@@ -6,8 +6,8 @@ is exact (stage_paths); a commit is made only when the attempt was judged Done.
 """
 
 from pipeline.stages.stage_inputs import Inputs
-from pipeline.workspace.commit import commit_message, commit_staged, stage_paths, staged_diff
-from pipeline.workspace.git import changed_paths
+from pipeline.workspace.vcs.commit import commit_message, commit_staged, stage_paths, staged_diff
+from pipeline.workspace.vcs.git import changed_paths
 
 
 def attempt_paths(inputs: Inputs) -> tuple[list[str], list[str]]:

@@ -15,7 +15,7 @@ checked-out branch are never touched.
 from dataclasses import dataclass
 from pathlib import Path
 
-from pipeline.workspace.git import GitError, changed_files, commit_of, run_git
+from pipeline.workspace.vcs.git import GitError, changed_files, commit_of, run_git
 
 
 @dataclass(frozen=True)

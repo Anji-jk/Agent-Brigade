@@ -3,7 +3,7 @@ import json
 import pytest
 
 from pipeline.stages import prepare as p
-from pipeline.workspace.git import commit_of
+from pipeline.workspace.vcs.git import commit_of
 from tests.pipeline.stages.stage_setup import (
     FAIL,
     MAKE_FILE,

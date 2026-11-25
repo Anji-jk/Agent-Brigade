@@ -9,7 +9,7 @@ from pipeline.control import task_control as tc
 from pipeline.runner.claude_runner import AgentStopped
 from pipeline.stages import checkpoint, interrupt, task_run
 from pipeline.stages.attempt_log import attempt_dir
-from pipeline.workspace import layout
+from pipeline.workspace.vcs import layout
 from tests.pipeline.stages.stage_setup import RUN
 from tests.pipeline.stages.team_setup import TeamRunner, team_project
 

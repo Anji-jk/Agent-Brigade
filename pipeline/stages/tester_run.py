@@ -36,10 +36,10 @@ from pipeline.stages.stage_inputs import Inputs, load_inputs
 from pipeline.stages.tester_place import find_place
 from pipeline.stages.tester_prompt import tester_prompt
 from pipeline.stages.tester_report import TesterResult
-from pipeline.workspace.commands import run_command
-from pipeline.workspace.commit import stage_paths, staged_diff
-from pipeline.workspace.git import changed_paths, repository_state, run_git
-from pipeline.workspace.snapshot import fingerprints, written_between
+from pipeline.workspace.runtime.commands import run_command
+from pipeline.workspace.vcs.commit import stage_paths, staged_diff
+from pipeline.workspace.vcs.git import changed_paths, repository_state, run_git
+from pipeline.workspace.vcs.snapshot import fingerprints, written_between
 
 
 def _skip_reason(inputs: Inputs) -> str | None:

@@ -61,7 +61,7 @@ from pipeline.stages.story_report import (
     FILE as REPORT_FILE,
 )
 from pipeline.stages.task_run import run_task
-from pipeline.workspace.lock import run_lock
+from pipeline.workspace.runtime.lock import run_lock
 
 STOPPED = (FAILED, NEEDS_PERSON, BLOCKED, CANCELLED)  # final: the tasks that need it are Blocked
 

@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from pipeline.stages.baseline import Baseline
-from pipeline.workspace.commands import CommandResult, run_command
+from pipeline.workspace.runtime.commands import CommandResult, run_command
 
 TAIL_CHARS = 1500
 

@@ -13,8 +13,8 @@ from pipeline.stages import checkpoint, interrupt, task_run
 from pipeline.stages.attempt_log import AttemptLog
 from pipeline.stages.attempt_resume import RESUME_NOTE
 from pipeline.stages.errors import BuildError
-from pipeline.workspace import layout
-from pipeline.workspace.worktrees import remove_worktree
+from pipeline.workspace.vcs import layout
+from pipeline.workspace.vcs.worktrees import remove_worktree
 from tests.pipeline.stages.stage_setup import RUN
 from tests.pipeline.stages.team_setup import TeamRunner, team_project
 from tests.pipeline.stages.test_task_stop import KEY, AskingRunner, newest

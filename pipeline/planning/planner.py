@@ -30,7 +30,7 @@ from pipeline.planning.readiness import StoryCheck, run_checks
 from pipeline.planning.story_plan import WAITING
 from pipeline.planning.story_tasks import jira_tasks
 from pipeline.runner.claude_runner import AgentRunner, agent_header
-from pipeline.workspace.git import (
+from pipeline.workspace.vcs.git import (
     GitError,
     commit_of,
     repository_root,

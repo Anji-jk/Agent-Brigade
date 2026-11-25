@@ -41,7 +41,7 @@ from pipeline.stages.judge_report import JudgeResult, format_judge, write_judge_
 from pipeline.stages.prepare import project_root
 from pipeline.stages.retry import previous_feedback
 from pipeline.stages.stage_inputs import load_inputs
-from pipeline.workspace.git import GitError
+from pipeline.workspace.vcs.git import GitError
 
 REASON_COLUMN_CHARS = 1000
 

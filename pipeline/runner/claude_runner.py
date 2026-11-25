@@ -32,7 +32,7 @@ from core.runs import utc_now
 from pipeline.runner.agent_file import AgentFileError, agent_definitions
 from pipeline.runner.agent_record import recorded
 from pipeline.runner.stop_watch import DONE, STOPPED, wait_for
-from pipeline.workspace.commands import kill_tree
+from pipeline.workspace.runtime.commands import kill_tree
 
 DEFAULT_TIMEOUT_SECONDS = 600.0
 MAX_ERROR_CHARS = 500

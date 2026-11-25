@@ -11,7 +11,7 @@ from typing import Any
 
 from core.files.atomic import write_json_atomic
 from core.runs import run_directory, utc_now
-from pipeline.workspace.commands import CommandResult
+from pipeline.workspace.runtime.commands import CommandResult
 
 NO_TESTS_EXIT_CODE = 5  # pytest's code for "collected nothing"
 OK, WARNING, FAILED = "ok", "warning", "failed"

@@ -12,8 +12,8 @@ from pipeline.control import launch as lc
 from pipeline.control import task_control as tc
 from pipeline.stages import checkpoint, story_loop
 from pipeline.stages.builder_run import build_attempt
-from pipeline.workspace import layout
-from pipeline.workspace.worktrees import remove_worktree
+from pipeline.workspace.vcs import layout
+from pipeline.workspace.vcs.worktrees import remove_worktree
 from tests.pipeline.stages.stage_setup import RUN
 from tests.pipeline.stages.team_setup import TeamRunner
 from tests.pipeline.stages.test_story_loop import StoryRunner, project

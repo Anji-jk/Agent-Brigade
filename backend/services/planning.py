@@ -43,7 +43,7 @@ from pipeline.planning.approval import ApprovalError, approve_plan, mark_superse
 from pipeline.planning.plan_file import PlanFileError, load_plan
 from pipeline.planning.readiness import StoryCheck, run_checks
 from pipeline.runner.claude_runner import AgentRunner
-from pipeline.workspace.git import repository_root
+from pipeline.workspace.vcs.git import repository_root
 
 
 class PlanningService:

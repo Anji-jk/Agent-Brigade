@@ -5,7 +5,7 @@ from pipeline.stages import reset as x
 from pipeline.stages import story_loop as s
 from pipeline.stages.errors import BuildError
 from pipeline.stages.prepare import clean_run, prepare_story
-from pipeline.workspace.lock import run_lock
+from pipeline.workspace.runtime.lock import run_lock
 from tests.pipeline.stages.stage_setup import RUN
 from tests.pipeline.stages.test_story_loop import StoryRunner, project
 from tests.pipeline.workspace.repo import git

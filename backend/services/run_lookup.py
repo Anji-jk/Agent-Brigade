@@ -10,7 +10,7 @@ from core.db.repositories import story_runs as runs
 from core.db.repositories.projects import sync_env_project
 from core.runs import RunIdError, validate_run_id
 from core.settings import Settings
-from pipeline.workspace.git import GitError, repository_root
+from pipeline.workspace.vcs.git import GitError, repository_root
 
 _ROOTS: dict[Path, Path] = {}  # folder -> its repository's top folder, once found
 

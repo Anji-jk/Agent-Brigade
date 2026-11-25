@@ -28,7 +28,7 @@ from core.trackers.jira.sync import SyncError
 from pipeline.planning.approval import ApprovalError, JiraWriteError
 from pipeline.planning.profiles import profile_for
 from pipeline.planning.readiness import format_checks
-from pipeline.workspace.git import GitError
+from pipeline.workspace.vcs.git import GitError
 
 router = APIRouter()
 T = TypeVar("T")

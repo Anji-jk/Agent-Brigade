@@ -13,8 +13,8 @@ from pathlib import Path
 from typing import Any
 
 from pipeline.checks.paths import extra_files, protected
-from pipeline.workspace.commands import CommandResult, run_command
-from pipeline.workspace.git import changed_paths
+from pipeline.workspace.runtime.commands import CommandResult, run_command
+from pipeline.workspace.vcs.git import changed_paths
 
 BLOCKING = ("changes", "protected")  # the check kinds whose failure fails the attempt
 

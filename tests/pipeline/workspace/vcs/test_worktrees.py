@@ -1,7 +1,7 @@
 import pytest
 
-from pipeline.workspace import worktrees as w
-from pipeline.workspace.git import GitError, commit_of
+from pipeline.workspace.vcs import worktrees as w
+from pipeline.workspace.vcs.git import GitError, commit_of
 from tests.pipeline.workspace.repo import git, make_repo
 
 

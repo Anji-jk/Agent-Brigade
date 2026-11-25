@@ -23,7 +23,7 @@ def test_a_found_repository_is_not_asked_of_git_again(tmp_path, monkeypatch):
 
 
 def test_a_failure_is_not_kept_so_fixing_the_folder_and_retrying_works(tmp_path, monkeypatch):
-    from pipeline.workspace.git import GitError
+    from pipeline.workspace.vcs.git import GitError
 
     answers = [GitError("not a repository"), tmp_path]
 

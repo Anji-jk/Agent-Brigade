@@ -7,8 +7,8 @@ from core.db.repositories import merge_rows
 from pipeline.stages.attempt_resume import RESUME_NOTE, reopen_rows, resume_note, resume_ready
 from pipeline.stages.builder_run import build_attempt
 from pipeline.stages.errors import BuildError
-from pipeline.workspace import layout
-from pipeline.workspace.worktrees import remove_worktree
+from pipeline.workspace.vcs import layout
+from pipeline.workspace.vcs.worktrees import remove_worktree
 from tests.pipeline.stages.stage_setup import RUN
 from tests.pipeline.stages.team_setup import TeamRunner, team_project
 

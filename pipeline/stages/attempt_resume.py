@@ -20,8 +20,8 @@ from core.settings import Settings
 from pipeline.stages.errors import BuildError
 from pipeline.stages.prepare import project_root
 from pipeline.stages.prepare_report import AttemptReady
-from pipeline.workspace import layout
-from pipeline.workspace.git import commit_of
+from pipeline.workspace.vcs import layout
+from pipeline.workspace.vcs.git import commit_of
 
 RESUME_NOTE = """\
 Your earlier session on this task was stopped before it finished. Its work is still in this

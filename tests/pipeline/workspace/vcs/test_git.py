@@ -1,6 +1,6 @@
 import pytest
 
-from pipeline.workspace import git as g
+from pipeline.workspace.vcs import git as g
 from tests.pipeline.workspace.repo import git, make_repo
 
 

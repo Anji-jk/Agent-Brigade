@@ -1,8 +1,8 @@
 import pytest
 
-from pipeline.workspace import merge as m
-from pipeline.workspace.git import head_commit
-from pipeline.workspace.lock import LockError, merge_lock
+from pipeline.workspace.runtime.lock import LockError, merge_lock
+from pipeline.workspace.vcs import merge as m
+from pipeline.workspace.vcs.git import head_commit
 from tests.pipeline.workspace.repo import git, make_repo
 
 

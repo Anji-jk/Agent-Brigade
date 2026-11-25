@@ -7,7 +7,7 @@ import re
 import subprocess
 from pathlib import Path
 
-from pipeline.workspace.layout import OWN_BRANCH_PREFIXES
+from pipeline.workspace.vcs.layout import OWN_BRANCH_PREFIXES
 
 GIT_TIMEOUT_SECONDS = 60
 _BASE_REF = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/-]{0,199}")

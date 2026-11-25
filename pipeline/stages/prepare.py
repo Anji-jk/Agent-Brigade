@@ -23,9 +23,9 @@ from pipeline.stages.prepare_report import (
     step_result,
     write_report,
 )
-from pipeline.workspace import layout, worktrees
-from pipeline.workspace.commands import run_command
-from pipeline.workspace.git import GitError, changed_files, commit_of, repository_root
+from pipeline.workspace.runtime.commands import run_command
+from pipeline.workspace.vcs import layout, worktrees
+from pipeline.workspace.vcs.git import GitError, changed_files, commit_of, repository_root
 
 
 class PrepareError(RuntimeError):

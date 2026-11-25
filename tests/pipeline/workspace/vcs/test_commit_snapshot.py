@@ -1,5 +1,5 @@
-from pipeline.workspace import commit as c
-from pipeline.workspace import snapshot as s
+from pipeline.workspace.vcs import commit as c
+from pipeline.workspace.vcs import snapshot as s
 from tests.pipeline.workspace.repo import git, make_repo
 
 

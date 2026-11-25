@@ -21,9 +21,9 @@ from core.db import get_session
 from core.db.repositories import merge_rows
 from pipeline.planning.plan_order import overlapping_tasks
 from pipeline.stages.stage_inputs import find_task
-from pipeline.workspace import layout
-from pipeline.workspace.git import commit_of
-from pipeline.workspace.merge import is_ancestor
+from pipeline.workspace.vcs import layout
+from pipeline.workspace.vcs.git import commit_of
+from pipeline.workspace.vcs.merge import is_ancestor
 
 MERGED, RUNNING, OTHER = "merged", "running", "other"
 

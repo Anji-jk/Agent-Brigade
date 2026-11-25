@@ -1,7 +1,7 @@
 import sys
 import time
 
-from pipeline.workspace import commands as c
+from pipeline.workspace.runtime import commands as c
 
 PY = f'"{sys.executable}"'
 

@@ -1,6 +1,6 @@
 import pytest
 
-from pipeline.workspace.lock import LockError, merge_lock, run_lock
+from pipeline.workspace.runtime.lock import LockError, merge_lock, run_lock
 
 
 def test_a_second_story_loop_on_the_same_run_is_refused(tmp_path):

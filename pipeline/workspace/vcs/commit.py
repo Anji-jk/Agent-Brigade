@@ -8,7 +8,7 @@ already run, and a person's pre-commit hook must not decide what Brigade commits
 
 from pathlib import Path
 
-from pipeline.workspace.git import run_git
+from pipeline.workspace.vcs.git import run_git
 
 AUTHOR_NAME = "Agent Brigade"
 AUTHOR_EMAIL = "agent-brigade@localhost"

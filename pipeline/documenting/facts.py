@@ -19,7 +19,7 @@ from pipeline.documenting.facts_model import (
     TaskFact,
 )
 from pipeline.planning.plan_file import load_plan
-from pipeline.workspace.git import GitError, run_git
+from pipeline.workspace.vcs.git import GitError, run_git
 
 
 class FactsError(RuntimeError):

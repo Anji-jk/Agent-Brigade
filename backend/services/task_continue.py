@@ -37,7 +37,7 @@ from pipeline.stages.attempt_resume import resume_ready
 from pipeline.stages.errors import BuildError
 from pipeline.stages.retry import retryable_keys
 from pipeline.stages.schedule import MERGED, task_states
-from pipeline.workspace.commands import kill_tree
+from pipeline.workspace.runtime.commands import kill_tree
 
 OPEN = (None, "built", "stopped")  # outcomes of an attempt that a Continue may pick up
 

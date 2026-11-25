@@ -24,8 +24,8 @@ from pipeline.runner.claude_runner import AgentRunner
 from pipeline.stages.agent_ask import ask_for_report, usage_of
 from pipeline.stages.attempt_log import agent_events_path
 from pipeline.stages.stage_inputs import Inputs
-from pipeline.workspace.git import repository_state
-from pipeline.workspace.snapshot import fingerprints, written_between
+from pipeline.workspace.vcs.git import repository_state
+from pipeline.workspace.vcs.snapshot import fingerprints, written_between
 
 AGAIN = (
     "Your answer could not be used: {why} Answer again with only the short report described in "

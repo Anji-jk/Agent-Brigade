@@ -28,7 +28,7 @@ from pipeline.documenting.facts_model import write_facts
 from pipeline.planning.plan_file import PlanFileError, load_plan
 from pipeline.runner.claude_runner import AgentError, AgentRunner, ClaudeCliRunner
 from pipeline.stages.errors import BuildError
-from pipeline.workspace.git import GitError, repository_root
+from pipeline.workspace.vcs.git import GitError, repository_root
 
 
 def _project_root() -> Path:

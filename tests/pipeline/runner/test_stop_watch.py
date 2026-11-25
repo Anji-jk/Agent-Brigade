@@ -100,7 +100,7 @@ def test_a_real_process_is_killed_within_a_second_of_the_stop_file_appearing(tmp
     import threading
     import time
 
-    from pipeline.workspace.commands import kill_tree
+    from pipeline.workspace.runtime.commands import kill_tree
 
     stop = tmp_path / "stop"
     process = subprocess.Popen(  # noqa: S603 - a sleeping child of our own

@@ -26,7 +26,7 @@ from pipeline.runner.claude_runner import (
     path_rule,
     secret_rules,
 )
-from pipeline.workspace.git import repository_state
+from pipeline.workspace.vcs.git import repository_state
 
 REPO_ROOT = Path(__file__).resolve().parents[2]  # the Agent-Brigade folder
 AGENT = "planner"

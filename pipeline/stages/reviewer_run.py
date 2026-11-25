@@ -18,8 +18,8 @@ from pipeline.stages.agent_ask import Asked, ask_for_report
 from pipeline.stages.agent_requests import limits, reviewer_request
 from pipeline.stages.attempt_log import agent_events_path
 from pipeline.stages.stage_inputs import Inputs
-from pipeline.workspace.git import repository_state
-from pipeline.workspace.snapshot import fingerprints
+from pipeline.workspace.vcs.git import repository_state
+from pipeline.workspace.vcs.snapshot import fingerprints
 
 
 def run_reviewer(engine: Engine, inputs: Inputs, runner: AgentRunner, prompt: str) -> Asked:

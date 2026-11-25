@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from pipeline.workspace import layout
+from pipeline.workspace.vcs import layout
 
 
 def test_branches_and_folders_of_a_run():

@@ -36,7 +36,7 @@ from pipeline.stages.judge_report import JudgeResult
 from pipeline.stages.reviewer_prompt import reviewer_prompt
 from pipeline.stages.reviewer_run import run_reviewer
 from pipeline.stages.stage_inputs import Inputs, load_inputs
-from pipeline.workspace.git import GitError
+from pipeline.workspace.vcs.git import GitError
 
 REASON_COLUMN_CHARS = 1000
 

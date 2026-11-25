@@ -16,8 +16,8 @@ from pipeline.runner.claude_runner import AgentRunner
 from pipeline.stages.prepare import PrepareError, prepare_story, project_root
 from pipeline.stages.prepare_report import FAILED, Prepared
 from pipeline.stages.story_loop import run_story
-from pipeline.workspace import layout
-from pipeline.workspace.worktrees import list_worktrees
+from pipeline.workspace.vcs import layout
+from pipeline.workspace.vcs.worktrees import list_worktrees
 
 
 class LoopStartError(PrepareError):

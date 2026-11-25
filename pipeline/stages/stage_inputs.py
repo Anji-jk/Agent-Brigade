@@ -15,7 +15,7 @@ from core.runs import run_directory
 from core.settings import Settings
 from pipeline.stages.errors import BuildError
 from pipeline.stages.prepare import approved_plan, project_root
-from pipeline.workspace import layout
+from pipeline.workspace.vcs import layout
 
 
 def read_report(path: Path) -> dict[str, Any] | None:

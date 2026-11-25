@@ -13,8 +13,8 @@ A conflict aborts by itself and raises MergeConflict with the files in conflict.
 
 from pathlib import Path
 
-from pipeline.workspace.commit import AUTHOR_EMAIL, AUTHOR_NAME, commit_staged
-from pipeline.workspace.git import GitError, head_commit, run_git
+from pipeline.workspace.vcs.commit import AUTHOR_EMAIL, AUTHOR_NAME, commit_staged
+from pipeline.workspace.vcs.git import GitError, head_commit, run_git
 
 # git merge needs a committer identity even with --no-commit; a machine (or CI) may have none.
 IDENTITY = ("-c", f"user.name={AUTHOR_NAME}", "-c", f"user.email={AUTHOR_EMAIL}")

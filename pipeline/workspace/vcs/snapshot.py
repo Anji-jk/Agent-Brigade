@@ -8,7 +8,7 @@ before and after, and the paths whose fingerprint changed are what it wrote.
 import hashlib
 from pathlib import Path
 
-from pipeline.workspace.git import changed_paths
+from pipeline.workspace.vcs.git import changed_paths
 
 GONE = "(not a file)"
 

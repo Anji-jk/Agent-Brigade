@@ -23,9 +23,9 @@ from core.runs import run_directory
 from core.settings import Settings
 from pipeline.stages.errors import BuildError
 from pipeline.stages.prepare import approved_plan, project_root
-from pipeline.workspace import layout, worktrees
-from pipeline.workspace.git import run_git
-from pipeline.workspace.lock import run_lock
+from pipeline.workspace.runtime.lock import run_lock
+from pipeline.workspace.vcs import layout, worktrees
+from pipeline.workspace.vcs.git import run_git
 
 KEEP = ("plan.json", "story.lock")  # the lock is ours while we work, and removes itself
 TRIES, PAUSE_SECONDS = 5, 0.5  # Windows, Explorer and OneDrive hold a folder for a moment

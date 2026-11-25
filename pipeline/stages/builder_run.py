@@ -33,7 +33,7 @@ from pipeline.stages.errors import BuildError
 from pipeline.stages.prepare import approved_plan, prepare_attempt, project_root
 from pipeline.stages.retry import previous_feedback
 from pipeline.stages.schedule import start_blockers
-from pipeline.workspace.git import changed_paths, repository_state
+from pipeline.workspace.vcs.git import changed_paths, repository_state
 
 Row = TypeVar("Row")
 

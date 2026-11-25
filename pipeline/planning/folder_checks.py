@@ -4,7 +4,7 @@ from pathlib import Path
 
 from pipeline.planning.check_model import FAILED, OK, WARNING, Check, plural
 from pipeline.planning.claude_md_check import check_project
-from pipeline.workspace import git
+from pipeline.workspace.vcs import git
 
 
 def check_checkout(folder: Path, base_branch: str) -> list[Check]:
