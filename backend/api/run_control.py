@@ -9,10 +9,10 @@ from backend.schemas.run_control import (
     StoryLineOut,
     TaskControlOut,
 )
-from backend.services.planning_types import PlanningServiceError
-from backend.services.run_control import RunControlService
-from backend.services.task_continue import ContinueService
-from backend.services.task_control import TaskControlService
+from backend.services.common.planning_types import PlanningServiceError
+from backend.services.runs.run_control import RunControlService
+from backend.services.runs.task_continue import ContinueService
+from backend.services.runs.task_control import TaskControlService
 
 router = APIRouter()
 

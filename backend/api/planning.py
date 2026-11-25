@@ -20,7 +20,12 @@ from backend.schemas.planning import (
     SyncOut,
     TreeOut,
 )
-from backend.services.planning import PlanningService, PlanningServiceError, RunView, run_id_of
+from backend.services.story_planning.planning import (
+    PlanningService,
+    PlanningServiceError,
+    RunView,
+    run_id_of,
+)
 from core.db.models import StoryRun
 from core.trackers.errors import TrackerError
 from core.trackers.jira.story import StoryError

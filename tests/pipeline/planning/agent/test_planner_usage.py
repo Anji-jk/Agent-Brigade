@@ -5,7 +5,7 @@ from sqlalchemy import inspect
 
 from core.db import get_session, init_db
 from core.db.repositories import story_runs
-from tests.backend.test_planning_api import make_world, plan
+from tests.backend.story_planning.test_planning_api import make_world, plan
 from tests.core.db.test_upgrade import old_database
 from tests.pipeline.planning.planning_setup import GOOD, planned
 

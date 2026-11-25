@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from backend.services.publisher_types import PublisherError, Upload
+from backend.services.publishing.publisher_types import PublisherError, Upload
 from core.files import uploads
 from core.files.extract import FileRejected, extract_text
 from pipeline.publisher.agent.chat import MAX_MESSAGE_CHARS

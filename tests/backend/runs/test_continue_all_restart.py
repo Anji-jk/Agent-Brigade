@@ -8,7 +8,7 @@ from core.db.models import StoryRun
 from core.runs import run_directory
 from pipeline.control.process import launch as lc
 from pipeline.stages.loop import story_loop
-from tests.backend.test_task_continue_api import Launcher, Processes
+from tests.backend.runs.test_task_continue_api import Launcher, Processes
 from tests.pipeline.stages.loop.test_story_loop import StoryRunner, project
 from tests.pipeline.stages.stage_setup import FAIL, RUN
 

@@ -22,7 +22,7 @@ from backend.schemas.publisher import (
     RecordOut,
     TurnOut,
 )
-from backend.services.publisher import (
+from backend.services.publishing.publisher import (
     PublisherError,
     PublisherService,
     TurnResult,

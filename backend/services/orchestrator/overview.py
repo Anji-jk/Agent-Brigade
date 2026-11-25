@@ -22,7 +22,7 @@ from backend.schemas.overview import (
     TimeOut,
     TokensOut,
 )
-from backend.services.run_lookup import project_root
+from backend.services.common.run_lookup import project_root
 from core.db import get_session
 from core.db.models import StoryRun
 from core.db.repositories import overview_rows as rows

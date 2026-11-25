@@ -1,7 +1,7 @@
 import pytest
 
 from core.runs import run_directory
-from tests.backend.test_orchestrator_api import RUN, make_client
+from tests.backend.orchestrator.test_orchestrator_api import RUN, make_client
 
 
 def overview(client):

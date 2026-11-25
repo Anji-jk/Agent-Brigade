@@ -4,7 +4,7 @@ from pathlib import Path
 
 from sqlalchemy.orm import Session
 
-from backend.services.planning_types import NotFound, PlanningServiceError
+from backend.services.common.planning_types import NotFound, PlanningServiceError
 from core.db.models import StoryRun
 from core.db.repositories import story_runs as runs
 from core.db.repositories.projects import sync_env_project

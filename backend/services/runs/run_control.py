@@ -12,8 +12,8 @@ from pathlib import Path
 from sqlalchemy import Engine, select
 
 from backend.schemas.run_control import RunLineOut, StartedOut, StoryLineOut
-from backend.services.planning_types import Conflict
-from backend.services.run_lookup import find_run, project_root
+from backend.services.common.planning_types import Conflict
+from backend.services.common.run_lookup import find_run, project_root
 from core.db import get_session
 from core.db.models import TrackerItem
 from core.db.repositories import story_runs as runs
@@ -27,7 +27,7 @@ from pipeline.control.process.processes import CommandLine, command_line
 from pipeline.stages.preparing.prepare import PrepareError, approved_plan
 
 Launcher = Callable[[Path, str, Path], Launch]
-BRIGADE_FOLDER = Path(__file__).resolve().parents[2]  # where `python -m pipeline.stages` runs
+BRIGADE_FOLDER = Path(__file__).resolve().parents[3]  # where `python -m pipeline.stages` runs
 OFFER = {  # what the page offers, by build state
     states.NOT_STARTED: "start",
     states.RUNNING: "running",

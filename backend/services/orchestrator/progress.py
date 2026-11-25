@@ -12,7 +12,7 @@ from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
 from backend.schemas.orchestrator import AgentOut, AttemptOut, MergeOut, ProgressOut, TaskOut
-from backend.services.run_lookup import find_run, project_root
+from backend.services.common.run_lookup import find_run, project_root
 from core.db import get_session
 from core.db.models import StoryRun
 from core.db.repositories.progress_rows import AttemptRows, TaskRows, rows_of_run

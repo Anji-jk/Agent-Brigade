@@ -22,8 +22,8 @@ from pathlib import Path
 from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session
 
-from backend.services.publisher_files import prepare_files, save_files
-from backend.services.publisher_records import (
+from backend.services.publishing.publisher_files import prepare_files, save_files
+from backend.services.publishing.publisher_records import (
     confirmed_keys,
     confirmed_records,
     created_from,
@@ -31,7 +31,7 @@ from backend.services.publisher_records import (
     open_proposal,
     withdraw_open_proposal,
 )
-from backend.services.publisher_types import (
+from backend.services.publishing.publisher_types import (
     ChatSummary,
     ChatView,
     ConfirmResult,

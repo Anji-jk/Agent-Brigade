@@ -13,13 +13,13 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import ValidationError
 
 from backend.api import health, orchestrator, planning, projects, publisher, run_control
-from backend.services.overview import OverviewService
-from backend.services.planning import Executor, PlanningService
-from backend.services.progress import ProgressService
-from backend.services.publisher import PublisherService
-from backend.services.run_control import Launcher, RunControlService
-from backend.services.task_continue import ContinueService
-from backend.services.task_control import TaskControlService
+from backend.services.orchestrator.overview import OverviewService
+from backend.services.orchestrator.progress import ProgressService
+from backend.services.publishing.publisher import PublisherService
+from backend.services.runs.run_control import Launcher, RunControlService
+from backend.services.runs.task_continue import ContinueService
+from backend.services.runs.task_control import TaskControlService
+from backend.services.story_planning.planning import Executor, PlanningService
 from core.db import get_session, init_db, make_engine
 from core.db.repositories.projects import sync_env_project
 from core.settings import Settings, get_settings

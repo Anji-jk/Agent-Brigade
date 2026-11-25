@@ -2,8 +2,8 @@
 
 import pytest
 
-from backend.services import run_lookup
-from backend.services.planning_types import PlanningServiceError
+from backend.services.common import run_lookup
+from backend.services.common.planning_types import PlanningServiceError
 from core.settings import Settings
 
 
