@@ -7,7 +7,9 @@ import pytest
 from core.settings import Settings
 from core.trackers.jira.__main__ import check
 from core.trackers.jira.adf import adf_to_text, text_to_adf
-from core.trackers.jira.client import JiraClient, JiraError, quote_jql
+from core.trackers.jira.client import JiraClient
+from core.trackers.jira.errors import JiraError
+from core.trackers.jira.jql import quote_jql
 
 SITE = "https://x.atlassian.net"
 TOKEN = "topsecret-token"

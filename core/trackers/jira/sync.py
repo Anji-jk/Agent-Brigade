@@ -13,7 +13,8 @@ from sqlalchemy.orm import Session
 
 from core.db.repositories.tracker_items import BoardItem, SyncCounts, replace_board
 from core.trackers.errors import TrackerError
-from core.trackers.jira.client import JiraClient, quote_jql
+from core.trackers.jira.client import JiraClient
+from core.trackers.jira.jql import quote_jql
 from core.trackers.models import Issue
 
 SYNC_FIELDS = ["summary", "issuetype", "parent", "status"]

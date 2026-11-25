@@ -20,7 +20,6 @@ SOURCE_FOLDERS = {
 }
 
 TOO_LONG = {
-    "core/trackers/jira/client.py",
     "frontend/css/app.css",
     "frontend/css/planning.css",
     "frontend/js/tabs/orchestrator.js",

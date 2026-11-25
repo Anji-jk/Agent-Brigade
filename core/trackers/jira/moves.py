@@ -5,7 +5,8 @@ to. When the workflow has no direct way to the target, one middle status may be 
 cannot always go straight to Done, but In Progress usually can).
 """
 
-from core.trackers.jira.client import JiraClient, JiraError
+from core.trackers.jira.client import JiraClient
+from core.trackers.jira.errors import JiraError
 
 
 class NoPath(JiraError):

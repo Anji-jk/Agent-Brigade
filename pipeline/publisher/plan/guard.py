@@ -9,7 +9,8 @@ import json
 import re
 
 from core.trackers.errors import TrackerError
-from core.trackers.jira.client import JiraClient, quote_jql
+from core.trackers.jira.client import JiraClient
+from core.trackers.jira.jql import quote_jql
 from pipeline.publisher.cli import KEY_PATTERN, SEARCH_FIELDS
 from pipeline.publisher.plan.plan_model import Plan, PlanCheck, PlannedStory, PlannedSubtask
 

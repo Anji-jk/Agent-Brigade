@@ -11,7 +11,8 @@ from sqlalchemy import Engine
 from core.db import get_session
 from core.db.repositories.jira_facts import cost_by_task
 from core.settings import Settings
-from core.trackers.jira.client import JiraClient, JiraError
+from core.trackers.jira.client import JiraClient
+from core.trackers.jira.errors import JiraError
 from core.trackers.jira.names import StatusNames
 from pipeline.jira_sync.journal import Journal
 from pipeline.jira_sync.mirror import mirror

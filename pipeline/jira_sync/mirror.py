@@ -6,7 +6,8 @@ it, and a failure is logged and returned as text. The next run catches the board
 
 from collections.abc import Callable
 
-from core.trackers.jira.client import JiraClient, JiraError
+from core.trackers.jira.client import JiraClient
+from core.trackers.jira.errors import JiraError
 from core.trackers.jira.moves import move_to
 from core.trackers.jira.names import MANAGED_LABELS, TODO, StatusNames
 from pipeline.jira_sync.journal import Journal

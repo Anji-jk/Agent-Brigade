@@ -18,7 +18,8 @@ from typing import Any
 
 from core.settings import Settings, get_settings
 from core.trackers.errors import TrackerError
-from core.trackers.jira.client import JiraClient, quote_jql
+from core.trackers.jira.client import JiraClient
+from core.trackers.jira.jql import quote_jql
 from core.trackers.models import Issue
 
 MAX_RESULTS = 50
