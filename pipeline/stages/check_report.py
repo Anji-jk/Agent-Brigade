@@ -5,7 +5,7 @@ from pathlib import Path
 
 from core.files.atomic import write_json_atomic
 from core.runs import run_directory, utc_now
-from pipeline.checks.measure import CheckReport
+from pipeline.checks.evidence.measure import CheckReport
 
 SHOWN_FILES = 30
 

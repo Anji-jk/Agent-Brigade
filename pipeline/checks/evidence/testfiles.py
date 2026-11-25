@@ -11,7 +11,7 @@ import re
 from collections.abc import Iterable
 from pathlib import PurePosixPath
 
-from pipeline.checks.paths import normalize
+from pipeline.checks.evidence.paths import normalize
 
 TEST_FOLDER_NAMES = frozenset({"tests", "test", "__tests__", "spec", "specs"})
 _TEST_NAME = re.compile(

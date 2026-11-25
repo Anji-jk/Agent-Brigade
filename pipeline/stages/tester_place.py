@@ -1,9 +1,9 @@
 """Is there a place for tests: does the Tester have anything to work with, and if not, why.
 
-A file is first a candidate by its name or folder (pipeline/checks/testfiles.py), then it must
-really declare a test. A script in a folder called test, or a helper such as conftest.py, is
-named like a test but holds none, so it does not count. A test the task itself lists counts
-without being read: the Tester is there to write it.
+A file is first a candidate by its name or folder (pipeline/checks/evidence/testfiles.py),
+then it must really declare a test. A script in a folder called test, or a helper such as
+conftest.py, is named like a test but holds none, so it does not count. A test the task
+itself lists counts without being read: the Tester is there to write it.
 
 find_place   the answer, with the files that were looked at
 """
@@ -11,7 +11,7 @@ find_place   the answer, with the files that were looked at
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from pipeline.checks.testfiles import holds_a_test, is_test_path, listed_test_paths
+from pipeline.checks.evidence.testfiles import holds_a_test, is_test_path, listed_test_paths
 
 MAX_FILES = 300  # candidates read at most
 MAX_BYTES = 200_000  # of each, from its start

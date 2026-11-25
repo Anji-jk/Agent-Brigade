@@ -19,14 +19,14 @@ from core.db import get_session, init_db
 from core.db.models import AgentRun
 from core.db.repositories import attempt_rows, judge_rows
 from core.settings import Settings
-from pipeline.checks.agent_reports import parse_tester
-from pipeline.checks.measure import verify_lines
-from pipeline.checks.testfiles import (
+from pipeline.checks.evidence.measure import verify_lines
+from pipeline.checks.evidence.testfiles import (
     files_that_lost_tests,
     listed_test_paths,
     named_test_problems,
     writes_outside_tests,
 )
+from pipeline.checks.verdict.agent_reports import parse_tester
 from pipeline.runner.claude_runner import AgentRunner
 from pipeline.stages.agent_ask import Asked, ask_for_report, usage_of
 from pipeline.stages.agent_requests import limits, tester_request

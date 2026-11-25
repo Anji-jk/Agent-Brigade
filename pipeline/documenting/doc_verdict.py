@@ -9,7 +9,12 @@ that sits beside a claim that is not supported is a fail. Pure: no I/O.
 from dataclasses import dataclass, field
 from typing import Any
 
-from pipeline.checks.agent_reports import MAX_LIST_ITEMS, MAX_TEXT_FIELD, ReportError, extract_json
+from pipeline.checks.verdict.agent_reports import (
+    MAX_LIST_ITEMS,
+    MAX_TEXT_FIELD,
+    ReportError,
+    extract_json,
+)
 
 STATUSES = ("supported", "unsupported", "contradicted")
 

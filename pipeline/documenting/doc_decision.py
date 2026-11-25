@@ -8,7 +8,7 @@ failure goes to a person with nothing committed.
 
 from dataclasses import dataclass, field
 
-from pipeline.checks.decide import DONE, FAILED, NEEDS_REVIEW
+from pipeline.checks.verdict.decide import DONE, FAILED, NEEDS_REVIEW
 from pipeline.documenting.doc_review_run import DocReview
 
 RETRY = "retry"

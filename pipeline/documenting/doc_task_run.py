@@ -20,7 +20,7 @@ from sqlalchemy import Engine
 from core.db import get_session
 from core.db.repositories import attempt_rows, judge_rows
 from core.settings import Settings
-from pipeline.checks.decide import DONE
+from pipeline.checks.verdict.decide import DONE
 from pipeline.documenting.doc_attempt import OpenAttempt, open_attempt
 from pipeline.documenting.doc_decision import RETRY, DocDecision, decide_doc_task
 from pipeline.documenting.doc_requests import limits

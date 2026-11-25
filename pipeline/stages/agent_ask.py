@@ -10,7 +10,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from typing import Any
 
-from pipeline.checks.agent_reports import ReportError
+from pipeline.checks.verdict.agent_reports import ReportError
 from pipeline.runner.claude_runner import (
     AgentError,
     AgentLimit,

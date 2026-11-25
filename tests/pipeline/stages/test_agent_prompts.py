@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from pipeline.checks.decide import VerifyResult
+from pipeline.checks.verdict.decide import VerifyResult
 from pipeline.stages import agent_requests as r
 from pipeline.stages import tester_prompt as tp
 from pipeline.stages.reviewer_prompt import MAX_DIFF, reviewer_prompt

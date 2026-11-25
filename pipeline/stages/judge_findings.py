@@ -7,8 +7,8 @@ agents claimed. A Verify line is compared with the same line at baseline, by its
 
 from typing import Any
 
-from pipeline.checks.agent_reports import ReviewerReport
-from pipeline.checks.decide import Findings, VerifyResult
+from pipeline.checks.verdict.agent_reports import ReviewerReport
+from pipeline.checks.verdict.decide import Findings, VerifyResult
 from pipeline.stages.baseline import Baseline
 from pipeline.stages.stage_inputs import Inputs
 

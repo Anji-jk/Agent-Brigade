@@ -12,7 +12,7 @@ from sqlalchemy import Engine
 from core.db import get_session
 from core.db.models import AgentRun
 from core.db.repositories import attempt_rows, judge_rows
-from pipeline.checks.agent_reports import parse_reviewer
+from pipeline.checks.verdict.agent_reports import parse_reviewer
 from pipeline.runner.claude_runner import AgentRunner
 from pipeline.stages.agent_ask import Asked, ask_for_report
 from pipeline.stages.agent_requests import limits, reviewer_request

@@ -6,7 +6,7 @@ from typing import Any
 
 from core.files.atomic import write_json_atomic
 from core.runs import utc_now
-from pipeline.checks.decide import DONE, FAILED
+from pipeline.checks.verdict.decide import DONE, FAILED
 from pipeline.stages.stage_inputs import report_path
 
 WORDS = {DONE: "Done", FAILED: "Failed", "needs_review": "Needs review"}

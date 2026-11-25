@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from pipeline.checks.paths import extra_files, protected
+from pipeline.checks.evidence.paths import extra_files, protected
 from pipeline.workspace.runtime.commands import CommandResult, run_command
 from pipeline.workspace.vcs.git import changed_paths
 

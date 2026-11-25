@@ -1,6 +1,6 @@
 import pytest
 
-from pipeline.checks import paths as p
+from pipeline.checks.evidence import paths as p
 
 
 @pytest.mark.parametrize(

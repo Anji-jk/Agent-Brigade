@@ -15,7 +15,7 @@ from sqlalchemy import Engine
 from core.db import get_session
 from core.db.models import AgentRun
 from core.db.repositories import attempt_rows, judge_rows
-from pipeline.checks.agent_reports import ReportError
+from pipeline.checks.verdict.agent_reports import ReportError
 from pipeline.documenting.doc_prompt import documenter_prompt
 from pipeline.documenting.doc_requests import documenter_request, limits
 from pipeline.documenting.doc_result import DocResult

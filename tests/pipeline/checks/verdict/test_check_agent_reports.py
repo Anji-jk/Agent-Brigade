@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from pipeline.checks import agent_reports as r
+from pipeline.checks.verdict import agent_reports as r
 
 
 def reply(**data):

@@ -1,4 +1,4 @@
-from pipeline.checks import measure as m
+from pipeline.checks.evidence import measure as m
 from tests.pipeline.stages.stage_setup import FAIL, OK, line
 from tests.pipeline.workspace.repo import make_repo
 

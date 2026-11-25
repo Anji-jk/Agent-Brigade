@@ -1,4 +1,4 @@
-from pipeline.checks import decide as d
+from pipeline.checks.verdict import decide as d
 
 CRITERIA = ["Page follows the theme.", "Splash follows the theme."]
 

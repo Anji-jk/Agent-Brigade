@@ -9,7 +9,7 @@ what was measured, and it is told the diff may be cut.
 
 from typing import Any
 
-from pipeline.checks.decide import OUTPUT_CHARS, VerifyResult
+from pipeline.checks.verdict.decide import OUTPUT_CHARS, VerifyResult
 
 MAX_DIFF = 40_000
 MAX_REPORT = 4_000

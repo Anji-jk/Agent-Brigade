@@ -14,7 +14,7 @@ from core.db import get_session, init_db
 from core.db.models import Attempt, StoryRun, SubTask
 from core.db.repositories import attempt_rows
 from core.settings import Settings
-from pipeline.checks.measure import CheckReport, measure_attempt
+from pipeline.checks.evidence.measure import CheckReport, measure_attempt
 from pipeline.stages.builder_run import BuildError
 from pipeline.stages.check_report import check_rows
 from pipeline.stages.prepare import approved_plan, project_root
