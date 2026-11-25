@@ -12,7 +12,7 @@ from pipeline.planning.approval import SUPERSEDED, ApprovalError, mark_supersede
 from pipeline.planning.plan_file import PlanFileError, load_plan
 from pipeline.planning.planner import PlanningError, PlanResult, plan_story
 from pipeline.planning.story_plan import APPROVED
-from pipeline.runner.claude_runner import AgentRunner
+from pipeline.runner.agent_types import AgentRunner
 from pipeline.workspace.vcs.git import GitError, repository_root
 
 

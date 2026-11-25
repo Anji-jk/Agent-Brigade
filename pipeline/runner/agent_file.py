@@ -40,3 +40,18 @@ def agent_definitions(name: str, path: Path) -> dict[str, Any]:
     if not body:
         raise AgentFileError(f"the agent file {Path(path).name} has no instructions")
     return {name: {"description": header.get("description") or name, "prompt": body}}
+
+
+def agent_header(cwd: Path, agent: str) -> dict[str, str]:
+    """The simple `key: value` lines of .claude/agents/<agent>.md's header, such as its model."""
+    text = (Path(cwd) / ".claude" / "agents" / f"{agent}.md").read_text(encoding="utf-8")
+    lines = text.split("\n")
+    if not lines or lines[0].strip() != "---" or "---" not in [x.strip() for x in lines[1:]]:
+        return {}
+    end = [x.strip() for x in lines].index("---", 1)
+    header = {}
+    for line in lines[1:end]:
+        key, colon, value = line.partition(":")
+        if colon and key.strip():
+            header[key.strip()] = value.strip()
+    return header

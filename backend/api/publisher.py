@@ -32,7 +32,7 @@ from backend.services.publisher import (
 from core.files.extract import MAX_BYTES
 from core.trackers.errors import TrackerError
 from pipeline.publisher.chat import ChatError
-from pipeline.runner.claude_runner import AgentError
+from pipeline.runner.agent_types import AgentError
 
 router = APIRouter(prefix="/publisher")
 T = TypeVar("T")

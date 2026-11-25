@@ -14,7 +14,7 @@ from core.db.repositories import judge_rows, merge_rows
 from core.settings import Settings
 from pipeline.documenting.doc_decision import decide_doc_task
 from pipeline.documenting.doc_task_run import review_attempt
-from pipeline.runner.claude_runner import AgentRunner
+from pipeline.runner.agent_types import AgentRunner
 from pipeline.stages.errors import BuildError
 
 WORDS = {"done": "DONE", "failed": "FAILED", "needs_review": "NEEDS REVIEW", "retry": "FAILED"}

@@ -2,7 +2,8 @@ import subprocess
 from dataclasses import replace
 
 from pipeline.runner import stop_watch as sw
-from pipeline.runner.claude_runner import AgentError, AgentStopped, ClaudeCliRunner
+from pipeline.runner.agent_types import AgentError, AgentStopped
+from pipeline.runner.claude_runner import ClaudeCliRunner
 from tests.pipeline.runner.test_stream_events import (
     INIT,
     RESULT,

@@ -3,7 +3,8 @@
 import pytest
 
 from pipeline.runner.agent_record import read_record, recorded
-from pipeline.runner.claude_runner import AgentError, AgentRequest, ClaudeCliRunner
+from pipeline.runner.agent_types import AgentError, AgentRequest
+from pipeline.runner.claude_runner import ClaudeCliRunner
 from tests.pipeline.runner.test_stream_events import CWD, INIT, RESULT, SESSION, FakePopen, lines
 from tests.pipeline.runner.test_stream_events import FakeProcess as Process
 

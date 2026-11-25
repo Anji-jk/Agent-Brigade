@@ -27,7 +27,7 @@ from core.db import get_session
 from core.db.repositories import attempt_rows, merge_rows
 from core.runs import run_directory
 from pipeline.control import task_control as control
-from pipeline.runner.claude_runner import AgentLimit, AgentReply, AgentRequest, AgentRunner
+from pipeline.runner.agent_types import AgentLimit, AgentReply, AgentRequest, AgentRunner
 from pipeline.stages import checkpoint
 from pipeline.stages.attempt_log import AttemptLog
 

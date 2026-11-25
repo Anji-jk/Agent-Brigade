@@ -27,7 +27,7 @@ from pipeline.checks.evidence.testfiles import (
     writes_outside_tests,
 )
 from pipeline.checks.verdict.agent_reports import parse_tester
-from pipeline.runner.claude_runner import AgentRunner
+from pipeline.runner.agent_types import AgentRunner
 from pipeline.stages.agent_ask import Asked, ask_for_report, usage_of
 from pipeline.stages.agent_requests import limits, tester_request
 from pipeline.stages.attempt_log import AttemptLog, agent_events_path

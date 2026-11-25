@@ -28,7 +28,7 @@ from pipeline.documenting.doc_result import format_doc_result, write_doc_result
 from pipeline.documenting.doc_review_run import DocReview, run_doc_reviewer
 from pipeline.documenting.documenter_run import run_documenter
 from pipeline.documenting.facts import collect_facts
-from pipeline.runner.claude_runner import AgentRunner
+from pipeline.runner.agent_types import AgentRunner
 from pipeline.stages import checkpoint
 from pipeline.stages.attempt_log import AttemptLog
 from pipeline.stages.baseline import read_baseline

@@ -27,13 +27,8 @@ from pipeline.publisher.guard import (
     find_plan_block,
     without_plan_block,
 )
-from pipeline.runner.claude_runner import (
-    AgentError,
-    AgentReply,
-    AgentRequest,
-    AgentRunner,
-    ClaudeCliRunner,
-)
+from pipeline.runner.agent_types import AgentError, AgentReply, AgentRequest, AgentRunner
+from pipeline.runner.claude_runner import ClaudeCliRunner
 
 REPO_ROOT = Path(__file__).resolve().parents[2]  # the Agent-Brigade folder
 AGENT = "publisher"

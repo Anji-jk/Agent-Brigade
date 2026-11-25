@@ -26,7 +26,8 @@ from pipeline.documenting.facts import FactsError, collect_facts
 from pipeline.documenting.facts_format import format_facts
 from pipeline.documenting.facts_model import write_facts
 from pipeline.planning.plan_file import PlanFileError, load_plan
-from pipeline.runner.claude_runner import AgentError, AgentRunner, ClaudeCliRunner
+from pipeline.runner.agent_types import AgentError, AgentRunner
+from pipeline.runner.claude_runner import ClaudeCliRunner
 from pipeline.stages.errors import BuildError
 from pipeline.workspace.vcs.git import GitError, repository_root
 

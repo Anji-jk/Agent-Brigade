@@ -11,7 +11,8 @@ from pathlib import Path, PurePath
 from typing import Any
 
 from pipeline.planning.profiles import profile_for, role_settings
-from pipeline.runner.claude_runner import AgentRequest, path_rule, secret_rules
+from pipeline.runner.agent_types import AgentRequest
+from pipeline.runner.command import path_rule, secret_rules
 
 REPO_ROOT = Path(__file__).resolve().parents[2]  # the Agent-Brigade folder
 AGENT = "builder"

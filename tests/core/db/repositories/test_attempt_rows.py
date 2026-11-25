@@ -6,7 +6,7 @@ from core.db import get_session, init_db, make_engine
 from core.db.models import Project, TrackerItem
 from core.db.repositories import attempt_rows as b
 from core.db.repositories import story_runs as runs
-from pipeline.runner.claude_runner import AgentReply
+from pipeline.runner.agent_types import AgentReply
 
 NOON = datetime(2026, 11, 13, 12, 0)
 

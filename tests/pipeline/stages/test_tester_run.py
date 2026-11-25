@@ -4,7 +4,7 @@ import pytest
 
 from core.db import get_session
 from core.db.models import AgentRun
-from pipeline.runner.claude_runner import AgentRequest
+from pipeline.runner.agent_types import AgentRequest
 from pipeline.stages import builder_run as b
 from pipeline.stages import tester_report as tr
 from pipeline.stages import tester_run as t

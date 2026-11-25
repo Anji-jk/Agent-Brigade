@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from pipeline.documenting.doc_profiles import documentation_settings
-from pipeline.runner.claude_runner import AgentRequest
+from pipeline.runner.agent_types import AgentRequest
 from pipeline.stages.builder_session import PERMISSION_MODE, REPO_ROOT, deny_rules
 
 DOCUMENTER_FILE = REPO_ROOT / ".claude" / "agents" / "documenter.md"

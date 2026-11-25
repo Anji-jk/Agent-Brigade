@@ -4,7 +4,7 @@ import time
 
 from core.files.atomic import write_json_atomic
 from pipeline.planning.plan_file import load_plan, plan_path
-from pipeline.runner.claude_runner import AgentReply
+from pipeline.runner.agent_types import AgentReply
 from pipeline.stages import events
 from pipeline.stages import story_loop as s
 from pipeline.stages.story_report import BLOCKED, FAILED, MERGED, NEEDS_PERSON

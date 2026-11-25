@@ -5,7 +5,8 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 import pytest
 
 from pipeline.runner import claude_runner as runner_module
-from pipeline.runner.claude_runner import AgentError, AgentRequest, ClaudeCliRunner
+from pipeline.runner.agent_types import AgentError, AgentRequest
+from pipeline.runner.claude_runner import ClaudeCliRunner
 
 CWD = Path("/repo")
 
@@ -296,7 +297,7 @@ def test_usage_and_model_are_read_from_the_result():
 
 
 def test_settings_allow_each_line_under_each_shell_and_deny_the_rest():
-    from pipeline.runner.claude_runner import claude_settings
+    from pipeline.runner.command import claude_settings
 
     permissions = claude_settings(
         ("npm run build",), ("Read(//c/x/.env)",), ("Bash", "PowerShell")
@@ -309,7 +310,7 @@ def test_settings_allow_each_line_under_each_shell_and_deny_the_rest():
 def test_an_editing_agent_runs_in_accept_edits_mode_and_prompts_are_denied():
     from dataclasses import replace
 
-    from pipeline.runner.claude_runner import claude_command
+    from pipeline.runner.command import claude_command
 
     plain = claude_command("claude", request(), Path("s.json"))
     assert plain[plain.index("--permission-mode") + 1] == "dontAsk"

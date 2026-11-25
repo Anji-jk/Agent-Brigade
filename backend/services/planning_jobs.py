@@ -23,7 +23,7 @@ from core.trackers.jira.story import read_story
 from pipeline.planning.planner import NotReady, PlanningError, PlanResult, plan_story
 from pipeline.planning.readiness import format_checks
 from pipeline.planning.replan import replan_story
-from pipeline.runner.claude_runner import AgentRunner
+from pipeline.runner.agent_types import AgentRunner
 
 log = logging.getLogger(__name__)
 MAX_ERROR_CHARS = 8000

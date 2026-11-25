@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from pipeline.planning.profiles import profile_for, role_settings
-from pipeline.runner.claude_runner import AgentRequest
+from pipeline.runner.agent_types import AgentRequest
 from pipeline.stages.builder_session import (
     PERMISSION_MODE,
     REPO_ROOT,

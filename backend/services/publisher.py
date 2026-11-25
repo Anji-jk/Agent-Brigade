@@ -53,7 +53,7 @@ from pipeline.publisher.chat import REPO_ROOT, PublisherChat, Turn
 from pipeline.publisher.guard import parse_plan
 from pipeline.publisher.publish import NOTE_START, PublishResult, created_note, publish
 from pipeline.publisher.transcript import CLAUDE_HOME, Bubble, find_transcript, read_chat
-from pipeline.runner.claude_runner import AgentRunner
+from pipeline.runner.agent_types import AgentRunner
 
 MAX_LISTED_CHATS = 100
 TITLE_CHARS = 80

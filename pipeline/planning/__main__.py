@@ -27,7 +27,8 @@ from pipeline.planning.plan_view import format_plan
 from pipeline.planning.planner import NotReady, PlanningError, PlanResult, plan_story
 from pipeline.planning.readiness import format_checks
 from pipeline.planning.replan import replan_story
-from pipeline.runner.claude_runner import AgentRunner, ClaudeCliRunner
+from pipeline.runner.agent_types import AgentRunner
+from pipeline.runner.claude_runner import ClaudeCliRunner
 from pipeline.workspace.vcs.git import GitError, repository_root
 
 HANDLED = (GitError, PlanFileError, ApprovalError, TrackerError, ValueError)

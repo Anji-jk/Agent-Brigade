@@ -4,7 +4,7 @@ import json
 
 from core.runs import run_directory
 from pipeline.control import task_control as tc
-from pipeline.runner.claude_runner import AgentStopped
+from pipeline.runner.agent_types import AgentStopped
 from pipeline.stages import story_loop as s
 from pipeline.stages.story_report import BLOCKED, CANCELLED, MERGED, PAUSED, WAITING
 from tests.pipeline.stages.stage_setup import FAIL, RUN

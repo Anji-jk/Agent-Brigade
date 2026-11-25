@@ -18,14 +18,8 @@ from pipeline.planning.planner_limits import planner_limits
 from pipeline.planning.planner_prompt import fix_prompt
 from pipeline.planning.project_commands import check_commands
 from pipeline.planning.story_plan import merge_planner_output
-from pipeline.runner.claude_runner import (
-    AgentError,
-    AgentReply,
-    AgentRequest,
-    AgentRunner,
-    path_rule,
-    secret_rules,
-)
+from pipeline.runner.agent_types import AgentError, AgentReply, AgentRequest, AgentRunner
+from pipeline.runner.command import path_rule, secret_rules
 from pipeline.workspace.vcs.git import repository_state
 
 REPO_ROOT = Path(__file__).resolve().parents[2]  # the Agent-Brigade folder

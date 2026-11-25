@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from core.settings import Settings
-from pipeline.runner.claude_runner import AgentRunner
+from pipeline.runner.agent_types import AgentRunner
 from pipeline.stages.prepare import PrepareError, prepare_story, project_root
 from pipeline.stages.prepare_report import FAILED, Prepared
 from pipeline.stages.story_loop import run_story

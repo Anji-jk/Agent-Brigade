@@ -7,7 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from pipeline.runner.claude_runner import AgentError, AgentRequest, ClaudeCliRunner
+from pipeline.runner.agent_types import AgentError, AgentRequest
+from pipeline.runner.claude_runner import ClaudeCliRunner
 
 CWD = Path("/repo")
 SESSION = "11111111-2222-3333-4444-555555555555"

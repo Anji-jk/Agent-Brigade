@@ -22,7 +22,7 @@ from core.db import init_db
 from core.settings import Settings
 from pipeline.documenting.doc_kind import is_documentation_task
 from pipeline.documenting.doc_task_run import run_doc_task
-from pipeline.runner.claude_runner import AgentRunner
+from pipeline.runner.agent_types import AgentRunner
 from pipeline.stages import checkpoint
 from pipeline.stages.attempt_log import AttemptLog
 from pipeline.stages.attempt_resume import reopen_rows

@@ -11,7 +11,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from pipeline.publisher.transcript import project_folder_name
-from pipeline.runner.claude_runner import AgentError, AgentReply, AgentRequest
+from pipeline.runner.agent_types import AgentError, AgentReply, AgentRequest
 
 
 class FakeClaude:

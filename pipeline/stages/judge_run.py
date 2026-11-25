@@ -25,7 +25,7 @@ from pipeline.checks.verdict.decide import (
     decide,
     retry_feedback,
 )
-from pipeline.runner.claude_runner import AgentRunner
+from pipeline.runner.agent_types import AgentRunner
 from pipeline.stages.agent_ask import usage_of
 from pipeline.stages.agent_requests import limits
 from pipeline.stages.attempt_log import AttemptLog

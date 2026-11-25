@@ -11,7 +11,7 @@ from core.files.atomic import write_json_atomic
 from core.runs import run_directory
 from pipeline.control import task_control as tc
 from pipeline.planning.plan_file import load_plan, plan_path
-from pipeline.runner.claude_runner import AgentReply
+from pipeline.runner.agent_types import AgentReply
 from pipeline.stages import checkpoint, interrupt, task_run
 from pipeline.stages.judge_report import write_judge_report
 from tests.pipeline.stages.stage_setup import RUN
@@ -50,7 +50,7 @@ class DocRunner:
     def run(self, request):
         self.requests.append(request)
         if request.agent in self.errors:
-            from pipeline.runner.claude_runner import AgentError
+            from pipeline.runner.agent_types import AgentError
 
             raise AgentError(self.errors[request.agent])
         if request.agent == "documenter":

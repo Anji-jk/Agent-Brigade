@@ -9,7 +9,7 @@ from pydantic import SecretStr
 from backend.main import create_app
 from core.settings import Settings
 from pipeline.publisher.publish import NOTE_START
-from pipeline.runner.claude_runner import AgentError
+from pipeline.runner.agent_types import AgentError
 from tests.doubles.claude import FakeClaude
 from tests.doubles.jira import SITE, FakeJira
 

@@ -24,7 +24,6 @@ TOO_LONG = {
     "frontend/css/app.css",
     "frontend/css/planning.css",
     "frontend/js/tabs/orchestrator.js",
-    "pipeline/runner/claude_runner.py",
     "pipeline/stages/story_loop.py",
     "tests/backend/test_publisher_api.py",
     "tests/core/trackers/test_jira_client.py",

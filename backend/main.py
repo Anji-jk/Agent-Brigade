@@ -27,7 +27,8 @@ from core.trackers.jira.client import JiraClient
 from pipeline.control.launch import launch_loop
 from pipeline.control.processes import CommandLine, command_line
 from pipeline.publisher.transcript import CLAUDE_HOME
-from pipeline.runner.claude_runner import AgentRunner, ClaudeCliRunner
+from pipeline.runner.agent_types import AgentRunner
+from pipeline.runner.claude_runner import ClaudeCliRunner
 
 FRONTEND_DIR = Path(__file__).resolve().parents[1] / "frontend"
 # Windows can map .js to text/plain in its registry; browsers then refuse the page's scripts.

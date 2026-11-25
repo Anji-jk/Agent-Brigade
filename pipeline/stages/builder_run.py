@@ -23,7 +23,7 @@ from core.db.repositories import story_runs as runs
 from core.db.repositories.projects import sync_env_project
 from core.settings import Settings
 from pipeline.planning.profiles import profile_for, role_settings
-from pipeline.runner.claude_runner import AgentError, AgentLimit, AgentReply, AgentRunner
+from pipeline.runner.agent_types import AgentError, AgentLimit, AgentReply, AgentRunner
 from pipeline.stages.attempt_log import AttemptLog, agent_events_path
 from pipeline.stages.attempt_resume import reopen_rows, resume_note, resume_ready
 from pipeline.stages.builder_prompt import builder_prompt

@@ -11,7 +11,7 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 from pipeline.checks.verdict.agent_reports import ReportError
-from pipeline.runner.claude_runner import (
+from pipeline.runner.agent_types import (
     AgentError,
     AgentLimit,
     AgentReply,

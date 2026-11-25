@@ -7,7 +7,7 @@ from core.settings import Settings
 from pipeline.publisher import chat as chat_module
 from pipeline.publisher.chat import ChatError, PublisherChat
 from pipeline.publisher.guard import ALLOWED_COMMANDS
-from pipeline.runner.claude_runner import AgentError, AgentReply
+from pipeline.runner.agent_types import AgentError, AgentReply
 from tests.doubles.jira import SITE, FakeJira
 
 SESSION = "11111111-2222-3333-4444-555555555555"

@@ -1,7 +1,7 @@
 """The story loop when an agent runs out of turns, time or dollars: the task waits for a person."""
 
 from pipeline.control import task_control as tc
-from pipeline.runner.claude_runner import AgentLimit
+from pipeline.runner.agent_types import AgentLimit
 from pipeline.stages import story_loop as s
 from pipeline.stages.story_report import MERGED, PAUSED, WAITING
 from tests.pipeline.stages.test_story_loop import StoryRunner, kinds, project

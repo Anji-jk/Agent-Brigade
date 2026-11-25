@@ -5,7 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from pipeline.runner.claude_runner import AgentError, AgentLimit, AgentRequest, ClaudeCliRunner
+from pipeline.runner.agent_types import AgentError, AgentLimit, AgentRequest
+from pipeline.runner.claude_runner import ClaudeCliRunner
 from tests.pipeline.runner.test_claude_runner import FakeRun, answer
 from tests.pipeline.runner.test_stream_events import INIT, RESULT, FakePopen, FakeProcess, lines
 
