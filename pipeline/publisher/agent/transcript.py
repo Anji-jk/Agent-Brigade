@@ -6,7 +6,7 @@ Brigade always runs the agent from the Agent-Brigade folder, so all Publisher ch
 Claude Code deletes transcripts after cleanupPeriodDays (30 by default): then read_chat returns
 None and the caller shows what was created from the publish record instead.
 
-    python -m pipeline.publisher.transcript <session id>
+    python -m pipeline.publisher.agent.transcript <session id>
 
 Only what a person saw in the chat becomes a bubble: the user's messages (an attached document
 as its file name, not its text), and the Publisher's final answer of each turn without its plan
@@ -21,10 +21,10 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from pipeline.publisher.attachments import split_files
-from pipeline.publisher.chat import REPO_ROOT, SYSTEM_MARKER
-from pipeline.publisher.guard import find_plan_block, without_plan_block
-from pipeline.publisher.publish import NOTE_END, NOTE_START
+from pipeline.publisher.agent.attachments import split_files
+from pipeline.publisher.agent.chat import REPO_ROOT, SYSTEM_MARKER
+from pipeline.publisher.plan.guard import find_plan_block, without_plan_block
+from pipeline.publisher.plan.publish import NOTE_END, NOTE_START
 
 CLAUDE_HOME = Path.home() / ".claude"
 SESSION_PATTERN = re.compile(r"^[0-9a-fA-F-]{8,64}$")
@@ -179,7 +179,7 @@ def read_chat(
 def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
     if len(args) != 1:
-        print("Usage: python -m pipeline.publisher.transcript <session id>", file=sys.stderr)
+        print("Usage: python -m pipeline.publisher.agent.transcript <session id>", file=sys.stderr)
         return 2
     try:
         bubbles = read_chat(args[0], REPO_ROOT, CLAUDE_HOME)

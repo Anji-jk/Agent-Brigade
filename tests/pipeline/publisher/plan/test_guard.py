@@ -3,8 +3,13 @@ from pathlib import Path
 
 import pytest
 
-from pipeline.publisher import guard
-from pipeline.publisher.guard import check_plan, find_plan_block, parse_plan, without_plan_block
+from pipeline.publisher.plan import guard
+from pipeline.publisher.plan.guard import (
+    check_plan,
+    find_plan_block,
+    parse_plan,
+    without_plan_block,
+)
 from tests.doubles.jira import FakeJira
 
 CRITERIA = "Context.\nAcceptance criteria:\n- it works"
@@ -142,7 +147,7 @@ def test_jira_down_is_reported_and_marked_not_fixable_by_the_agent():
 
 
 def test_allowed_commands_are_the_ones_the_agent_definition_teaches():
-    text = (Path(__file__).resolve().parents[3] / ".claude/agents/publisher.md").read_text(
+    text = (Path(__file__).resolve().parents[4] / ".claude/agents/publisher.md").read_text(
         encoding="utf-8"
     )
     assert len(guard.ALLOWED_COMMANDS) == 3

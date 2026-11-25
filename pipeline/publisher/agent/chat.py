@@ -1,7 +1,7 @@
 """One Publisher turn: ask the agent, check its plan. No database here.
 
-    python -m pipeline.publisher.chat "Employees get a reminder before a certificate expires"
-    python -m pipeline.publisher.chat --session <session id> "Make it one story"
+    python -m pipeline.publisher.agent.chat "Employees get a reminder before a certificate expires"
+    python -m pipeline.publisher.agent.chat --session <session id> "Make it one story"
 
 A chat is one Claude session: the first message starts it, every later message continues it with
 --resume. The reply may end with a plan block; it is taken out and checked by the guard, and the
@@ -19,7 +19,7 @@ from pathlib import Path
 from core.settings import Settings, get_settings
 from core.trackers.errors import TrackerError
 from core.trackers.jira.client import JiraClient
-from pipeline.publisher.guard import (
+from pipeline.publisher.plan.guard import (
     ALLOWED_COMMANDS,
     Plan,
     PlanCheck,
@@ -30,7 +30,7 @@ from pipeline.publisher.guard import (
 from pipeline.runner.agent_types import AgentError, AgentReply, AgentRequest, AgentRunner
 from pipeline.runner.claude_runner import ClaudeCliRunner
 
-REPO_ROOT = Path(__file__).resolve().parents[2]  # the Agent-Brigade folder
+REPO_ROOT = Path(__file__).resolve().parents[3]  # the Agent-Brigade folder
 AGENT = "publisher"
 FIX_ROUNDS = 1  # times the agent is asked to correct a plan the guard refused
 MAX_MESSAGE_CHARS = 200_000
@@ -142,7 +142,7 @@ def _add(a: float | None, b: float | None) -> float | None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="python -m pipeline.publisher.chat")
+    parser = argparse.ArgumentParser(prog="python -m pipeline.publisher.agent.chat")
     parser.add_argument("message")
     parser.add_argument("--session", help="continue the chat with this Claude session id")
     args = parser.parse_args(argv)

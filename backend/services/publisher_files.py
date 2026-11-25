@@ -5,7 +5,7 @@ from pathlib import Path
 from backend.services.publisher_types import PublisherError, Upload
 from core.files import uploads
 from core.files.extract import FileRejected, extract_text
-from pipeline.publisher.chat import MAX_MESSAGE_CHARS
+from pipeline.publisher.agent.chat import MAX_MESSAGE_CHARS
 
 MAX_FILES = 5  # per message
 

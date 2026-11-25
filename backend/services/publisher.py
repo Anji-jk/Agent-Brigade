@@ -8,8 +8,8 @@ is in pipeline.publisher. This service adds what needs the database:
 - Confirm stores the confirm time and the created keys (in creation order: each Story, then its
   Sub-tasks), and the agent is told what was created before the user's next message;
 - one message or Confirm at a time per chat, because a Claude session cannot take two at once;
-- attached documents: their text goes into the message (pipeline.publisher.attachments) and the
-  original files are kept in <BRIGADE_DATA_DIR>/uploads/PUB-000001/, after the agent answered.
+- attached documents: their text goes into the message (pipeline.publisher.agent.attachments) and
+the original files are kept in <BRIGADE_DATA_DIR>/uploads/PUB-000001/, after the agent answered.
 """
 
 import json
@@ -48,11 +48,11 @@ from core.db.repositories.projects import sync_env_project
 from core.files import uploads
 from core.settings import Settings
 from core.trackers.jira.client import JiraClient
-from pipeline.publisher.attachments import message_with_files
-from pipeline.publisher.chat import REPO_ROOT, PublisherChat, Turn
-from pipeline.publisher.guard import parse_plan
-from pipeline.publisher.publish import NOTE_START, PublishResult, created_note, publish
-from pipeline.publisher.transcript import CLAUDE_HOME, Bubble, find_transcript, read_chat
+from pipeline.publisher.agent.attachments import message_with_files
+from pipeline.publisher.agent.chat import REPO_ROOT, PublisherChat, Turn
+from pipeline.publisher.agent.transcript import CLAUDE_HOME, Bubble, find_transcript, read_chat
+from pipeline.publisher.plan.guard import parse_plan
+from pipeline.publisher.plan.publish import NOTE_START, PublishResult, created_note, publish
 from pipeline.runner.agent_types import AgentRunner
 
 MAX_LISTED_CHATS = 100

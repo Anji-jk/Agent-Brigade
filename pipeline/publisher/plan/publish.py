@@ -1,7 +1,7 @@
 """Confirm: create the checked plan in Jira, then read every created item back. No database here.
 
-    python -m pipeline.publisher.publish --session <session id>              (dry run)
-    python -m pipeline.publisher.publish --session <session id> --epic SMT-7 --yes
+    python -m pipeline.publisher.plan.publish --session <session id>              (dry run)
+    python -m pipeline.publisher.plan.publish --session <session id> --epic SMT-7 --yes
 
 Only a plan that passed the guard is created, and only exactly that plan: each Story under its
 existing Epic, then its Sub-tasks under the new Story. Jira is checked again first, because it may
@@ -17,7 +17,7 @@ from dataclasses import dataclass, field, replace
 from core.settings import get_settings
 from core.trackers.errors import TrackerError
 from core.trackers.jira.client import JiraClient
-from pipeline.publisher.guard import Plan, check_against_jira, parse_plan
+from pipeline.publisher.plan.guard import Plan, check_against_jira, parse_plan
 
 NOTE_START = "[Brigade system note: created in Jira after Confirm]"
 NOTE_END = "[End of note]"
@@ -143,9 +143,9 @@ def _with_epic(plan: Plan, epic: str) -> Plan:
 
 
 def main(argv: list[str] | None = None) -> int:
-    from pipeline.publisher.transcript import read_chat  # only the command needs it
+    from pipeline.publisher.agent.transcript import read_chat  # only the command needs it
 
-    parser = argparse.ArgumentParser(prog="python -m pipeline.publisher.publish")
+    parser = argparse.ArgumentParser(prog="python -m pipeline.publisher.plan.publish")
     parser.add_argument("--session", required=True, help="the chat's Claude session id")
     parser.add_argument("--epic", help="create under this Epic instead (for a test run)")
     parser.add_argument("--yes", action="store_true", help="really create; without it, dry run")

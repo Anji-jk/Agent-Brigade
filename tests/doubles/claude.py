@@ -1,6 +1,6 @@
 """A fake Claude Code for tests: answers from a script and writes a transcript like the real one.
 
-The transcript lines follow the real format read in pipeline.publisher.transcript (see
+The transcript lines follow the real format read in pipeline.publisher.agent.transcript (see
 tests/pipeline/publisher/fixtures/transcript_sample.jsonl), so a test can send messages and then
 open the chat again, the way the Publisher tab does. An answer may also be an exception (the
 agent fails) or a function of the request (an agent that does something besides answering).
@@ -10,7 +10,7 @@ import json
 from collections.abc import Callable
 from pathlib import Path
 
-from pipeline.publisher.transcript import project_folder_name
+from pipeline.publisher.agent.transcript import project_folder_name
 from pipeline.runner.agent_types import AgentError, AgentReply, AgentRequest
 
 

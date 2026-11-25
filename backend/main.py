@@ -26,7 +26,7 @@ from core.settings import Settings, get_settings
 from core.trackers.jira.client import JiraClient
 from pipeline.control.process.launch import launch_loop
 from pipeline.control.process.processes import CommandLine, command_line
-from pipeline.publisher.transcript import CLAUDE_HOME
+from pipeline.publisher.agent.transcript import CLAUDE_HOME
 from pipeline.runner.agent_types import AgentRunner
 from pipeline.runner.claude_runner import ClaudeCliRunner
 

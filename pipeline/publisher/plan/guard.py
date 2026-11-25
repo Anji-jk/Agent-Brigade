@@ -11,7 +11,7 @@ import re
 from core.trackers.errors import TrackerError
 from core.trackers.jira.client import JiraClient, quote_jql
 from pipeline.publisher.cli import KEY_PATTERN, SEARCH_FIELDS
-from pipeline.publisher.plan_model import Plan, PlanCheck, PlannedStory, PlannedSubtask
+from pipeline.publisher.plan.plan_model import Plan, PlanCheck, PlannedStory, PlannedSubtask
 
 # The only Bash commands the agent may run (Claude Code permission rules; "*" = any argument).
 ALLOWED_COMMANDS = (

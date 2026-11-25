@@ -3,11 +3,11 @@ from pathlib import Path
 
 import pytest
 
-from pipeline.publisher import publish as publish_module
-from pipeline.publisher import transcript
-from pipeline.publisher.guard import Plan, PlannedStory, PlannedSubtask
-from pipeline.publisher.publish import created_note, publish, work_types
-from pipeline.publisher.transcript import parse_transcript
+from pipeline.publisher.agent import transcript
+from pipeline.publisher.agent.transcript import parse_transcript
+from pipeline.publisher.plan import publish as publish_module
+from pipeline.publisher.plan.guard import Plan, PlannedStory, PlannedSubtask
+from pipeline.publisher.plan.publish import created_note, publish, work_types
 from tests.doubles.jira import FakeJira
 
 CRITERIA = "Acceptance criteria:\n- done"
@@ -156,7 +156,7 @@ def test_the_note_after_a_failure_says_so(jira):
     assert "- nothing was created" in note and "Stopped:" in note
 
 
-SAMPLE = Path(__file__).parent / "fixtures" / "transcript_sample.jsonl"
+SAMPLE = Path(__file__).parents[1] / "fixtures" / "transcript_sample.jsonl"
 
 
 @pytest.fixture

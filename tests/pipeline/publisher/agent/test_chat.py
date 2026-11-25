@@ -4,9 +4,9 @@ import pytest
 from pydantic import SecretStr
 
 from core.settings import Settings
-from pipeline.publisher import chat as chat_module
-from pipeline.publisher.chat import ChatError, PublisherChat
-from pipeline.publisher.guard import ALLOWED_COMMANDS
+from pipeline.publisher.agent import chat as chat_module
+from pipeline.publisher.agent.chat import ChatError, PublisherChat
+from pipeline.publisher.plan.guard import ALLOWED_COMMANDS
 from pipeline.runner.agent_types import AgentError, AgentReply
 from tests.doubles.jira import SITE, FakeJira
 

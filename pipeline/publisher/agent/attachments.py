@@ -13,8 +13,8 @@ marker or a Brigade system note: those lines are removed from its text first.
 
 import re
 
-from pipeline.publisher.chat import SYSTEM_MARKER
-from pipeline.publisher.publish import NOTE_END, NOTE_START
+from pipeline.publisher.agent.chat import SYSTEM_MARKER
+from pipeline.publisher.plan.publish import NOTE_END, NOTE_START
 
 START = "[Attached file: {name}]"
 END = "[End of attached file: {name}]"

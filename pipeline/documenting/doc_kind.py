@@ -9,7 +9,7 @@ differently is simply not recognised, and its story gets the fallback report ins
 from collections.abc import Iterable, Mapping
 from typing import Any
 
-from pipeline.publisher.guard import DOC_PREFIX
+from pipeline.publisher.plan.guard import DOC_PREFIX
 
 
 def is_documentation_title(title: object) -> bool:

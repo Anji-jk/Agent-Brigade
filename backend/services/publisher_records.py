@@ -4,7 +4,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from core.db.models import PublishRecord
-from pipeline.publisher.publish import Created
+from pipeline.publisher.plan.publish import Created
 
 
 def open_proposal(session: Session, chat_id: int) -> PublishRecord | None:

@@ -5,9 +5,9 @@ from datetime import datetime
 
 from core.db.models import PublishRecord
 from core.files import uploads
-from pipeline.publisher.chat import Turn
-from pipeline.publisher.publish import PublishResult
-from pipeline.publisher.transcript import Bubble
+from pipeline.publisher.agent.chat import Turn
+from pipeline.publisher.agent.transcript import Bubble
+from pipeline.publisher.plan.publish import PublishResult
 
 CHAT_PREFIX = "PUB-"
 

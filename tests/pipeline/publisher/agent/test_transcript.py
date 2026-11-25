@@ -3,16 +3,16 @@ from pathlib import Path
 
 import pytest
 
-from pipeline.publisher import transcript
-from pipeline.publisher.chat import SYSTEM_MARKER, fix_prompt
-from pipeline.publisher.transcript import (
+from pipeline.publisher.agent import transcript
+from pipeline.publisher.agent.chat import SYSTEM_MARKER, fix_prompt
+from pipeline.publisher.agent.transcript import (
     find_transcript,
     parse_transcript,
     project_folder_name,
     read_chat,
 )
 
-SAMPLE = Path(__file__).parent / "fixtures" / "transcript_sample.jsonl"
+SAMPLE = Path(__file__).parents[1] / "fixtures" / "transcript_sample.jsonl"
 SESSION = "36849025-aeb6-40c9-8d9d-c6ed4d200016"
 # A short working directory keeps the transcript folder name under the Windows path-length limit.
 SHORT_CWD = Path("/work/Agent-Brigade")
@@ -165,7 +165,7 @@ def test_the_command_reports_a_missing_transcript(tmp_path, monkeypatch, capsys)
 
 
 def test_an_attached_document_becomes_a_file_chip():
-    from pipeline.publisher.attachments import message_with_files
+    from pipeline.publisher.agent.attachments import message_with_files
 
     text = message_with_files("Use this", [("01-req.docx", "Long requirement text")])
     bubbles = parse_transcript(lines(user(text)))
@@ -173,7 +173,7 @@ def test_an_attached_document_becomes_a_file_chip():
 
 
 def test_a_windows_message_with_crlf_still_becomes_a_file_chip():
-    from pipeline.publisher.attachments import message_with_files
+    from pipeline.publisher.agent.attachments import message_with_files
 
     text = message_with_files("Use this", [("01-req.docx", "Line 1\nLine 2")]).replace("\n", "\r\n")
     bubbles = parse_transcript(lines(user(text)))
