@@ -1,89 +1,16 @@
+"""The Jira client: requests, reads, writes, errors and retries."""
+
 import base64
-import json
 
 import httpx
 import pytest
 
 from core.settings import Settings
-from core.trackers.jira.__main__ import check
 from core.trackers.jira.adf import adf_to_text, text_to_adf
 from core.trackers.jira.client import JiraClient
 from core.trackers.jira.errors import JiraError
 from core.trackers.jira.jql import quote_jql
-
-SITE = "https://x.atlassian.net"
-TOKEN = "topsecret-token"
-
-
-def issue_json(key, level=0, name="Story", parent=None, summary="S", **fields):
-    data = {
-        "summary": summary,
-        "issuetype": {"name": name, "hierarchyLevel": level, "subtask": level == -1},
-        "status": {"name": "To Do"},
-        **fields,
-    }
-    if parent:
-        data["parent"] = {"key": parent}
-    return {"key": key, "fields": data}
-
-
-def make(handler, seen=None, sleeps=None):
-    def wrapped(request: httpx.Request) -> httpx.Response:
-        if seen is not None:
-            seen.append(request)
-        return handler(request)
-
-    return JiraClient(
-        SITE,
-        "a@b.com",
-        TOKEN,
-        transport=httpx.MockTransport(wrapped),
-        sleep=(sleeps.append if sleeps is not None else lambda _s: None),
-    )
-
-
-def body(request):
-    return json.loads(request.content)
-
-
-# ---------- ADF ----------
-
-
-def test_adf_round_trip_keeps_paragraphs_and_lines():
-    text = "Acceptance criteria:\n- one\n- two\n\nSecond paragraph"
-    assert adf_to_text(text_to_adf(text)).strip() == text
-
-
-def test_adf_lists_code_and_mentions():
-    doc = {
-        "type": "doc",
-        "content": [
-            {
-                "type": "bulletList",
-                "content": [
-                    {
-                        "type": "listItem",
-                        "content": [
-                            {"type": "paragraph", "content": [{"type": "text", "text": "a"}]}
-                        ],
-                    },
-                ],
-            },
-            {"type": "codeBlock", "content": [{"type": "text", "text": "x = 1"}]},
-            {
-                "type": "paragraph",
-                "content": [
-                    {"type": "mention", "attrs": {"text": "@Anji"}},
-                    {"type": "unknownThing"},
-                ],
-            },
-        ],
-    }
-    assert adf_to_text(doc) == "- a\n\n```\nx = 1\n```\n\n@Anji\n\n"
-    assert adf_to_text(None) == "" and adf_to_text(42) == ""
-
-
-# ---------- requests ----------
+from tests.core.trackers.jira_client_setup import SITE, TOKEN, body, issue_json, make
 
 
 def test_sends_basic_auth_to_the_v3_api():
@@ -230,27 +157,3 @@ def test_from_settings_names_what_is_missing():
 
 def test_quote_jql():
     assert quote_jql('a"b\\c') == '"a\\"b\\\\c"'
-
-
-# ---------- connection check ----------
-
-
-def test_check_lists_the_space_and_its_epics():
-    def handler(request):
-        path = request.url.path
-        if path.endswith("/myself"):
-            return httpx.Response(200, json={"displayName": "Anji"})
-        if path.endswith("/project/SM"):
-            return httpx.Response(200, json={"key": "SM", "name": "Skill Matrix"})
-        return httpx.Response(
-            200, json={"issues": [issue_json("SM-1", 1, "Epic", summary="Login")], "isLast": True}
-        )
-
-    settings = Settings.model_construct(jira_project_key="SM")
-    lines = check(make(handler), settings)
-    assert lines == [
-        f"Connected to {SITE} as Anji",
-        "Space SM: Skill Matrix",
-        "Epics (1):",
-        "  SM-1  Login  [To Do]",
-    ]
