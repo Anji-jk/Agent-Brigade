@@ -1,9 +1,9 @@
 """The story loop with a fake Jira: the board follows the build, and never stops it."""
 
-from pipeline.stages import story_loop as s
+from pipeline.stages.loop import story_loop as s
 from tests.doubles.jira import FakeJira
+from tests.pipeline.stages.loop.test_story_loop import StoryRunner, project
 from tests.pipeline.stages.stage_setup import FAIL, RUN
-from tests.pipeline.stages.test_story_loop import StoryRunner, project
 
 
 def board() -> FakeJira:

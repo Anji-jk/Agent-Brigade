@@ -4,7 +4,8 @@ import pytest
 
 from core.runs import RunIdError
 from pipeline.feed import sources
-from pipeline.stages import attempt_log, events
+from pipeline.stages.attempt import attempt_log
+from pipeline.stages.loop import events
 from tests.pipeline.stages.stage_setup import RUN
 
 

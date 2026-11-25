@@ -2,11 +2,11 @@ import pytest
 
 from pipeline.jira_sync.catch_up import catch_up
 from pipeline.stages import __main__ as cli
-from pipeline.stages import story_loop as s
 from pipeline.stages.errors import BuildError
+from pipeline.stages.loop import story_loop as s
 from tests.pipeline.jira_sync.test_story_sync import board, status
+from tests.pipeline.stages.loop.test_story_loop import StoryRunner, project
 from tests.pipeline.stages.stage_setup import RUN
-from tests.pipeline.stages.test_story_loop import StoryRunner, project
 
 
 def test_a_board_that_missed_the_whole_run_is_caught_up_from_the_report(tmp_path):

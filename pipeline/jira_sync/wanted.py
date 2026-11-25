@@ -17,7 +17,7 @@ from core.trackers.jira.names import (
     LABEL_UNMERGED,
     TODO,
 )
-from pipeline.stages.story_report import (
+from pipeline.stages.loop.story_report import (
     BLOCKED,
     CANCELLED,
     FAILED,

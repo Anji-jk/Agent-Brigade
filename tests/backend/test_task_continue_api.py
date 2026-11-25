@@ -10,14 +10,15 @@ from core.runs import run_directory
 from pipeline.control.process import launch as lc
 from pipeline.control.signals import continue_request as cont
 from pipeline.control.signals import task_control as tc
-from pipeline.stages import checkpoint, story_loop
-from pipeline.stages.builder_run import build_attempt
+from pipeline.stages.attempt import checkpoint
+from pipeline.stages.builder.builder_run import build_attempt
+from pipeline.stages.loop import story_loop
 from pipeline.workspace.vcs import layout
 from pipeline.workspace.vcs.worktrees import remove_worktree
+from tests.pipeline.stages.loop.test_story_loop import StoryRunner, project
+from tests.pipeline.stages.loop.test_story_loop_stop import AskingStory
 from tests.pipeline.stages.stage_setup import RUN
 from tests.pipeline.stages.team_setup import TeamRunner
-from tests.pipeline.stages.test_story_loop import StoryRunner, project
-from tests.pipeline.stages.test_story_loop_stop import AskingStory
 
 PID = 4242
 OURS = f"python -m pipeline.stages loop {RUN}"

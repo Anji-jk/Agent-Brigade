@@ -9,8 +9,8 @@ from core.db.models import StoryRun, TrackerItem
 from core.db.repositories import story_runs as runs
 from core.runs import run_directory
 from pipeline.control.process import launch as lc
+from tests.pipeline.stages.loop.test_story_loop import project
 from tests.pipeline.stages.stage_setup import RUN
-from tests.pipeline.stages.test_story_loop import project
 
 PID = 4242
 OURS = f"python -m pipeline.stages loop {RUN}"

@@ -13,7 +13,7 @@ from typing import Any
 from core.masking import mask_secrets
 from pipeline.feed.model.items import shorten
 from pipeline.feed.sources import KEY, FeedError
-from pipeline.stages.stage_inputs import read_report, report_path
+from pipeline.stages.attempt.stage_inputs import read_report, report_path
 
 SHARED = ("usage", "limits", "finished_at")
 FIELDS = {

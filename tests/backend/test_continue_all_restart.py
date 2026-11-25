@@ -7,10 +7,10 @@ from core.db import get_session
 from core.db.models import StoryRun
 from core.runs import run_directory
 from pipeline.control.process import launch as lc
-from pipeline.stages import story_loop
+from pipeline.stages.loop import story_loop
 from tests.backend.test_task_continue_api import Launcher, Processes
+from tests.pipeline.stages.loop.test_story_loop import StoryRunner, project
 from tests.pipeline.stages.stage_setup import FAIL, RUN
-from tests.pipeline.stages.test_story_loop import StoryRunner, project
 
 
 def world(tmp_path, retries_now, processes=None):

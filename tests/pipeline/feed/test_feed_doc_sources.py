@@ -20,7 +20,7 @@ def test_a_build_attempt_has_no_documentation_tabs(tmp_path):
 
 def test_the_docs_report_has_what_was_written_and_what_was_refused(tmp_path):
     from core.files.atomic import write_json_atomic
-    from pipeline.stages.stage_inputs import report_path
+    from pipeline.stages.attempt.stage_inputs import report_path
 
     write_json_atomic(
         report_path(tmp_path, RUN, "docs", "SMT-62", 1),

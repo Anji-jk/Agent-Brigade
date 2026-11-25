@@ -10,14 +10,14 @@ from dataclasses import dataclass
 from sqlalchemy import Engine
 
 from core.settings import Settings
-from pipeline.stages.attempt_log import AttemptLog
-from pipeline.stages.attempt_resume import reopen_rows, resume_ready
-from pipeline.stages.builder_run import _start_rows, _sub_task_id
+from pipeline.stages.attempt.attempt_log import AttemptLog
+from pipeline.stages.attempt.attempt_resume import reopen_rows, resume_ready
+from pipeline.stages.attempt.stage_inputs import find_task
+from pipeline.stages.builder.builder_run import _start_rows, _sub_task_id
 from pipeline.stages.errors import BuildError
-from pipeline.stages.prepare import approved_plan, prepare_attempt, project_root
-from pipeline.stages.prepare_report import AttemptReady
-from pipeline.stages.schedule import start_blockers
-from pipeline.stages.stage_inputs import find_task
+from pipeline.stages.loop.schedule import start_blockers
+from pipeline.stages.preparing.prepare import approved_plan, prepare_attempt, project_root
+from pipeline.stages.preparing.prepare_report import AttemptReady
 
 
 @dataclass

@@ -5,11 +5,11 @@ from fastapi.testclient import TestClient
 
 from backend.main import create_app
 from core.files.atomic import write_json_atomic
-from pipeline.stages import story_loop as s
-from pipeline.stages.stage_inputs import report_path
+from pipeline.stages.attempt.stage_inputs import report_path
+from pipeline.stages.loop import story_loop as s
+from tests.pipeline.stages.loop.test_story_loop import StoryRunner, project
 from tests.pipeline.stages.stage_setup import RUN
 from tests.pipeline.stages.team_setup import BUILDER_REPORT
-from tests.pipeline.stages.test_story_loop import StoryRunner, project
 
 TOKEN = "ghp_" + "a" * 30
 

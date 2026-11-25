@@ -7,8 +7,8 @@ from pipeline.control.process import interrupted as it
 from pipeline.control.process.launch import Launch, write_launch
 from pipeline.control.signals import task_control as tc
 from pipeline.runner.agent_record import recorded
-from pipeline.stages import checkpoint
-from pipeline.stages.builder_run import build_attempt
+from pipeline.stages.attempt import checkpoint
+from pipeline.stages.builder.builder_run import build_attempt
 from tests.pipeline.stages.stage_setup import RUN
 from tests.pipeline.stages.team_setup import TeamRunner, team_project
 

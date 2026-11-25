@@ -11,7 +11,7 @@ from typing import Any
 
 from pipeline.documenting.documenter.doc_profiles import documentation_settings
 from pipeline.runner.agent_types import AgentRequest
-from pipeline.stages.builder_session import PERMISSION_MODE, REPO_ROOT, deny_rules
+from pipeline.stages.builder.builder_session import PERMISSION_MODE, REPO_ROOT, deny_rules
 
 DOCUMENTER_FILE = REPO_ROOT / ".claude" / "agents" / "documenter.md"
 DOC_REVIEWER_FILE = REPO_ROOT / ".claude" / "agents" / "doc-reviewer.md"

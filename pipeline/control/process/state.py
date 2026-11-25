@@ -16,7 +16,7 @@ from pathlib import Path
 
 from pipeline.control.process.launch import loop_alive, read_launch
 from pipeline.control.process.processes import CommandLine, command_line
-from pipeline.stages.story_report import FILE as REPORT_FILE
+from pipeline.stages.loop.story_report import FILE as REPORT_FILE
 
 NOT_STARTED, RUNNING, FINISHED, STOPPED, PAUSED, INTERRUPTED = (
     "not_started",

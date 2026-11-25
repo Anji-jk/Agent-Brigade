@@ -64,18 +64,22 @@ from pipeline.jira_sync.catch_up import catch_up
 from pipeline.planning.plan.plan_file import PlanFileError
 from pipeline.runner.agent_types import AgentError, AgentRunner
 from pipeline.runner.claude_runner import ClaudeCliRunner
-from pipeline.stages.builder_report import format_build, write_build_report
-from pipeline.stages.builder_rows import format_rows
-from pipeline.stages.builder_run import build_attempt
-from pipeline.stages.check_report import format_checks, write_check_report
-from pipeline.stages.check_run import check_attempt
+from pipeline.stages.builder.builder_report import format_build, write_build_report
+from pipeline.stages.builder.builder_rows import format_rows
+from pipeline.stages.builder.builder_run import build_attempt
+from pipeline.stages.checker.check_report import format_checks, write_check_report
+from pipeline.stages.checker.check_run import check_attempt
 from pipeline.stages.errors import BuildError
-from pipeline.stages.judge_report import format_judge, write_judge_report
-from pipeline.stages.judge_run import judge_attempt
-from pipeline.stages.loop_start import start_loop
-from pipeline.stages.merge_report import format_merge, write_merge_report
-from pipeline.stages.merge_run import merge_attempt
-from pipeline.stages.prepare import (
+from pipeline.stages.judge.judge_report import format_judge, write_judge_report
+from pipeline.stages.judge.judge_run import judge_attempt
+from pipeline.stages.loop.loop_start import start_loop
+from pipeline.stages.loop.retry import next_attempt_number, previous_feedback
+from pipeline.stages.loop.schedule import start_blockers
+from pipeline.stages.loop.story_loop import run_story
+from pipeline.stages.loop.task_run import run_task
+from pipeline.stages.merge.merge_report import format_merge, write_merge_report
+from pipeline.stages.merge.merge_run import merge_attempt
+from pipeline.stages.preparing.prepare import (
     PrepareError,
     approved_plan,
     clean_run,
@@ -83,14 +87,10 @@ from pipeline.stages.prepare import (
     prepare_story,
     project_root,
 )
-from pipeline.stages.prepare_report import format_attempt, format_prepared
-from pipeline.stages.reset import reset_run
-from pipeline.stages.retry import next_attempt_number, previous_feedback
-from pipeline.stages.schedule import start_blockers
-from pipeline.stages.story_loop import run_story
-from pipeline.stages.task_run import run_task
-from pipeline.stages.tester_report import format_tester, write_tester_result
-from pipeline.stages.tester_run import run_tester
+from pipeline.stages.preparing.prepare_report import format_attempt, format_prepared
+from pipeline.stages.preparing.reset import reset_run
+from pipeline.stages.tester.tester_report import format_tester, write_tester_result
+from pipeline.stages.tester.tester_run import run_tester
 from pipeline.workspace.vcs.git import GitError
 
 HANDLED = (PrepareError, BuildError, AgentError, PlanFileError, GitError, TrackerError, ValueError)

@@ -9,8 +9,8 @@ from pipeline.documenting.documenter.doc_requests import DOCUMENTER_TOOLS, docum
 from pipeline.documenting.documenter.doc_result import format_doc_result, write_doc_result
 from pipeline.documenting.documenter.documenter_run import outside_the_list, run_documenter
 from pipeline.documenting.story_facts.facts import collect_facts
-from pipeline.stages import builder_run as b
-from pipeline.stages.stage_inputs import load_inputs
+from pipeline.stages.attempt.stage_inputs import load_inputs
+from pipeline.stages.builder import builder_run as b
 from tests.pipeline.stages.builder_setup import FakeRunner, build_project
 from tests.pipeline.stages.stage_setup import RUN
 

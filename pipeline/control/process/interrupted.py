@@ -25,8 +25,8 @@ from pipeline.control.process.launch import LOCK_FILE, is_loop_process
 from pipeline.control.process.processes import CommandLine, command_line
 from pipeline.control.signals import task_control as control
 from pipeline.runner.agent_record import read_record
-from pipeline.stages.attempt_log import AttemptLog
-from pipeline.stages.interrupt import settle_waiting
+from pipeline.stages.attempt.attempt_log import AttemptLog
+from pipeline.stages.attempt.interrupt import settle_waiting
 from pipeline.workspace.runtime.commands import kill_tree
 
 UNFINISHED = (None, "built")  # an attempt the judge has not decided

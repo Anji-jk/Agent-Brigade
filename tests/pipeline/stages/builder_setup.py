@@ -7,7 +7,7 @@ from core.db.models import TrackerItem
 from core.db.repositories import story_runs as runs
 from core.db.repositories.projects import sync_env_project
 from pipeline.runner.agent_types import AgentError, AgentReply
-from pipeline.stages.prepare import prepare_story
+from pipeline.stages.preparing.prepare import prepare_story
 from tests.pipeline.stages.stage_setup import RUN, approved_project
 
 

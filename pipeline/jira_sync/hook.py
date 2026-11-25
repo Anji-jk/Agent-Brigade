@@ -16,7 +16,7 @@ from core.trackers.jira.names import StatusNames
 from pipeline.jira_sync.journal import Journal
 from pipeline.jira_sync.mirror import mirror
 from pipeline.jira_sync.wanted import StoryFacts, TaskFacts, Wanted, wanted_for
-from pipeline.stages.story_report import StoryResult
+from pipeline.stages.loop.story_report import StoryResult
 
 
 class StorySync:

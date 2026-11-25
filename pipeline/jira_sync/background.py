@@ -12,7 +12,7 @@ import threading
 from collections import deque
 
 from pipeline.jira_sync.hook import StorySync
-from pipeline.stages.story_report import StoryResult
+from pipeline.stages.loop.story_report import StoryResult
 
 BACKLOG = 50
 CLOSE_WAIT = 60.0  # seconds the end of a run waits for Jira

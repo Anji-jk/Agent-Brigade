@@ -8,8 +8,8 @@ from core.db import get_session
 from core.db.models import AgentRun
 from pipeline.documenting.review.doc_review_run import run_doc_reviewer
 from pipeline.documenting.story_facts.facts import collect_facts
-from pipeline.stages import builder_run as b
-from pipeline.stages.stage_inputs import load_inputs
+from pipeline.stages.attempt.stage_inputs import load_inputs
+from pipeline.stages.builder import builder_run as b
 from tests.pipeline.stages.builder_setup import FakeRunner, build_project
 from tests.pipeline.stages.stage_setup import RUN
 

@@ -4,7 +4,7 @@ import threading
 import time
 
 from pipeline.jira_sync.background import BackgroundSync
-from pipeline.stages.story_report import MERGED, StoryResult, TaskOutcome
+from pipeline.stages.loop.story_report import MERGED, StoryResult, TaskOutcome
 
 
 class SlowSync:

@@ -26,9 +26,9 @@ from pipeline.documenting.review.doc_verdict import (
 )
 from pipeline.documenting.story_facts.facts_model import StoryFacts
 from pipeline.runner.agent_types import AgentRunner
-from pipeline.stages.agent_ask import ask_for_report, usage_of
-from pipeline.stages.attempt_log import agent_events_path
-from pipeline.stages.stage_inputs import Inputs
+from pipeline.stages.agents.agent_ask import ask_for_report, usage_of
+from pipeline.stages.attempt.attempt_log import agent_events_path
+from pipeline.stages.attempt.stage_inputs import Inputs
 from pipeline.workspace.vcs.git import repository_state
 from pipeline.workspace.vcs.snapshot import fingerprints
 

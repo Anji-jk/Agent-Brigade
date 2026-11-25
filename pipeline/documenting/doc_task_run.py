@@ -29,18 +29,18 @@ from pipeline.documenting.review.doc_decision import RETRY, DocDecision, decide_
 from pipeline.documenting.review.doc_review_run import DocReview, run_doc_reviewer
 from pipeline.documenting.story_facts.facts import collect_facts
 from pipeline.runner.agent_types import AgentRunner
-from pipeline.stages import checkpoint
-from pipeline.stages.attempt_log import AttemptLog
-from pipeline.stages.baseline import read_baseline
-from pipeline.stages.check_report import format_checks, write_check_report
-from pipeline.stages.check_run import check_attempt
-from pipeline.stages.interrupt import guard
-from pipeline.stages.judge_commit import commit_attempt
-from pipeline.stages.judge_findings import verify_results, verify_source
-from pipeline.stages.judge_report import JudgeResult, format_judge, write_judge_report
-from pipeline.stages.prepare import project_root
-from pipeline.stages.retry import previous_feedback
-from pipeline.stages.stage_inputs import load_inputs
+from pipeline.stages.attempt import checkpoint
+from pipeline.stages.attempt.attempt_log import AttemptLog
+from pipeline.stages.attempt.baseline import read_baseline
+from pipeline.stages.attempt.interrupt import guard
+from pipeline.stages.attempt.stage_inputs import load_inputs
+from pipeline.stages.checker.check_report import format_checks, write_check_report
+from pipeline.stages.checker.check_run import check_attempt
+from pipeline.stages.judge.judge_commit import commit_attempt
+from pipeline.stages.judge.judge_findings import verify_results, verify_source
+from pipeline.stages.judge.judge_report import JudgeResult, format_judge, write_judge_report
+from pipeline.stages.loop.retry import previous_feedback
+from pipeline.stages.preparing.prepare import project_root
 from pipeline.workspace.vcs.git import GitError
 
 REASON_COLUMN_CHARS = 1000

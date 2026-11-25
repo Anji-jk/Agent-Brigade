@@ -24,7 +24,7 @@ from core.settings import Settings
 from pipeline.control.process import state as states
 from pipeline.control.process.launch import Launch, launch_loop
 from pipeline.control.process.processes import CommandLine, command_line
-from pipeline.stages.prepare import PrepareError, approved_plan
+from pipeline.stages.preparing.prepare import PrepareError, approved_plan
 
 Launcher = Callable[[Path, str, Path], Launch]
 BRIGADE_FOLDER = Path(__file__).resolve().parents[2]  # where `python -m pipeline.stages` runs

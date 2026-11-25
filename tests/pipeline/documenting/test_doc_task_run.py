@@ -12,8 +12,9 @@ from core.runs import run_directory
 from pipeline.control.signals import task_control as tc
 from pipeline.planning.plan.plan_file import load_plan, plan_path
 from pipeline.runner.agent_types import AgentReply
-from pipeline.stages import checkpoint, interrupt, task_run
-from pipeline.stages.judge_report import write_judge_report
+from pipeline.stages.attempt import checkpoint, interrupt
+from pipeline.stages.judge.judge_report import write_judge_report
+from pipeline.stages.loop import task_run
 from tests.pipeline.stages.stage_setup import RUN
 from tests.pipeline.stages.team_setup import team_project
 from tests.pipeline.workspace.repo import git

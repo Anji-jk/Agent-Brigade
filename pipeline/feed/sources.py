@@ -10,7 +10,8 @@ from pathlib import Path
 from pipeline.feed.model.items import Item
 from pipeline.feed.parsers.agent_stream import agent_items
 from pipeline.feed.parsers.step_items import orchestrator_items, story_items
-from pipeline.stages import attempt_log, events
+from pipeline.stages.attempt import attempt_log
+from pipeline.stages.loop import events
 
 ORCHESTRATOR = "orchestrator"
 AGENTS = ("builder", "tester", "reviewer", "documenter", "doc-reviewer")

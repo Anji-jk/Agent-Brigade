@@ -57,9 +57,9 @@ def test_without_a_beat_the_process_is_looked_at_as_before(tmp_path):
 def test_a_story_loop_beats_for_as_long_as_it_runs(tmp_path, monkeypatch):
     from contextlib import contextmanager
 
-    from pipeline.stages import story_loop as s
+    from pipeline.stages.loop import story_loop as s
+    from tests.pipeline.stages.loop.test_story_loop import StoryRunner, project
     from tests.pipeline.stages.stage_setup import RUN
-    from tests.pipeline.stages.test_story_loop import StoryRunner, project
 
     seen = []
 

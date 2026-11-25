@@ -10,7 +10,7 @@ from core.trackers.jira.names import (
     TODO,
 )
 from pipeline.jira_sync.wanted import StoryFacts, TaskFacts, wanted_for
-from pipeline.stages.story_report import (
+from pipeline.stages.loop.story_report import (
     BLOCKED,
     CANCELLED,
     FAILED,

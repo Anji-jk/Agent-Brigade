@@ -5,10 +5,10 @@ import json
 from core.files.atomic import write_json_atomic
 from pipeline.planning.plan.plan_file import load_plan, plan_path
 from pipeline.runner.agent_types import AgentError, AgentReply
-from pipeline.stages.builder_run import build_attempt
-from pipeline.stages.check_report import write_check_report
-from pipeline.stages.check_run import check_attempt
-from pipeline.stages.prepare import prepare_story
+from pipeline.stages.builder.builder_run import build_attempt
+from pipeline.stages.checker.check_report import write_check_report
+from pipeline.stages.checker.check_run import check_attempt
+from pipeline.stages.preparing.prepare import prepare_story
 from tests.pipeline.stages.builder_setup import build_project
 from tests.pipeline.stages.stage_setup import OK, RUN
 from tests.pipeline.workspace.repo import git

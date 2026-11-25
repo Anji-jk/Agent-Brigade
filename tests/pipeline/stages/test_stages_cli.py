@@ -40,7 +40,7 @@ def test_a_refusal_exits_with_1_and_the_reason(tmp_path, monkeypatch, capsys):
 def test_build_prints_the_attempt_and_writes_its_report(tmp_path, monkeypatch, capsys):
     repo, config, engine = build_project(tmp_path)
     use(monkeypatch, config)
-    monkeypatch.setattr("pipeline.stages.builder_run.init_db", lambda _engine=None: engine)
+    monkeypatch.setattr("pipeline.stages.builder.builder_run.init_db", lambda _engine=None: engine)
     runner = FakeRunner(write={"made.txt": "x"})
     assert cli.main(["build", RUN, "SMT-62"], runner) == 0
     out = capsys.readouterr().out
@@ -53,7 +53,7 @@ def test_build_prints_the_attempt_and_writes_its_report(tmp_path, monkeypatch, c
 def test_a_builder_that_stops_with_an_error_exits_with_2(tmp_path, monkeypatch, capsys):
     _, config, engine = build_project(tmp_path)
     use(monkeypatch, config)
-    monkeypatch.setattr("pipeline.stages.builder_run.init_db", lambda _engine=None: engine)
+    monkeypatch.setattr("pipeline.stages.builder.builder_run.init_db", lambda _engine=None: engine)
     assert cli.main(["build", RUN, "SMT-62"], FakeRunner(error="it ran out")) == 2
     assert "Stopped: it ran out" in capsys.readouterr().out
 
@@ -61,7 +61,7 @@ def test_a_builder_that_stops_with_an_error_exits_with_2(tmp_path, monkeypatch, 
 def test_rows_prints_the_run_rows(tmp_path, monkeypatch, capsys):
     _, config, engine = build_project(tmp_path)
     use(monkeypatch, config)
-    monkeypatch.setattr("pipeline.stages.builder_run.init_db", lambda _engine=None: engine)
+    monkeypatch.setattr("pipeline.stages.builder.builder_run.init_db", lambda _engine=None: engine)
     monkeypatch.setattr(cli, "get_engine", lambda: engine)
     assert cli.main(["build", RUN, "SMT-62"], FakeRunner()) == 0
     capsys.readouterr()
@@ -125,7 +125,7 @@ def use_database(monkeypatch, engine):
 
 
 def test_story_runs_every_task_and_exits_0_or_2(tmp_path, monkeypatch, capsys):
-    from tests.pipeline.stages.test_story_loop import StoryRunner, project
+    from tests.pipeline.stages.loop.test_story_loop import StoryRunner, project
 
     _, config, engine = project(tmp_path)
     use(monkeypatch, config)
@@ -136,7 +136,7 @@ def test_story_runs_every_task_and_exits_0_or_2(tmp_path, monkeypatch, capsys):
 
 
 def test_story_exits_2_when_a_task_could_not_finish(tmp_path, monkeypatch, capsys):
-    from tests.pipeline.stages.test_story_loop import StoryRunner, project
+    from tests.pipeline.stages.loop.test_story_loop import StoryRunner, project
 
     _, config, engine = project(tmp_path, first_verify=(FAIL,), max_retries=0)
     use(monkeypatch, config)
@@ -148,13 +148,13 @@ def test_story_exits_2_when_a_task_could_not_finish(tmp_path, monkeypatch, capsy
 def test_reset_is_refused_while_the_run_has_branches_and_works_once_they_are_gone(
     tmp_path, monkeypatch, capsys
 ):
-    from tests.pipeline.stages.test_reset import delete_branches
-    from tests.pipeline.stages.test_story_loop import StoryRunner, project
+    from tests.pipeline.stages.loop.test_story_loop import StoryRunner, project
+    from tests.pipeline.stages.preparing.test_reset import delete_branches
 
     repo, config, engine = project(tmp_path)
     use(monkeypatch, config)
     use_database(monkeypatch, engine)
-    monkeypatch.setattr("pipeline.stages.reset.init_db", lambda _engine=None: engine)
+    monkeypatch.setattr("pipeline.stages.preparing.reset.init_db", lambda _engine=None: engine)
     assert cli.main(["story", RUN], runner=StoryRunner()) == 0
     assert cli.main(["clean", RUN, "--discard"]) == 0
     assert cli.main(["reset", RUN]) == 1
@@ -165,7 +165,7 @@ def test_reset_is_refused_while_the_run_has_branches_and_works_once_they_are_gon
 
 
 def test_loop_runs_the_story_like_story_does(tmp_path, monkeypatch, capsys):
-    from tests.pipeline.stages.test_story_loop import StoryRunner, project
+    from tests.pipeline.stages.loop.test_story_loop import StoryRunner, project
 
     _, config, engine = project(tmp_path)
     use(monkeypatch, config)
@@ -175,7 +175,7 @@ def test_loop_runs_the_story_like_story_does(tmp_path, monkeypatch, capsys):
 
 
 def test_loop_says_so_when_the_baseline_was_already_failing(tmp_path, monkeypatch, capsys):
-    from pipeline.stages.loop_start import LoopRun
+    from pipeline.stages.loop.loop_start import LoopRun
     from tests.pipeline.stages.stage_setup import approved_project
 
     _, config, _ = approved_project(tmp_path)
