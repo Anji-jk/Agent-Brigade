@@ -1,8 +1,7 @@
 """No code file is longer than 250 lines.
 
-Short files stay readable and keep each folder's purpose clear. A file that is
-still too long is listed in ``TOO_LONG`` until it is split; the list may only
-shrink: once a file is under the limit the second test fails until it is removed.
+Short files stay readable and keep each folder's purpose clear. When a file grows past the
+limit, split it by what it does instead of raising the limit.
 """
 
 from pathlib import Path
@@ -19,9 +18,6 @@ SOURCE_FOLDERS = {
     "frontend": ("*.js", "*.css"),
 }
 
-TOO_LONG = {
-}
-
 
 def line_counts() -> dict[str, int]:
     counts: dict[str, int] = {}
@@ -34,15 +30,5 @@ def line_counts() -> dict[str, int]:
 
 
 def test_no_file_is_longer_than_the_limit():
-    too_long = {
-        f"{name} ({lines} lines)"
-        for name, lines in line_counts().items()
-        if lines > MAX_LINES and name not in TOO_LONG
-    }
+    too_long = {f"{name} ({n} lines)" for name, n in line_counts().items() if n > MAX_LINES}
     assert not too_long, f"split these files, each over {MAX_LINES} lines: {sorted(too_long)}"
-
-
-def test_files_in_the_exception_list_are_still_too_long():
-    counts = line_counts()
-    fixed = sorted(name for name in TOO_LONG if counts.get(name, 0) <= MAX_LINES)
-    assert not fixed, f"remove these from TOO_LONG, they are short enough now: {fixed}"

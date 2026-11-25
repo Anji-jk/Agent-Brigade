@@ -10,20 +10,30 @@ repositories. The design is in `docs/technical-document.md`; the screens are in 
 ## Project structure
 - `.claude/agents/`: one Markdown file per agent (publisher, planner, builder, tester, reviewer,
   documenter). The header sets model, effort, tools and max turns; the body is the prompt.
-- `frontend/`: plain HTML, CSS and JavaScript modules, no build step. One module per tab in `js/tabs/`.
-- `backend/`: FastAPI. `api/` routers call `services/` use cases. No business rules here.
+- `frontend/`: plain HTML, CSS and JavaScript, no build step; `index.html` loads every file in order.
+  `css/` is split by concern (`base/`, `layout/`, `publisher/`, `planning/`, `orchestrator/`, `shared/`).
+  `js/tabs/<tab>/` holds one script per tab; `js/components/<feature>/` the pieces a tab uses.
+- `backend/`: FastAPI. `api/` routers call `services/` use cases, grouped by feature
+  (`story_planning/`, `publishing/`, `runs/`, `orchestrator/`, `common/`). No business rules here.
 - `pipeline/`: the orchestrator, plain deterministic Python. Runs agents, checks, merges, retries.
+  `stages/` is the story loop and one folder per stage (`builder/`, `checker/`, `tester/`, `judge/`,
+  `merge/`, `preparing/`, `loop/`, `attempt/`, `agents/`); `python -m pipeline.stages` starts it.
   `runner/` is the agent runner: the only code that starts Claude Code (`runner/claude_runner.py`).
-  `publisher/` is the Publisher: its read-only Jira tool, the plan guard and the chat turn.
-  `planning/` is planning a story: readiness checks, the plan and the Planner (ported from Agent Lab).
-  `workspace/` is Git and the project's own commands (its tests); worktrees come here in Phase 4.
+  `publisher/` is the Publisher (`agent/` the chat, `plan/` the plan guard and creating it in Jira).
+  `planning/` is planning a story (`plan/`, `agent/` the Planner, `ready/` the readiness checks).
+  `documenting/` is the Documenter and its Reviewer (`story_facts/`, `documenter/`, `review/`).
+  `checks/` measures a change (`evidence/`) and decides on it (`verdict/`); `control/` is Stop,
+  Cancel, Continue (`signals/`) and the loop process (`process/`); `feed/` turns runs into the page's feed.
+  `workspace/` is Git (`vcs/`) and the project's own commands (`runtime/`).
 - `core/`: settings, database (`db/`), tracker adapters (`trackers/`), locks, atomic file writes.
 - `tests/`: mirrors the source folders, one test folder per source folder (for example
-  `tests/pipeline/publisher/` for `pipeline/publisher/`). `doubles/` holds fake Jira, fake GitHub, recorded Claude streams.
+  `tests/pipeline/publisher/agent/` for `pipeline/publisher/agent/`). `doubles/` holds fake Jira, fake GitHub, recorded Claude streams.
 - `docs/`: technical document, `database.dbml`, UI screens, decision records in `adr/`.
 
 ## Rules for the code
 - Imports point down: `core`, then `pipeline`, then `backend`. `tests/test_layers.py` fails on a wrong import.
+- No code file (Python, JS or CSS, tests included) is longer than 250 lines; split it by what it does.
+  A folder holds about a dozen files at most; group by feature when it grows. `tests/test_file_size.py` checks it.
 - Read settings only through `core.settings`; never `os.environ`.
 - Wording an agent sees lives in `.claude/agents/*.md`, not in Python strings.
 - Every code file has unit tests. Jira, GitHub and Claude Code are replaced by test doubles in tests.
