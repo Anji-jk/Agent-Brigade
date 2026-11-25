@@ -3,7 +3,7 @@
 from core.db import get_session
 from core.db.models import AgentRun, SubTask
 from pipeline.documenting import __main__ as cli
-from pipeline.documenting.doc_review_only import review_only
+from pipeline.documenting.review.doc_review_only import review_only
 from pipeline.stages import task_run
 from tests.pipeline.documenting.test_doc_task_run import KEY, DocRunner, attempt, verdict, world
 from tests.pipeline.stages.stage_setup import RUN

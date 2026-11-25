@@ -9,7 +9,7 @@ from core.db.models import Check, StoryRun
 from core.db.repositories import story_runs
 from core.db.repositories.attempt_rows import checks_of
 from core.db.repositories.progress_rows import AttemptRows, rows_of_run
-from pipeline.documenting.facts_model import (
+from pipeline.documenting.story_facts.facts_model import (
     TAIL_CHARS,
     AgentRecord,
     AttemptRecord,

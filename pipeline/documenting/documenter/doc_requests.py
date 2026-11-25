@@ -9,7 +9,7 @@ some files. The limits come from profiles.toml, never from here.
 from pathlib import Path
 from typing import Any
 
-from pipeline.documenting.doc_profiles import documentation_settings
+from pipeline.documenting.documenter.doc_profiles import documentation_settings
 from pipeline.runner.agent_types import AgentRequest
 from pipeline.stages.builder_session import PERMISSION_MODE, REPO_ROOT, deny_rules
 

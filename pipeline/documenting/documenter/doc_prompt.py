@@ -6,8 +6,8 @@ facts of the run into one message, and the Reviewer's list when the Documenter i
 
 from typing import Any
 
-from pipeline.documenting.facts_format import format_facts
-from pipeline.documenting.facts_model import StoryFacts
+from pipeline.documenting.story_facts.facts_format import format_facts
+from pipeline.documenting.story_facts.facts_model import StoryFacts
 
 MAX_TEXT = 4_000
 MAX_FEEDBACK = 4_000

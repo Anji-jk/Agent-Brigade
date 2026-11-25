@@ -1,6 +1,6 @@
 """The facts of a run as text for the command line."""
 
-from pipeline.documenting.facts_model import AttemptRecord, StoryFacts
+from pipeline.documenting.story_facts.facts_model import AttemptRecord, StoryFacts
 
 
 def _money(value: float | None) -> str:

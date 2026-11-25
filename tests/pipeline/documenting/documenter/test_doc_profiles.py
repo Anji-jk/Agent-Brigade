@@ -1,6 +1,6 @@
 import pytest
 
-from pipeline.documenting.doc_profiles import documentation_settings
+from pipeline.documenting.documenter.doc_profiles import documentation_settings
 from pipeline.planning.profiles import PROFILES_FILE, ProfileError
 
 TABLE = """

@@ -4,11 +4,11 @@ import pytest
 
 from core.db import get_session
 from core.db.models import AgentRun
-from pipeline.documenting.doc_prompt import documenter_prompt
-from pipeline.documenting.doc_requests import DOCUMENTER_TOOLS, documenter_request
-from pipeline.documenting.doc_result import format_doc_result, write_doc_result
-from pipeline.documenting.documenter_run import outside_the_list, run_documenter
-from pipeline.documenting.facts import collect_facts
+from pipeline.documenting.documenter.doc_prompt import documenter_prompt
+from pipeline.documenting.documenter.doc_requests import DOCUMENTER_TOOLS, documenter_request
+from pipeline.documenting.documenter.doc_result import format_doc_result, write_doc_result
+from pipeline.documenting.documenter.documenter_run import outside_the_list, run_documenter
+from pipeline.documenting.story_facts.facts import collect_facts
 from pipeline.stages import builder_run as b
 from pipeline.stages.stage_inputs import load_inputs
 from tests.pipeline.stages.builder_setup import FakeRunner, build_project

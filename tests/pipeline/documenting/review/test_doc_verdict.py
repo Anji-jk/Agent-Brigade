@@ -3,7 +3,7 @@ import json
 import pytest
 
 from pipeline.checks.verdict.agent_reports import ReportError
-from pipeline.documenting.doc_verdict import decide_review, parse_doc_review
+from pipeline.documenting.review.doc_verdict import decide_review, parse_doc_review
 
 LINES = {"README.md": 3}
 

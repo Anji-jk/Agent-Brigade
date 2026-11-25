@@ -21,13 +21,13 @@ from core.db import get_session
 from core.db.repositories import attempt_rows, judge_rows
 from core.settings import Settings
 from pipeline.checks.verdict.decide import DONE
-from pipeline.documenting.doc_attempt import OpenAttempt, open_attempt
-from pipeline.documenting.doc_decision import RETRY, DocDecision, decide_doc_task
-from pipeline.documenting.doc_requests import limits
-from pipeline.documenting.doc_result import format_doc_result, write_doc_result
-from pipeline.documenting.doc_review_run import DocReview, run_doc_reviewer
-from pipeline.documenting.documenter_run import run_documenter
-from pipeline.documenting.facts import collect_facts
+from pipeline.documenting.documenter.doc_attempt import OpenAttempt, open_attempt
+from pipeline.documenting.documenter.doc_requests import limits
+from pipeline.documenting.documenter.doc_result import format_doc_result, write_doc_result
+from pipeline.documenting.documenter.documenter_run import run_documenter
+from pipeline.documenting.review.doc_decision import RETRY, DocDecision, decide_doc_task
+from pipeline.documenting.review.doc_review_run import DocReview, run_doc_reviewer
+from pipeline.documenting.story_facts.facts import collect_facts
 from pipeline.runner.agent_types import AgentRunner
 from pipeline.stages import checkpoint
 from pipeline.stages.attempt_log import AttemptLog

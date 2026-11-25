@@ -16,10 +16,10 @@ from core.db import get_session
 from core.db.models import AgentRun
 from core.db.repositories import attempt_rows, judge_rows
 from pipeline.checks.verdict.agent_reports import ReportError
-from pipeline.documenting.doc_prompt import documenter_prompt
-from pipeline.documenting.doc_requests import documenter_request, limits
-from pipeline.documenting.doc_result import DocResult
-from pipeline.documenting.facts_model import StoryFacts
+from pipeline.documenting.documenter.doc_prompt import documenter_prompt
+from pipeline.documenting.documenter.doc_requests import documenter_request, limits
+from pipeline.documenting.documenter.doc_result import DocResult
+from pipeline.documenting.story_facts.facts_model import StoryFacts
 from pipeline.runner.agent_types import AgentRunner
 from pipeline.stages.agent_ask import ask_for_report, usage_of
 from pipeline.stages.attempt_log import agent_events_path

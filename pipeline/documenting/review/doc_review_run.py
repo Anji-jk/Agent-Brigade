@@ -16,15 +16,15 @@ from sqlalchemy import Engine
 from core.db import get_session
 from core.db.models import AgentRun
 from core.db.repositories import attempt_rows, judge_rows
-from pipeline.documenting.doc_requests import doc_reviewer_request, limits
-from pipeline.documenting.doc_review_prompt import doc_review_prompt, line_counts
-from pipeline.documenting.doc_verdict import (
+from pipeline.documenting.documenter.doc_requests import doc_reviewer_request, limits
+from pipeline.documenting.review.doc_review_prompt import doc_review_prompt, line_counts
+from pipeline.documenting.review.doc_verdict import (
     DocVerdict,
     ReviewDecision,
     decide_review,
     parse_doc_review,
 )
-from pipeline.documenting.facts_model import StoryFacts
+from pipeline.documenting.story_facts.facts_model import StoryFacts
 from pipeline.runner.agent_types import AgentRunner
 from pipeline.stages.agent_ask import ask_for_report, usage_of
 from pipeline.stages.attempt_log import agent_events_path

@@ -1,8 +1,8 @@
 from typing import Any
 
-from pipeline.documenting.doc_decision import RETRY, decide_doc_task
-from pipeline.documenting.doc_review_run import DocReview
-from pipeline.documenting.doc_verdict import ReviewDecision
+from pipeline.documenting.review.doc_decision import RETRY, decide_doc_task
+from pipeline.documenting.review.doc_review_run import DocReview
+from pipeline.documenting.review.doc_verdict import ReviewDecision
 
 
 def review(problems=(), error=None):

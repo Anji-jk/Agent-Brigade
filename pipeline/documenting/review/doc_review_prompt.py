@@ -6,8 +6,8 @@ that a claim can name its place, and the line counts are what the answer is chec
 
 from typing import Any
 
-from pipeline.documenting.facts_format import format_facts
-from pipeline.documenting.facts_model import StoryFacts
+from pipeline.documenting.story_facts.facts_format import format_facts
+from pipeline.documenting.story_facts.facts_model import StoryFacts
 
 MAX_LINES = 400
 

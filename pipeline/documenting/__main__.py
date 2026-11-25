@@ -21,10 +21,10 @@ from pathlib import Path
 from core.db import get_engine, init_db
 from core.settings import get_settings
 from pipeline.documenting.doc_kind import documentation_keys
-from pipeline.documenting.doc_review_only import review_only
-from pipeline.documenting.facts import FactsError, collect_facts
-from pipeline.documenting.facts_format import format_facts
-from pipeline.documenting.facts_model import write_facts
+from pipeline.documenting.review.doc_review_only import review_only
+from pipeline.documenting.story_facts.facts import FactsError, collect_facts
+from pipeline.documenting.story_facts.facts_format import format_facts
+from pipeline.documenting.story_facts.facts_model import write_facts
 from pipeline.planning.plan.plan_file import PlanFileError, load_plan
 from pipeline.runner.agent_types import AgentError, AgentRunner
 from pipeline.runner.claude_runner import ClaudeCliRunner
