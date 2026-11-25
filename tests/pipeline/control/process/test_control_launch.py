@@ -4,8 +4,8 @@ import time
 
 import pytest
 
-from pipeline.control import launch as lc
-from pipeline.control.processes import command_line
+from pipeline.control.process import launch as lc
+from pipeline.control.process.processes import command_line
 
 RUN = "SMT-61-20261113-6b1a"
 

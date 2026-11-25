@@ -1,8 +1,8 @@
 """Start a story from the page, and list the stories that can be started.
 
-Start launches the story loop as its own process (pipeline.control.launch), so a restart of this
-server never kills a story that is spending money. What a run is doing now is read from that
-process and the loop's files (pipeline.control.state), never from a saved status.
+Start launches the story loop as its own process (pipeline.control.process.launch), so a restart of
+this server never kills a story that is spending money. What a run is doing now is read from that
+process and the loop's files (pipeline.control.process.state), never from a saved status.
 """
 
 import threading
@@ -21,9 +21,9 @@ from core.db.repositories.progress_rows import rows_of_run
 from core.db.repositories.projects import sync_env_project
 from core.runs import run_directory
 from core.settings import Settings
-from pipeline.control import state as states
-from pipeline.control.launch import Launch, launch_loop
-from pipeline.control.processes import CommandLine, command_line
+from pipeline.control.process import state as states
+from pipeline.control.process.launch import Launch, launch_loop
+from pipeline.control.process.processes import CommandLine, command_line
 from pipeline.stages.prepare import PrepareError, approved_plan
 
 Launcher = Callable[[Path, str, Path], Launch]

@@ -12,8 +12,8 @@ from typing import Any
 from sqlalchemy import Engine
 
 from core.runs import run_directory
-from pipeline.control import continue_request
-from pipeline.control import task_control as control
+from pipeline.control.signals import continue_request
+from pipeline.control.signals import task_control as control
 from pipeline.stages.interrupt import settle_task, settle_waiting
 from pipeline.stages.story_report import CANCELLED, PAUSED, WAITING, StoryResult
 

@@ -18,11 +18,11 @@ from core.db.models import StoryRun
 from core.db.repositories.progress_rows import AttemptRows, TaskRows, rows_of_run
 from core.runs import run_directory
 from core.settings import Settings
-from pipeline.control import continue_request
-from pipeline.control import task_control as control
-from pipeline.control.interrupted import notice
-from pipeline.control.processes import CommandLine, command_line
-from pipeline.control.state import build_state
+from pipeline.control.process.interrupted import notice
+from pipeline.control.process.processes import CommandLine, command_line
+from pipeline.control.process.state import build_state
+from pipeline.control.signals import continue_request
+from pipeline.control.signals import task_control as control
 from pipeline.feed import reports, sources
 from pipeline.feed.items import feed
 from pipeline.planning.plan_file import PlanFileError, load_plan

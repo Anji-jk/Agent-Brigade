@@ -1,10 +1,10 @@
 """Stop or Cancel one task of a running story, or stop every running task.
 
-The page only leaves a note (pipeline.control.task_control); the story loop, which started the
-agents, acts on it: it kills the agent within a second and records the task as stopped or
+The page only leaves a note (pipeline.control.signals.task_control); the story loop, which started
+the agents, acts on it: it kills the agent within a second and records the task as stopped or
 cancelled. When there is no loop to act (it ended, or the task was already stopped) nothing is
-running, so the note is settled here at once. No process id is used anywhere, so nothing can
-ever kill a process that is not Brigade's own.
+running, so the note is settled here at once. No process id is used anywhere, so nothing can ever
+kill a process that is not Brigade's own.
 
 STOP    the task can be continued later, from the stage it had reached.
 CANCEL  final: it is never continued, the tasks that depend on it are Blocked, and its worktree
@@ -22,9 +22,9 @@ from core.db import get_session
 from core.db.repositories import merge_rows
 from core.runs import run_directory
 from core.settings import Settings
-from pipeline.control import task_control as control
-from pipeline.control.launch import loop_alive
-from pipeline.control.processes import CommandLine, command_line
+from pipeline.control.process.launch import loop_alive
+from pipeline.control.process.processes import CommandLine, command_line
+from pipeline.control.signals import task_control as control
 from pipeline.planning.plan_file import PlanFileError, load_plan
 from pipeline.stages.attempt_log import attempt_dir
 from pipeline.stages.interrupt import settle_waiting

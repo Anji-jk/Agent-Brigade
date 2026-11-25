@@ -1,7 +1,7 @@
 import json
 
-from pipeline.control import launch as lc
-from pipeline.control import state as st
+from pipeline.control.process import launch as lc
+from pipeline.control.process import state as st
 
 RUN = "SMT-61-20261113-6b1a"
 OURS = f"python -m pipeline.stages loop {RUN}"

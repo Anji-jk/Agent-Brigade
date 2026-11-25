@@ -7,9 +7,9 @@ from backend.main import create_app
 from core.db import get_session
 from core.db.models import StoryRun
 from core.runs import run_directory
-from pipeline.control import continue_request as cont
-from pipeline.control import launch as lc
-from pipeline.control import task_control as tc
+from pipeline.control.process import launch as lc
+from pipeline.control.signals import continue_request as cont
+from pipeline.control.signals import task_control as tc
 from pipeline.stages import checkpoint, story_loop
 from pipeline.stages.builder_run import build_attempt
 from pipeline.workspace.vcs import layout

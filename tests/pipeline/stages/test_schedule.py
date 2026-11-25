@@ -1,5 +1,5 @@
 from core.files.atomic import write_json_atomic
-from pipeline.control import task_control as tc
+from pipeline.control.signals import task_control as tc
 from pipeline.planning.plan_file import load_plan, plan_path
 from pipeline.stages import interrupt
 from pipeline.stages import schedule as s

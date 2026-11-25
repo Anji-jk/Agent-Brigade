@@ -5,7 +5,7 @@ import pytest
 from core.db import get_session
 from core.db.repositories import merge_rows
 from core.runs import run_directory
-from pipeline.control import task_control as tc
+from pipeline.control.signals import task_control as tc
 from pipeline.runner.agent_types import AgentStopped
 from pipeline.stages import checkpoint, interrupt, task_run
 from pipeline.stages.attempt_log import attempt_dir

@@ -9,8 +9,8 @@ from sqlalchemy import select
 from core.db import get_session
 from core.db.models import Attempt, SubTask
 from core.runs import run_directory
-from pipeline.control import continue_request as cont
-from pipeline.control import task_control as tc
+from pipeline.control.signals import continue_request as cont
+from pipeline.control.signals import task_control as tc
 from pipeline.stages import story_loop as s
 from pipeline.stages.attempt_resume import RESUME_NOTE
 from pipeline.stages.story_report import MERGED, PAUSED, WAITING

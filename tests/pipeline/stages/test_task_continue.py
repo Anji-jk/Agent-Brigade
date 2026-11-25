@@ -8,7 +8,7 @@ from sqlalchemy import select
 from core.db import get_session
 from core.db.models import Attempt
 from core.runs import run_directory
-from pipeline.control import task_control as tc
+from pipeline.control.signals import task_control as tc
 from pipeline.stages import checkpoint, interrupt, task_run
 from pipeline.stages.attempt_log import AttemptLog
 from pipeline.stages.attempt_resume import RESUME_NOTE

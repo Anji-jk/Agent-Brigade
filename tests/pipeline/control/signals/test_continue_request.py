@@ -2,8 +2,8 @@
 
 import pytest
 
-from pipeline.control import continue_request as cont
-from pipeline.control import task_control as tc
+from pipeline.control.signals import continue_request as cont
+from pipeline.control.signals import task_control as tc
 
 KEY = "SMT-62"
 

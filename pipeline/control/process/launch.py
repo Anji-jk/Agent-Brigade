@@ -21,8 +21,8 @@ from typing import Any
 
 from core.files.atomic import write_json_atomic
 from core.runs import utc_now
-from pipeline.control import heartbeat
-from pipeline.control.processes import CommandLine, command_line
+from pipeline.control.process import heartbeat
+from pipeline.control.process.processes import CommandLine, command_line
 
 LAUNCH_FILE = "launch.json"
 LOG_FILE = "loop.log"

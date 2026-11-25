@@ -1,7 +1,7 @@
 """Which tasks a restarted loop would retry: Failed ones that still have an attempt left."""
 
 from core.runs import run_directory
-from pipeline.control import task_control as tc
+from pipeline.control.signals import task_control as tc
 from pipeline.stages import story_loop as s
 from pipeline.stages.retry import retryable_keys
 from tests.pipeline.stages.stage_setup import FAIL, RUN

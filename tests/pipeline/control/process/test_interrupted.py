@@ -3,9 +3,9 @@
 from core.db import get_session
 from core.db.repositories import merge_rows
 from core.runs import run_directory
-from pipeline.control import interrupted as it
-from pipeline.control import task_control as tc
-from pipeline.control.launch import Launch, write_launch
+from pipeline.control.process import interrupted as it
+from pipeline.control.process.launch import Launch, write_launch
+from pipeline.control.signals import task_control as tc
 from pipeline.runner.agent_record import recorded
 from pipeline.stages import checkpoint
 from pipeline.stages.builder_run import build_attempt

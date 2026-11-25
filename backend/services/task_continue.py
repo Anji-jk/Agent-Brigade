@@ -1,10 +1,10 @@
 """Continue a stopped task, or every stopped task of a run, and find an interrupted one.
 
-A task a person stopped, or one a dead loop left in the middle, goes on in the *same attempt*
-(its worktree, branch, reports and row), from the first stage it had not finished. This service
-checks that it may, takes the Stop back and leaves a note naming the attempt
-(pipeline.control.continue_request); the story loop does the work. If no loop is running, a new
-one is started on the same run (``story.lock`` keeps it to one).
+A task a person stopped, or one a dead loop left in the middle, goes on in the *same attempt* (its
+worktree, branch, reports and row), from the first stage it had not finished. This service checks
+that it may, takes the Stop back and leaves a note naming the attempt
+(pipeline.control.signals.continue_request); the story loop does the work. If no loop is running, a
+new one is started on the same run (``story.lock`` keeps it to one).
 
 Refused: a task that is merged, cancelled, still running, not stopped, whose worktree or branch
 is gone, or whose run has spent its budget. Nothing is spent by refusing.
@@ -25,12 +25,12 @@ from core.db.repositories import merge_rows
 from core.db.repositories.progress_rows import rows_of_run
 from core.runs import run_directory
 from core.settings import Settings
-from pipeline.control import continue_request
-from pipeline.control import task_control as control
-from pipeline.control.interrupted import clear_stale_lock, notice
-from pipeline.control.launch import launch_loop, loop_alive
-from pipeline.control.processes import CommandLine, command_line
-from pipeline.control.state import STOPPED, build_state
+from pipeline.control.process.interrupted import clear_stale_lock, notice
+from pipeline.control.process.launch import launch_loop, loop_alive
+from pipeline.control.process.processes import CommandLine, command_line
+from pipeline.control.process.state import STOPPED, build_state
+from pipeline.control.signals import continue_request
+from pipeline.control.signals import task_control as control
 from pipeline.planning.plan_file import PlanFileError, load_plan
 from pipeline.stages import checkpoint
 from pipeline.stages.attempt_resume import resume_ready

@@ -24,8 +24,8 @@ from core.db import get_session, init_db, make_engine
 from core.db.repositories.projects import sync_env_project
 from core.settings import Settings, get_settings
 from core.trackers.jira.client import JiraClient
-from pipeline.control.launch import launch_loop
-from pipeline.control.processes import CommandLine, command_line
+from pipeline.control.process.launch import launch_loop
+from pipeline.control.process.processes import CommandLine, command_line
 from pipeline.publisher.transcript import CLAUDE_HOME
 from pipeline.runner.agent_types import AgentRunner
 from pipeline.runner.claude_runner import ClaudeCliRunner

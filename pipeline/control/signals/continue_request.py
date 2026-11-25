@@ -15,7 +15,7 @@ from pathlib import Path
 
 from core.files.atomic import write_json_atomic
 from core.runs import STORY_KEY_PATTERN, utc_now
-from pipeline.control import task_control as control
+from pipeline.control.signals import task_control as control
 
 
 def _path(run_dir: Path, key: str) -> Path:

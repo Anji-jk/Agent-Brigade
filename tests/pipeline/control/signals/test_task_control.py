@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from pipeline.control import task_control as tc
+from pipeline.control.signals import task_control as tc
 
 
 def test_nothing_is_pending_or_settled_for_a_task_nobody_touched(tmp_path):

@@ -1,6 +1,6 @@
 """The story loop when an agent runs out of turns, time or dollars: the task waits for a person."""
 
-from pipeline.control import task_control as tc
+from pipeline.control.signals import task_control as tc
 from pipeline.runner.agent_types import AgentLimit
 from pipeline.stages import story_loop as s
 from pipeline.stages.story_report import MERGED, PAUSED, WAITING
@@ -37,7 +37,7 @@ def test_a_task_that_ran_out_of_turns_pauses_the_story_and_what_depends_on_it_wa
 
 def test_a_person_who_continues_it_gets_a_fresh_allowance_in_the_same_attempt(tmp_path):
     from core.runs import run_directory
-    from pipeline.control import continue_request as cont
+    from pipeline.control.signals import continue_request as cont
 
     repo, config, engine = project(tmp_path)
     run = "SMT-61-20261113-6b1a"

@@ -14,8 +14,8 @@ to update it. The process and the report cannot.
 import json
 from pathlib import Path
 
-from pipeline.control.launch import loop_alive, read_launch
-from pipeline.control.processes import CommandLine, command_line
+from pipeline.control.process.launch import loop_alive, read_launch
+from pipeline.control.process.processes import CommandLine, command_line
 from pipeline.stages.story_report import FILE as REPORT_FILE
 
 NOT_STARTED, RUNNING, FINISHED, STOPPED, PAUSED, INTERRUPTED = (

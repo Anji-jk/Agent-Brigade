@@ -3,7 +3,7 @@ import pytest
 from core.db import get_session
 from core.db.repositories import merge_rows
 from core.runs import run_directory
-from pipeline.control import task_control as tc
+from pipeline.control.signals import task_control as tc
 from pipeline.stages import checkpoint, interrupt
 from pipeline.stages.builder_run import build_attempt
 from tests.pipeline.stages.stage_setup import RUN

@@ -2,7 +2,7 @@ import os
 import subprocess
 import sys
 
-from pipeline.control.processes import command_line
+from pipeline.control.process.processes import command_line
 
 
 def test_the_command_line_of_a_running_process_is_found():
@@ -19,7 +19,7 @@ def test_a_process_that_has_ended_has_no_command_line():
 def test_psutil_reads_the_command_line_of_a_running_process_and_none_of_a_gone_one():
     import os
 
-    from pipeline.control import processes
+    from pipeline.control.process import processes
 
     mine = processes._by_psutil(os.getpid())
     assert isinstance(mine, str) and mine  # some text: what this test run was started with
@@ -29,7 +29,7 @@ def test_psutil_reads_the_command_line_of_a_running_process_and_none_of_a_gone_o
 def test_when_psutil_may_not_look_it_says_unknown_instead_of_gone(monkeypatch):
     import psutil
 
-    from pipeline.control import processes
+    from pipeline.control.process import processes
 
     def refuse(pid):
         raise psutil.AccessDenied(pid)
@@ -41,7 +41,7 @@ def test_when_psutil_may_not_look_it_says_unknown_instead_of_gone(monkeypatch):
 def test_on_windows_the_quick_way_is_used_and_powershell_is_not_started(monkeypatch):
     import psutil
 
-    from pipeline.control import processes
+    from pipeline.control.process import processes
 
     class Fake:
         def __init__(self, pid):
@@ -60,7 +60,7 @@ def test_on_windows_the_quick_way_is_used_and_powershell_is_not_started(monkeypa
 
 
 def test_on_windows_powershell_is_the_fallback_when_psutil_cannot_say(monkeypatch):
-    from pipeline.control import processes
+    from pipeline.control.process import processes
 
     class Done:
         stdout = "from powershell\n"

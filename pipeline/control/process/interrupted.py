@@ -20,10 +20,10 @@ from sqlalchemy import Engine
 from core.db import get_session
 from core.db.repositories import merge_rows
 from core.runs import run_directory
-from pipeline.control import state as states
-from pipeline.control import task_control as control
-from pipeline.control.launch import LOCK_FILE, is_loop_process
-from pipeline.control.processes import CommandLine, command_line
+from pipeline.control.process import state as states
+from pipeline.control.process.launch import LOCK_FILE, is_loop_process
+from pipeline.control.process.processes import CommandLine, command_line
+from pipeline.control.signals import task_control as control
 from pipeline.runner.agent_record import read_record
 from pipeline.stages.attempt_log import AttemptLog
 from pipeline.stages.interrupt import settle_waiting

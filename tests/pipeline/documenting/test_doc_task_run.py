@@ -9,7 +9,7 @@ from core.db.models import AgentRun
 from core.db.repositories import merge_rows
 from core.files.atomic import write_json_atomic
 from core.runs import run_directory
-from pipeline.control import task_control as tc
+from pipeline.control.signals import task_control as tc
 from pipeline.planning.plan_file import load_plan, plan_path
 from pipeline.runner.agent_types import AgentReply
 from pipeline.stages import checkpoint, interrupt, task_run

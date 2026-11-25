@@ -2,9 +2,9 @@
 
 import time
 
-from pipeline.control import heartbeat
-from pipeline.control.launch import loop_alive
-from pipeline.control.state import RUNNING, build_state
+from pipeline.control.process import heartbeat
+from pipeline.control.process.launch import loop_alive
+from pipeline.control.process.state import RUNNING, build_state
 
 
 def test_a_loop_beats_while_it_runs_and_the_file_goes_when_it_ends(tmp_path):

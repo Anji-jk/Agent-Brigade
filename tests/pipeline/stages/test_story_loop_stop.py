@@ -3,7 +3,7 @@
 import json
 
 from core.runs import run_directory
-from pipeline.control import task_control as tc
+from pipeline.control.signals import task_control as tc
 from pipeline.runner.agent_types import AgentStopped
 from pipeline.stages import story_loop as s
 from pipeline.stages.story_report import BLOCKED, CANCELLED, MERGED, PAUSED, WAITING

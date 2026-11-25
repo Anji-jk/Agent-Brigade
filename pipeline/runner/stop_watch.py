@@ -1,7 +1,8 @@
 """Wait for an agent process, but also watch for a person's request to stop it.
 
 The loop that started an agent is the one that stops it, so nothing here needs a process id: a
-request is a file (pipeline.control.task_control), and this looks for it about once a second.
+request is a file (pipeline.control.signals.task_control), and this looks for it about once a
+second.
 """
 
 import subprocess

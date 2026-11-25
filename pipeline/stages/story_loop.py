@@ -31,7 +31,7 @@ from core.db.repositories import merge_rows
 from core.runs import run_directory
 from core.settings import Settings
 from core.trackers.jira.client import JiraClient
-from pipeline.control.heartbeat import beating
+from pipeline.control.process.heartbeat import beating
 from pipeline.jira_sync.background import BackgroundSync
 from pipeline.jira_sync.hook import make_sync
 from pipeline.planning.plan_order import overlapping_tasks

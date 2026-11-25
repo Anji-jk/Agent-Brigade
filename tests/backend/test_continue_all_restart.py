@@ -6,7 +6,7 @@ from backend.main import create_app
 from core.db import get_session
 from core.db.models import StoryRun
 from core.runs import run_directory
-from pipeline.control import launch as lc
+from pipeline.control.process import launch as lc
 from pipeline.stages import story_loop
 from tests.backend.test_task_continue_api import Launcher, Processes
 from tests.pipeline.stages.stage_setup import FAIL, RUN
