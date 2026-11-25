@@ -1,0 +1,151 @@
+.pl-main {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+}
+
+.pl-epic-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 16px;
+    border: 1px solid #e3d8f7;
+    border-radius: 14px;
+    background: #f8f4ff;
+}
+
+.pl-epic-title {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.pl-epic-title h2 {
+    font-size: 19px;
+    font-weight: 700;
+    color: var(--navy);
+    overflow-wrap: anywhere;
+}
+
+.pl-chips {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.pl-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+    font-size: 13px;
+}
+
+.pl-chip b {
+    font-weight: 600;
+}
+
+.pl-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.pl-card {
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--surface);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+}
+
+.pl-card-row {
+    display: flex;
+    align-items: center;
+    gap: 8px 12px;
+    flex-wrap: wrap;
+    padding: 12px 14px;
+}
+
+.pl-card-title {
+    flex: 1 1 170px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    overflow-wrap: anywhere;
+}
+
+.pl-toggle .icon {
+    transition: transform 0.15s;
+    transform: rotate(90deg);
+}
+
+.pl-card.open .pl-toggle .icon {
+    transform: rotate(-90deg);
+}
+
+.pl-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0 14px 14px;
+}
+
+.pl-runline {
+    overflow-wrap: anywhere;
+}
+
+.pl-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.pl-badge .icon {
+    width: 16px;
+    height: 16px;
+}
+
+.pl-badge .dots.small {
+    width: 22px;
+}
+
+.pl-ok {
+    background: var(--ok-bg);
+    border-color: var(--ok-line);
+    color: #1a7a3c;
+}
+
+.pl-warn {
+    background: var(--warn-bg);
+    border-color: var(--warn-line);
+    color: #8a5600;
+}
+
+.pl-bad {
+    background: var(--bad-bg);
+    border-color: var(--bad-line);
+    color: var(--bad);
+}
+
+.pl-busy {
+    background: var(--sand);
+    border-color: var(--warn-line);
+    color: #8a5600;
+}
+
+.pl-idle {
+    background: #f2f0ec;
+    color: var(--muted);
+}

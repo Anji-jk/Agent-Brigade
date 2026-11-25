@@ -20,8 +20,6 @@ SOURCE_FOLDERS = {
 }
 
 TOO_LONG = {
-    "frontend/css/app.css",
-    "frontend/css/planning.css",
     "frontend/js/tabs/orchestrator.js",
 }
 

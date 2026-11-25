@@ -1,0 +1,50 @@
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 16px;
+    border-radius: 10px;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.btn .icon {
+    width: 17px;
+    height: 17px;
+}
+
+.btn-gold {
+    border: 0;
+    color: #fff;
+    background: linear-gradient(135deg, var(--gold-light), var(--gold-dark));
+}
+
+.btn-outline {
+    border: 1px solid var(--gold-light);
+    color: var(--gold);
+    background: var(--surface);
+}
+
+.btn-outline:hover {
+    background: var(--sand);
+}
+
+.btn-small {
+    padding: 4px 12px;
+    font-size: 13px;
+}
+
+.btn:disabled {
+    opacity: 0.55;
+    cursor: default;
+}
+
+#planning {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    overflow: auto;
+}

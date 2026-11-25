@@ -1,0 +1,103 @@
+.pl-checks {
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.pl-checks.box-ok {
+    background: #f6fcf8;
+}
+
+.pl-checks.box-warn {
+    background: #fffaf0;
+}
+
+.pl-checks.box-bad {
+    background: #fff8f7;
+}
+
+.pl-checks-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.pl-checks-title {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 220px;
+}
+
+.pl-checks.box-ok .pl-checks-title .icon {
+    color: var(--ok);
+}
+
+.pl-checks.box-warn .pl-checks-title .icon {
+    color: var(--gold);
+}
+
+.pl-checks.box-bad .pl-checks-title .icon {
+    color: var(--bad);
+}
+
+.pl-groups {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.pl-groups .pl-chip {
+    border-color: transparent;
+}
+
+.pl-problem {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 8px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+}
+
+.pl-problem .icon {
+    width: 17px;
+    height: 17px;
+    margin-top: 2px;
+}
+
+.pl-problem.pl-warn .icon {
+    color: var(--gold);
+}
+
+.pl-problem.pl-bad .icon {
+    color: var(--bad);
+}
+
+.pl-pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 1000px) {
+
+    .pl-body,
+    .pl-body.has-side {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 700px) {
+    .pl-head {
+        flex-wrap: wrap;
+    }
+}
+
+.pl-pill:has(select) {
+    flex: none;
+}

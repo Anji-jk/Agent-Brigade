@@ -83,7 +83,7 @@ def test_the_page_and_its_files_are_served(client):
     for text in ("Publisher", "Planning", "Orchestrator", "Chat ID", "Message Publisher"):
         assert text in page.text
     assert client.get("/js/app.js").status_code == 200
-    assert client.get("/css/app.css").status_code == 200
+    assert client.get("/css/base/base.css").status_code == 200
     assert client.get("/assets/logo.png").status_code == 200
 
 
