@@ -9,7 +9,6 @@ Brigade.orchestrator = (function () {
   const TICK = 2500;
   const s = { stories: [], counts: {}, needle: "", key: null, runId: null, run: null, task: null, attempt: null, role: "builder", report: null };
   let feed, timer, queue = Promise.resolve(), working = false;
-  const countsAt = {}; // when each story's n / m was last read
 
   const notice = (text, bad) => {
     const box = $("orch-notice");
@@ -161,7 +160,7 @@ Brigade.orchestrator = (function () {
       s.stories = await api.stories();
       if (s.runId) s.run = await api.progress(s.runId);
       paintStories();
-      readCounts(); // not awaited: the other stories' n / m must not hold up this run
+      Brigade.orchCounts.read(s, paintStories); // not awaited: the other stories' n / m must not hold up this run
       const t = task();
       if (t && s.attempt === null && t.attempts.length) s.attempt = t.attempts[t.attempts.length - 1].number;
       paintRun();
@@ -189,25 +188,6 @@ Brigade.orchestrator = (function () {
     }
   }
 
-  /** "n / m merged" for each story with a started run: one progress read each. */
-  async function readCounts() {
-    const now = Date.now();
-    for (const story of s.stories) {
-      const newest = story.runs[0];
-      if (!newest || newest.build_state === "not_started") continue;
-      const mine = newest.run_id === s.runId && s.run;
-      if (!mine && now - (countsAt[story.key] || 0) < 30000) continue; // others: every 30 s
-      try {
-        const run = mine ? s.run : await api.progress(newest.run_id);
-        s.counts[story.key] = { done: model.merged(run.tasks), total: run.tasks.length };
-        countsAt[story.key] = now;
-      } catch (error) {
-        /* the bar just stays as it was */
-      }
-    }
-    paintStories();
-  }
-
   async function readFeed() {
     const a = attempt();
     if (!a || !a.sources.includes(s.role)) return;
@@ -219,40 +199,8 @@ Brigade.orchestrator = (function () {
     }
   }
 
-  /** A fold button on the stories list: collapsed it is a narrow rail, and the choice is remembered. */
-  function foldLeft() {
-    const layout = document.querySelector(".orch-layout");
-    const button = el("button", "icon-btn small orch-fold");
-    button.type = "button";
-    button.append(Brigade.dom.icon("chevron"));
-    const set = (collapsed) => {
-      layout.classList.toggle("left-closed", collapsed);
-      const label = collapsed ? "Show the stories" : "Hide the stories";
-      button.title = label;
-      button.setAttribute("aria-label", label);
-      button.setAttribute("aria-expanded", String(!collapsed));
-    };
-    let saved = null;
-    try {
-      saved = localStorage.getItem("brigade.orchLeft");
-    } catch (error) {
-      /* storage blocked: it just starts open */
-    }
-    set(saved === "closed");
-    button.addEventListener("click", () => {
-      const collapsed = !layout.classList.contains("left-closed");
-      set(collapsed);
-      try {
-        localStorage.setItem("brigade.orchLeft", collapsed ? "closed" : "open");
-      } catch (error) {
-        /* not remembered */
-      }
-    });
-    document.querySelector(".orch-left-head").prepend(button);
-  }
-
   function init() {
-    foldLeft();
+    Brigade.orchFold.init();
     const list = $("orch-feed");
     const section = el("section", "orch-act");
     list.before(section);

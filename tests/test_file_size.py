@@ -20,7 +20,6 @@ SOURCE_FOLDERS = {
 }
 
 TOO_LONG = {
-    "frontend/js/tabs/orchestrator.js",
 }
 
 
