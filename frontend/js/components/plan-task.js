@@ -61,8 +61,13 @@ Brigade.planTask = (function () {
     for (const [label, value] of optional) {
       if (value && (value.length || value.nodeType)) card.append(row(label, value));
     }
+    const told = Brigade.planReport.task(ctx.plan, task);
+    if (told) {
+      card.querySelector(".pl-task-head").after(...told.nodes);
+      if (told.objected) card.classList.add("pl-objected");
+    }
     return card;
   }
 
-  return { render, row };
+  return { render, row, badges };
 })();

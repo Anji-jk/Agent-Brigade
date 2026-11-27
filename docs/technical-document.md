@@ -327,12 +327,13 @@ The agents never talk to each other. Each sees only what the orchestrator measur
 
 ## 9. Agents
 
-Six agents do the AI work. Each is defined in one Markdown file whose header sets its name, description, tools, model, effort and maximum turns. A project can therefore change a role's model without touching code.
+Seven agents do the AI work. Each is defined in one Markdown file whose header sets its name, description, tools, model, effort and maximum turns. A project can therefore change a role's model without touching code.
 
 | Agent          | Runs when                                  | Reads                                                               | Produces                                                                                                    | Tools                                                        |
 |----------------|--------------------------------------------|---------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------|
 | Jira Publisher | A person chats on the Publisher tab        | Requirements text, transcripts, documents; the existing epics       | Proposed stories and sub-tasks with descriptions and acceptance criteria                                    | No file-writing tools; Jira is written by code after Confirm |
-| Planner        | Plan or Re-plan is clicked                 | The story and sub-tasks, CLAUDE.md, the docs folder, the repository | The plan: order, dependencies (including any Jira lacks), files, parallel-safe marks, branch name, concerns | Read-only                                                    |
+| Planner | Plan or Re-plan is clicked | The story and sub-tasks, the complete tracked file list, CLAUDE.md, the related documents and the connected files | The plan (order, dependencies including any Jira lacks, files, parallel-safe marks, branch name) and a context report: each criterion done, partly or not done with evidence, and what is reused, extended or created, and why | Read-only |
+| Plan Reviewer | After the plan passes Brigade's checks | The story, the plan and its report, the project | Objections with evidence: missed existing work, false claims, uncovered criteria | Read-only |
 | Builder        | Each sub-task attempt                      | The sub-task, its criteria, retry feedback                          | Code changes and unit tests                                                                                 | Read, edit, write; the project's test command                |
 | Tester         | After the builder's work passes the checks | The criteria and the measured change                                | Tests for every criterion, in test folders only                                                             | Read; write test files; the test command                     |
 | Reviewer       | After the full suite passes                | The change, the criteria, the test result                           | Accept or reject, with reasons                                                                              | Read-only                                                    |
@@ -402,7 +403,15 @@ Each failure names the item and the fix. A missing docs folder is a warning, not
 
 ### 10.4 Planning, approval and re-plan
 
-- **Plan** opens an optional budget (dollars for planning and building the story) popup, which can be skipped. The Planner then writes the plan to the project's .agent-brigade/ folder.
+- **Plan** opens an optional budget (dollars for planning and building the story) popup, which can be skipped. The Planner then plans, a second agent reviews the plan, and it is written to the project's .agent-brigade/ folder.
+
+- **The Planner's method** is in .claude/agents/planner.md: read CLAUDE.md, restate the requirement and the other names it may go by, find existing work, trace it, measure how far each criterion is done, decide to reuse, extend or create, and plan only what remains.
+
+- **Checks in code** hold for any project: every criterion has a status; finished work cites evidence; every file to be created belongs to an action; cited files exist and hold the cited name; and every file listed as read was opened with Read, taken from the run's event stream (kept in Brigade's data folder under planning/<run_id>/). A refused answer goes back to the Planner up to two times.
+
+- **Review.** The Plan Reviewer, in a new session each time, searches for what was missed. Objections go back to the Planner, which changes the plan or disputes them, at most twice. The plan is saved as agreed, with open objections, or as not reviewed (the reviewer failed or the money ran out). Nobody is asked anything while planning. Both agents share the planning limit in profiles.toml.
+
+- **The screen** shows the review result, the requirement as understood, assumptions and gaps in CLAUDE.md, and for each sub-task its coverage, actions, reasons, evidence, objections and responses. A plan with open objections can still be approved.
 
 - The plan is never written to Jira.
 
@@ -485,6 +494,8 @@ These are totalled per sub-task, per story run and for the project to date. The 
 
 A project is connected by filling in the settings (section 14) and writing its CLAUDE.md. No code changes.
 
+Everything the agents know about a project beyond its files comes from its CLAUDE.md. The Planner finds existing work more reliably when it holds: what each folder is for; where documents and stored data are defined; a map from features to their files; terms that mean the same thing; the rules every agent follows; and the commands to set up, test and build. The Planner lists what is missing under guide gaps.
+
 **Achieves:** one installation serves any Git project.
 
 ## 11. Data design
@@ -498,7 +509,7 @@ Everything lives in the target project's .agent-brigade/ folder. That folder hol
 | File         | Contents                                                          | Written by                             |
 |--------------|-------------------------------------------------------------------|----------------------------------------|
 | brigade.db   | The database (tables below)                                       | Backend and orchestrator               |
-| plan.json    | One plan per planning run, <project>/.agent-brigade/runs/<run_id>/plan.json. A re-plan writes a new one.        | Planner, validated by the orchestrator |
+| plan.json    | One plan per planning run, <project>/.agent-brigade/runs/<run_id>/plan.json, with the context report and the review. A re-plan writes a new one. | Planner and Plan Reviewer, validated by the orchestrator |
 | jira.json    | The last Sync from Jira                                           | Jira sync                              |
 | events.jsonl | One line per event, appended as work happens; feeds the live view | Orchestrator                           |
 | reports/     | One report per story                                              | Delivery                               |

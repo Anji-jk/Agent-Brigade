@@ -96,6 +96,36 @@ ANSWER = {
 }
 
 
+def report_task(key, criteria, files):
+    return {
+        "key": key,
+        "criteria": [
+            {"number": n, "status": "not_done", "remaining": "All of it.", "evidence": []}
+            for n in range(1, criteria + 1)
+        ],
+        "actions": [
+            {
+                "decision": "new",
+                "what": f"{key} work",
+                "why": "Nothing does this yet.",
+                "files": list(files),
+                "existing": [],
+            }
+        ],
+    }
+
+
+ANSWER["context_report"] = {
+    "understanding": {"summary": "Export skills.", "assumptions": [], "other_names": []},
+    "guide_gaps": [],
+    "read": ["CLAUDE.md", "README.md"],
+    "tasks": [
+        report_task(task["key"], 2 if task["key"] == "SMT-57" else 1, task["files"])
+        for task in ANSWER["tasks"]
+    ],
+}
+
+
 def answer(**changes):
     """ANSWER with entries changed, such as answer(SMT_58={"files": ["a.py"]})."""
     copied = copy.deepcopy(ANSWER)
@@ -104,4 +134,6 @@ def answer(**changes):
         for task in copied["tasks"]:
             if task["key"] == key:
                 task.update(change)
+    for task, told in zip(copied["tasks"], copied["context_report"]["tasks"], strict=True):
+        told["actions"][0]["files"] = list(task["files"])
     return copied

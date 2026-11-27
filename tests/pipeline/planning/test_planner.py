@@ -45,7 +45,7 @@ def test_the_planner_is_read_only_in_the_project_and_cannot_read_secrets(tmp_pat
     assert "README.md" in request.prompt and "CLAUDE.md" in request.prompt  # tracked files
 
 
-def test_a_refused_answer_is_sent_back_once_in_the_same_session(tmp_path):
+def test_a_refused_answer_is_sent_back_in_the_same_session(tmp_path):
     twice = json.dumps(answer(SMT_57={"complexity": "huge"}))
     result, fake, repo = planned(tmp_path, twice, GOOD)
     first, second = fake.requests
@@ -95,18 +95,18 @@ def test_an_invented_command_is_sent_back_once_then_fixed(tmp_path):
     assert load_plan(repo, result.run_id)["commands"] == fixed
 
 
-def test_an_invented_command_refused_twice_saves_nothing(tmp_path):
+def test_an_invented_command_refused_three_times_saves_nothing(tmp_path):
     repo, config = commands_project(tmp_path)
     bad = json.dumps({**ANSWER, "commands": {"setup": ["make secret"]}})
-    with pytest.raises(p.PlanningError, match="refused twice"):
-        p.plan_story(story(), config, planner(tmp_path, bad, bad))
+    with pytest.raises(p.PlanningError, match="refused 3 times"):
+        p.plan_story(story(), config, planner(tmp_path, bad, bad, bad))
     assert not (repo / ".agent-brigade").exists()
 
 
 @pytest.mark.parametrize("bad", ["not json at all", json.dumps({"tasks": []})])
-def test_an_answer_refused_twice_saves_nothing(tmp_path, bad):
-    with pytest.raises(p.PlanningError, match="refused twice"):
-        planned(tmp_path, bad, bad)
+def test_an_answer_refused_three_times_saves_nothing(tmp_path, bad):
+    with pytest.raises(p.PlanningError, match="refused 3 times"):
+        planned(tmp_path, bad, bad, bad)
     assert not (tmp_path / "proj" / ".agent-brigade").exists()
 
 
@@ -220,3 +220,39 @@ def test_no_second_round_starts_when_the_money_is_used_up(tmp_path):
     refused = json.dumps(answer(SMT_57={"complexity": "huge"}))
     with pytest.raises(p.PlanningError, match=r"\$0.05 spending limit"):
         planned(tmp_path, refused, GOOD, budget=0.05)
+
+
+def test_the_context_report_is_saved_with_the_plan(tmp_path):
+    result, _, repo = planned(tmp_path)
+    record = load_plan(repo, result.run_id)
+    assert record["context_report"] == {**ANSWER["context_report"], "guide_found": True}
+
+
+def test_a_gap_in_the_report_is_sent_back_then_fixed(tmp_path):
+    no_report = json.dumps({k: v for k, v in ANSWER.items() if k != "context_report"})
+    result, fake, _ = planned(tmp_path, no_report, GOOD)
+    assert "context_report is missing" in fake.requests[1].prompt
+    assert result.record["planner"]["rounds"] == 2
+
+
+def test_task_and_report_problems_go_back_in_one_message(tmp_path):
+    both = {**answer(SMT_57={"complexity": "huge"}), "context_report": None}
+    _, fake, _ = planned(tmp_path, json.dumps(both), GOOD)
+    sent = fake.requests[1].prompt
+    assert "complexity must be one of" in sent and "context_report is missing" in sent
+
+
+def test_a_file_claimed_but_never_opened_is_refused(tmp_path):
+    repo, settings = project(tmp_path)
+    fake = planner(tmp_path, GOOD, GOOD, GOOD)
+    fake.unread = {"README.md"}
+    with pytest.raises(p.PlanningError, match="README.md is in read but was not opened"):
+        p.plan_story(story(), settings, fake)
+
+
+def test_the_event_streams_are_kept_outside_the_project(tmp_path):
+    result, fake, repo = planned(tmp_path)
+    (request,), (second,) = fake.requests, fake.review_requests
+    folder = tmp_path / "data" / "planning" / result.run_id
+    assert request.events_file.parent == folder and second.events_file.parent == folder
+    assert request.events_file != second.events_file

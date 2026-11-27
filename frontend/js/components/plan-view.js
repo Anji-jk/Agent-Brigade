@@ -13,7 +13,7 @@ Brigade.planView = (function () {
     const total = run.task_limits_usd;
     const sum = total == null ? "" : "the tasks' limits add up to " + usd(total);
     if (budget == null) return ["none set" + (sum ? " (" + sum + ")" : "")];
-    const used = (plan.planner && plan.planner.total_cost_usd) || 0;
+    const used = [plan.planner, plan.plan_reviewer].reduce((sum, agent) => sum + ((agent && agent.total_cost_usd) || 0), 0);
     const left = budget - used;
     const lines = [
       usd(budget) + " for planning and building this story",
@@ -101,12 +101,13 @@ Brigade.planView = (function () {
     const approval = plan.approval || {};
     const approved = approval.status === "approved";
     const ctx = {
+      plan,
       byId: Object.fromEntries(plan.tasks.map((task) => [task.id, task])),
       newLinks: new Set((approval.jira_links || []).map((l) => l.subtask + "|" + l.blocked_by)),
       runAs: run.run_as || {},
       approved,
     };
-    root.append(header(plan, run), el("h4", "pl-tasks-title", "Tasks (" + plan.tasks.length + "), in Jira's order:"));
+    root.append(header(plan, run), ...Brigade.planReport.overview(plan), el("h4", "pl-tasks-title", "Tasks (" + plan.tasks.length + "), in Jira's order:"));
     for (const task of plan.tasks) root.append(Brigade.planTask.render(task, ctx));
     const tail = el("section", "pl-tail");
     tail.append(...notes(plan), links(plan, approved));

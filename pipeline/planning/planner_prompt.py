@@ -1,9 +1,10 @@
 """The message the Planner receives: the story and the project, as data.
 
 Every rule the Planner follows is in .claude/agents/planner.md. This module only puts facts
-into one message: where the project is, the story, its sub-tasks with their Jira links, and
-the tracked file list. For a re-plan it also holds the previous plan and the changes a person
-asked for. The Planner gets no Jira tool and no credentials, only this text.
+into one message: where the project is, the story, its sub-tasks with their Jira links and
+numbered acceptance criteria, and the tracked file list. For a re-plan it also holds the
+previous plan with its report and review, and the changes a person asked for. Nothing is cut
+short. The Planner gets no Jira tool and no credentials, only this text.
 """
 
 import json
@@ -11,12 +12,8 @@ from pathlib import Path
 from typing import Any
 
 from core.trackers.models import Story, WorkItem
+from pipeline.planning.story_tasks import criteria_list
 
-MAX_STORY_CHARS = 12_000
-MAX_ITEM_CHARS = 4_000
-MAX_FILES_CHARS = 8_000
-MAX_PREVIOUS_CHARS = 16_000
-MAX_CHANGES_CHARS = 4_000
 SYSTEM_MARKER = "[Message from the Brigade system]"
 PLAN_FIELDS = (
     "files",
@@ -27,11 +24,19 @@ PLAN_FIELDS = (
     "doc_target",
     "context",
 )
+KEPT_WITH_A_PLAN = ("context_report", "review")
 
 
-def _cut(text: str, limit: int) -> str:
-    text = (text or "").strip() or "(no description)"
-    return text if len(text) <= limit else text[:limit] + "\n... (cut short)"
+def _said(text: str) -> str:
+    return (text or "").strip() or "(no description)"
+
+
+def _numbered(item: WorkItem) -> list[str]:
+    criteria = criteria_list(item.acceptance_criteria)
+    if not criteria:
+        return []
+    lines = [f"{number}. {criterion}" for number, criterion in enumerate(criteria, 1)]
+    return ["", "Acceptance criteria, numbered:", *lines]
 
 
 def _subtask(item: WorkItem) -> str:
@@ -42,9 +47,29 @@ def _subtask(item: WorkItem) -> str:
             f"Status: {item.status} | Priority: {item.priority or 'none'} | Labels: {labels}",
             f"Blocked by in Jira: {', '.join(item.blocked_by) or 'nothing'}",
             "",
-            _cut(item.description, MAX_ITEM_CHARS),
+            _said(item.description),
+            *_numbered(item),
         ]
     )
+
+
+def subtask_blocks(story: Story) -> str:
+    """Every open sub-task as the agents read it, in Jira's order."""
+    return "\n\n".join(_subtask(item) for item in story.open_subtasks())
+
+
+def story_block(story: Story) -> list[str]:
+    main = story.story
+    epic = f"{story.epic.key} {story.epic.summary}" if story.epic else "(none)"
+    return [
+        "## Story",
+        f"--- BEGIN STORY {main.key} ---",
+        f"Title: {main.summary}",
+        f"Epic: {epic}",
+        "",
+        _said(main.description),
+        "--- END STORY ---",
+    ]
 
 
 def _clean(text: str) -> str:
@@ -54,11 +79,11 @@ def _clean(text: str) -> str:
         for line in text.strip().splitlines()
         if not line.lstrip().startswith((SYSTEM_MARKER, "--- BEGIN", "--- END"))
     ]
-    return _cut("\n".join(lines), MAX_CHANGES_CHARS)
+    return _said("\n".join(lines))
 
 
-def _previous_plan(record: dict[str, Any]) -> str:
-    """The earlier plan with sub-task keys instead of T1, T2: the Planner's own vocabulary."""
+def plan_as_json(record: dict[str, Any]) -> str:
+    """A plan with sub-task keys instead of T1, T2: the agents' own vocabulary."""
     keys = {task["id"]: task["jira_key"] for task in record["tasks"]}
     tasks = [
         {
@@ -71,15 +96,15 @@ def _previous_plan(record: dict[str, Any]) -> str:
         }
         for task in record["tasks"]
     ]
-    text = json.dumps(
+    return json.dumps(
         {
             "summary": record.get("summary", ""),
             "commands": record.get("commands") or {"setup": [], "project_checks": []},
             "tasks": tasks,
+            **{name: record[name] for name in KEPT_WITH_A_PLAN if record.get(name)},
         },
         indent=1,
     )
-    return text if len(text) <= MAX_PREVIOUS_CHARS else text[:MAX_PREVIOUS_CHARS] + "\n... (cut)"
 
 
 def _money(budget: float | None) -> str:
@@ -100,12 +125,10 @@ def planner_prompt(
     changes: str | None = None,
 ) -> str:
     """The whole first message for one planning run (a re-plan adds `previous` and `changes`)."""
-    main = story.story
-    epic = f"{story.epic.key} {story.epic.summary}" if story.epic else "(none)"
     done = [f"- {item.key}  {item.summary} ({item.status})" for item in story.subtasks if item.done]
     docs = f"{docs_dir}/" if docs_dir else "(none: the project has no docs folder)"
     lines = [
-        f"Plan the story {main.key}.",
+        f"Plan the story {story.story.key}.",
         "",
         "## Project",
         f"Project folder: {project_root}",
@@ -113,23 +136,17 @@ def planner_prompt(
         f"Docs folder: {docs}",
         f"Story budget: {_money(budget)}",
         "",
-        "## Story",
-        f"--- BEGIN STORY {main.key} ---",
-        f"Title: {main.summary}",
-        f"Epic: {epic}",
-        "",
-        _cut(main.description, MAX_STORY_CHARS),
-        "--- END STORY ---",
+        *story_block(story),
         "",
         "## Open sub-tasks, in Jira's order",
         "",
-        "\n\n".join(_subtask(item) for item in story.open_subtasks()),
+        subtask_blocks(story),
         "",
         "## Done in Jira (context only, not planned)",
         "\n".join(done) or "(none)",
     ]
     if previous:
-        lines += ["", f"## Your previous plan (run {previous['run_id']})", _previous_plan(previous)]
+        lines += ["", f"## Your previous plan (run {previous['run_id']})", plan_as_json(previous)]
     if changes and changes.strip():
         lines += [
             "",
@@ -142,7 +159,7 @@ def planner_prompt(
 
 
 def fix_prompt(problems: str) -> str:
-    """The message that sends a refused answer back once."""
+    """The message that sends a refused answer back."""
     return (
         f"{SYSTEM_MARKER}\n"
         "Your answer was checked and cannot be saved:\n"

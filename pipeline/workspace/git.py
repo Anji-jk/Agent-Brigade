@@ -150,11 +150,6 @@ def repository_state(root: Path) -> dict[str, str]:
     }
 
 
-def tracked_files(root: Path, limit: int) -> str:
-    """The tracked file paths, one per line, cut at about `limit` characters with a note."""
-    listing = run_git(root, "ls-files")
-    if len(listing) <= limit:
-        return listing or "(no tracked files)"
-    kept = listing[: limit + 1].rsplit("\n", 1)[0]  # whole lines only
-    total, shown = listing.count("\n") + 1, kept.count("\n") + 1
-    return f"{kept}\n... ({total - shown} more files not listed; use Glob to find them)"
+def tracked_files(root: Path) -> str:
+    """Every tracked file path, one per line."""
+    return run_git(root, "ls-files") or "(no tracked files)"

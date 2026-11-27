@@ -64,15 +64,13 @@ def test_repository_state_changes_with_a_new_file_or_branch(tmp_path):
     assert g.repository_state(repo)["branches"] != before["branches"]
 
 
-def test_tracked_files_are_listed_and_cut_with_a_note(tmp_path):
+def test_tracked_files_are_all_listed(tmp_path):
     repo = make_repo(tmp_path / "r")
-    for name in ("a.py", "b.py", "c.py"):
+    names = [f"file_{number:04}.py" for number in range(900)]  # well past the old limit
+    for name in names:
         (repo / name).write_text("x", encoding="utf-8")
     git(repo, "add", ".")
-    assert g.tracked_files(repo, 1000).splitlines() == ["README.md", "a.py", "b.py", "c.py"]
-    cut = g.tracked_files(repo, 14)
-    assert cut.splitlines()[:2] == ["README.md", "a.py"]
-    assert "2 more files not listed" in cut
+    assert g.tracked_files(repo).splitlines() == ["README.md", *names]
 
 
 def test_changed_paths_lists_new_files_one_by_one_and_renames_both_names(tmp_path):

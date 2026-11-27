@@ -50,12 +50,12 @@ def _candidate_documents(text: str) -> list[str]:
 
 
 def parse_planner_answer(text: object) -> dict[str, Any]:
-    """The JSON object in the planner's last message: bare, in a fenced block, or amid prose.
+    """The JSON object in an agent's last message: bare, in a fenced block, or amid prose.
 
     Only finds the object; story_plan.merge_planner_output decides whether it is a usable plan.
     """
     if not isinstance(text, str) or not text.strip():
-        raise PlanValidationError("The planner returned no output.")
+        raise PlanValidationError("The agent returned no output.")
     for candidate in _candidate_documents(text):
         try:
             document = json.loads(candidate)
@@ -63,7 +63,7 @@ def parse_planner_answer(text: object) -> dict[str, Any]:
             continue
         if isinstance(document, dict):
             return document
-    raise PlanValidationError("The planner's output did not contain a JSON object.")
+    raise PlanValidationError("The answer did not contain a JSON object.")
 
 
 # ---------- the file ----------
