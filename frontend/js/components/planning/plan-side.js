@@ -66,7 +66,7 @@ Brigade.planSide = (function () {
     replan.disabled = off;
     replan.prepend(icon("refresh"));
     replan.addEventListener("click", handlers.onReplan);
-    const approve = el("button", "btn btn-gold", view.working ? "Approving..." : "Approve Plan");
+    const approve = el("button", "btn btn-primary", view.working ? "Approving..." : "Approve Plan");
     approve.type = "button";
     approve.disabled = off;
     approve.prepend(icon("check"));

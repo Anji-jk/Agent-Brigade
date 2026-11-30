@@ -34,13 +34,13 @@
 
 .pl-side-head h2 {
     flex: 1;
-    font-size: 17px;
+    font-size: 13.5px;
     font-weight: 700;
-    color: var(--navy);
+    color: var(--heading);
 }
 
 .pl-side-head>.icon {
-    color: var(--gold);
+    color: var(--accent);
 }
 
 .pl-side-body {
@@ -65,8 +65,8 @@
 }
 
 .pl-runchip.current {
-    border-color: var(--gold-light);
-    background: var(--sand);
+    border-color: var(--accent-line);
+    background: var(--accent-soft);
 }
 
 .pl-notice {
@@ -91,7 +91,7 @@
 }
 
 .pl-notice.pl-warn .icon {
-    color: var(--gold);
+    color: var(--accent);
 }
 
 .pl-notice.pl-bad .icon {
@@ -110,9 +110,9 @@
 
 .pl-summary {
     padding: 12px 14px;
-    border: 1px solid var(--warn-line);
+    border: 1px solid var(--line-strong);
     border-radius: 12px;
-    background: #fffaf0;
+    background: var(--surface-2);
     display: flex;
     flex-direction: column;
     gap: 4px;
@@ -120,7 +120,7 @@
 
 .pl-summary h3 {
     margin-bottom: 4px;
-    font-size: 16px;
+    font-size: 14.5px;
     font-weight: 700;
     overflow-wrap: anywhere;
 }
@@ -128,8 +128,8 @@
 .pl-tasks-title {
     padding: 6px 12px;
     border-radius: 8px;
-    background: var(--sand-strong);
-    font-size: 15px;
+    background: var(--accent-strong);
+    font-size: 13.5px;
     font-weight: 700;
 }
 
@@ -153,8 +153,8 @@
 .pl-tid {
     padding: 2px 10px;
     border-radius: 8px;
-    background: var(--sand-strong);
-    color: #8a5600;
+    background: var(--accent-strong);
+    color: var(--accent-text);
     font-weight: 700;
 }
 
@@ -175,7 +175,7 @@
 
 .pl-plabel {
     font-weight: 700;
-    color: var(--navy);
+    color: var(--heading);
 }
 
 .pl-pvalue {
@@ -188,7 +188,7 @@
     border-radius: 6px;
     background: var(--warn-bg);
     border: 1px solid var(--warn-line);
-    color: #8a5600;
+    color: var(--warn-text);
     font-size: 12px;
     font-weight: 600;
 }
@@ -199,11 +199,11 @@
     gap: 12px;
     padding: 12px 16px;
     border-top: 1px solid var(--line);
-    background: linear-gradient(to top, #fef4df 0, var(--surface) 100%);
+    background: linear-gradient(to top, rgba(122, 44, 240, 0.1) 0, var(--surface) 100%);
 }
 
 .pl-approve>.icon {
-    color: var(--gold);
+    color: var(--accent);
     flex: none;
 }
 

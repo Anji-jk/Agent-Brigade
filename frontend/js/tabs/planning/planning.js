@@ -52,6 +52,7 @@ Brigade.planning = (function () {
     const tree = state.tree;
     if (!tree) return;
     $("plan-synced").textContent = "Last synced: " + (tree.last_synced ? when(tree.last_synced) : "never");
+    $("plan-synced").classList.toggle("synced", Boolean(tree.last_synced));
     const epics = tree.epics.filter(epicShown);
     if (!epics.some((epic) => epic.key === state.epicKey)) state.epicKey = epics.length ? epics[0].key : undefined;
     $("plan-epics").replaceChildren(
@@ -61,6 +62,7 @@ Brigade.planning = (function () {
         state.epicKey,
         (key) => {
           state.epicKey = key;
+          Brigade.planPanel.close(); // an open plan belongs to a story of the epic being left
           render();
         },
         { collapsed: !state.leftOpen, onToggle: toggleLeft },

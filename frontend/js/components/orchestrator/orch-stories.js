@@ -10,7 +10,7 @@ Brigade.orchStories = (function () {
   function bar(done, total) {
     const box = el("div", "orch-prog");
     const track = el("span", "orch-track");
-    const fill = el("span", "orch-fill");
+    const fill = el("span", "orch-fill" + (total && done === total ? " orch-full" : ""));
     fill.style.width = total ? Math.round((100 * done) / total) + "%" : "0%";
     track.append(fill);
     box.append(el("b", "small", done + " / " + total), track);

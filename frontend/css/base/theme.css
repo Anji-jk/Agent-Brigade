@@ -1,0 +1,107 @@
+/* The theme: white glass cards, a glossy black menu and black controls lit by violet and magenta light.
+   The shared colours and gradients are named here. */
+:root {
+  color-scheme: light;
+
+  /* ground and cards */
+  --bg: #fbfbfd;
+  --surface: #ffffff;
+  --surface-2: #f4f4f6;
+  --surface-3: #fafafc;
+  --field: #ffffff;
+  --code: #f2f1f6;
+  --line: #e9e8ef;
+  --line-strong: #e2e1ea;
+
+  /* words */
+  --text: #101014;
+  --muted: #5a5a66;
+  --heading: #0a0a0c;
+
+  /* violet */
+  --accent: #5410e0;
+  --accent-line: #7a2cf0;
+  --accent-edge: #a52cf5;
+  --accent-soft: #f1eafd;
+  --accent-strong: #e9ddf9;
+  --accent-text: #2c0a78;
+  --hover: rgba(90, 6, 227, 0.06);
+  --focus: 0 0 0 3px rgba(122, 44, 240, 0.25);
+
+  /* black controls */
+  --ink: #0b0b0d;
+  --grad-primary: linear-gradient(180deg, #252629 0, #151618 45%, #08090b 100%);
+  --grad-menu: linear-gradient(180deg, #0f1113 0, #141519 55%, #131518 100%);
+  --grad-neon: linear-gradient(90deg, transparent, #ff1fd0 28%, #f06bff 48%, #6a2cff 74%, transparent);
+  --glow-under: 0 0 8px 2px rgba(220, 42, 253, 0.75), 0 2px 16px 3px rgba(120, 40, 255, 0.4);
+  --glow-primary: 0 5px 14px -2px rgba(190, 40, 245, 0.45), 0 2px 6px rgba(10, 8, 30, 0.25);
+
+  /* states */
+  --ok: #17c80c;
+  --ok-bg: #d3fbcb;
+  --ok-line: #bdf2b3;
+  --ok-text: #07310a;
+  --warn: #d98a00;
+  --warn-bg: #fff1cf;
+  --warn-line: #f4d992;
+  --warn-text: #664400;
+  --bad: #d92d3a;
+  --bad-bg: #ffe5e7;
+  --bad-line: #f6bcc2;
+  --bad-text: #861420;
+  --busy-bg: #ecdefd;
+  --idle-bg: #ececf0;
+  --idle-line: #e1e1e7;
+  --idle-text: #1c1c22;
+
+  /* bars */
+  --bar: #5a06e3;
+  --bar-rest: #c3b4df;
+  --bar-done: #11d807;
+  --bar-track: #c4c4ca;
+
+  /* cards */
+  --glass: linear-gradient(180deg, #ffffff 0, #fdfdfe 100%);
+  --shadow: 0 6px 22px rgba(38, 28, 80, 0.09), 0 1px 3px rgba(38, 28, 80, 0.07);
+  --shadow-small: 0 4px 10px rgba(38, 28, 80, 0.11), 0 1px 2px rgba(38, 28, 80, 0.06);
+}
+
+a {
+  color: var(--accent);
+}
+
+::selection {
+  background: rgba(122, 44, 240, 0.25);
+  color: var(--heading);
+}
+
+::placeholder {
+  color: #6c6c78;
+}
+
+/* Native controls: light lists in drop-downs, violet ticks, thin grey scroll bars. */
+input,
+textarea,
+select {
+  color: var(--text);
+  accent-color: var(--accent);
+}
+
+textarea {
+  background: var(--field);
+}
+
+option {
+  background: var(--surface);
+  color: var(--text);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #cdcbd8 transparent;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-edge);
+  outline-offset: 2px;
+}

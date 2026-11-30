@@ -36,21 +36,21 @@
 }
 
 .brand-name {
-  font-size: 26px;
+  font-size: 21px;
   font-weight: 700;
-  color: var(--navy);
+  color: var(--heading);
 }
 
 .brand-name i {
   font-style: normal;
-  color: var(--gold);
+  color: var(--accent);
 }
 
 .brand-tag {
   font-size: 8px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--gold);
+  color: var(--accent);
 }
 
 .top-actions {
@@ -73,7 +73,7 @@
 }
 
 .icon-btn:disabled {
-  color: #8c8c92;
+  color: #a3a3ae;
   cursor: default;
 }
 
@@ -94,7 +94,7 @@
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--gold-light), var(--gold));
+  background: linear-gradient(135deg, #2c10c8, #7a22e6 55%, #d322c0);
   color: #fff;
   font-weight: 700;
 }
@@ -105,7 +105,6 @@
   gap: 6px;
   padding: 14px 18px;
   border-right: 1px solid var(--line);
-  background: linear-gradient(to top, #fce6c4 0, #fdfbfa 160px);
 }
 
 .sidebar a {
@@ -116,7 +115,7 @@
   border-radius: 10px;
   color: var(--text);
   text-decoration: none;
-  font-size: 17px;
+  font-size: 13.5px;
   font-weight: 500;
 }
 
@@ -157,17 +156,8 @@
   display: none;
 }
 
-.sidebar a:hover {
-  background: #fbf3e4;
-}
-
 .sidebar a.active {
-  background: var(--sand-strong);
-  font-weight: 600;
-}
-
-.sidebar a.active .icon {
-  color: var(--gold);
+  font-weight: 700;
 }
 
 .content {
@@ -175,7 +165,10 @@
   min-height: 0;
 }
 
+/* A page anchors its own absolutely placed parts, such as hidden headings, so none of them
+   can stretch the document and scroll the whole frame away. */
 .panel {
+  position: relative;
   height: 100%;
 }
 
@@ -185,7 +178,7 @@
 
 .page-head h1,
 .chat-head h1 {
-  font-size: 26px;
+  font-size: 21px;
   font-weight: 700;
 }
 
@@ -200,7 +193,8 @@
 .notice {
   margin: 10px 20px 0;
   padding: 10px 14px;
-  border: 1px solid #f0c36d;
-  background: #fff8e6;
+  border: 1px solid var(--warn-line);
+  background: var(--warn-bg);
+  color: var(--warn-text);
   border-radius: 8px;
 }

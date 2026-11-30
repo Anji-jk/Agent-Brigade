@@ -1,8 +1,8 @@
 .new {
   padding: 0 6px;
   border-radius: 6px;
-  background: #e8f3ff;
-  color: #1d5fb8;
+  background: var(--accent-strong);
+  color: var(--accent-text);
   font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
@@ -10,7 +10,7 @@
 
 .key {
   font-weight: 700;
-  color: var(--navy);
+  color: var(--heading);
 }
 
 a.key {
@@ -24,7 +24,7 @@ a.key:hover {
 .label {
   padding: 0 6px;
   border-radius: 6px;
-  background: #f2f0ec;
+  background: var(--idle-bg);
   color: var(--muted);
   font-size: 12px;
 }
@@ -32,7 +32,7 @@ a.key:hover {
 .item-details {
   width: 100%;
   margin: 2px 0 0;
-  font-size: 13px;
+  font-size: 11.5px;
   color: var(--muted);
 }
 
@@ -45,7 +45,7 @@ a.key:hover {
   margin: 6px 0 4px;
   padding: 8px 10px;
   border-radius: 8px;
-  background: #faf8f4;
+  background: var(--code);
   white-space: pre-wrap;
   font: inherit;
   color: var(--text);
@@ -64,7 +64,7 @@ a.key:hover {
   margin-top: 12px;
   padding: 10px 14px;
   border-radius: 10px;
-  background: var(--sand);
+  background: var(--accent-soft);
 }
 
 .confirm {
@@ -74,7 +74,8 @@ a.key:hover {
   color: #fff;
   font: inherit;
   font-weight: 600;
-  background: linear-gradient(135deg, var(--gold-light), var(--gold-dark));
+  background: var(--grad-primary);
+  box-shadow: var(--glow-primary);
   cursor: pointer;
 }
 
@@ -97,7 +98,7 @@ a.key:hover {
 }
 
 .status-ok {
-  background: var(--sand);
+  background: var(--accent-soft);
 }
 
 .status-ok .icon {
@@ -105,17 +106,17 @@ a.key:hover {
 }
 
 .status-ok a {
-  color: var(--navy);
+  color: var(--heading);
   font-weight: 700;
 }
 
 .status-error {
-  background: #fff1f0;
-  border: 1px solid #f5c2bd;
+  background: var(--bad-bg);
+  border: 1px solid var(--bad-line);
 }
 
 .status-error .icon {
-  color: #c0392b;
+  color: var(--bad);
 }
 
 .working .bubble {
@@ -128,7 +129,7 @@ a.key:hover {
   width: 34px;
   height: 10px;
   flex: none;
-  background: radial-gradient(circle, var(--gold) 3px, transparent 4px) 0 50% / 12px 10px repeat-x;
+  background: radial-gradient(circle, var(--accent) 3px, transparent 4px) 0 50% / 12px 10px repeat-x;
   animation: dots 1s linear infinite;
 }
 

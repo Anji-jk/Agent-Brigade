@@ -6,11 +6,11 @@
     border-radius: 18px;
     background: var(--surface);
     color: var(--text);
-    box-shadow: 0 18px 48px rgba(12, 47, 91, 0.22);
+    box-shadow: 0 18px 48px rgba(30, 18, 70, 0.28);
 }
 
 .popup::backdrop {
-    background: rgba(12, 47, 91, 0.3);
+    background: rgba(12, 11, 20, 0.5);
 }
 
 .popup-head {
@@ -22,9 +22,9 @@
 
 .popup-head h2 {
     flex: 1;
-    font-size: 19px;
+    font-size: 15px;
     font-weight: 700;
-    color: var(--navy);
+    color: var(--heading);
 }
 
 .popup-icon {
@@ -35,8 +35,8 @@
     height: 40px;
     flex: none;
     border-radius: 50%;
-    background: var(--sand);
-    color: var(--gold);
+    background: var(--accent-soft);
+    color: var(--accent);
 }
 
 .popup-x {
@@ -55,7 +55,7 @@
     justify-content: flex-end;
     gap: 10px;
     padding: 14px 20px 18px;
-    background: linear-gradient(to top, #fef4df 0, transparent 100%);
+    background: linear-gradient(to top, rgba(122, 44, 240, 0.08) 0, transparent 100%);
     border-radius: 0 0 18px 18px;
 }
 
@@ -72,17 +72,17 @@
     border: 1px solid var(--line);
     border-radius: 10px;
     background: var(--surface);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+    box-shadow: var(--shadow-small);
 }
 
 .pl-money:focus-within {
-    border-color: var(--gold-light);
-    box-shadow: 0 0 0 3px rgba(221, 153, 7, 0.18);
+    border-color: var(--accent-line);
+    box-shadow: var(--focus);
 }
 
 .pl-money-sign {
     padding: 0 4px 0 14px;
-    color: var(--gold);
+    color: var(--accent);
     font-weight: 700;
 }
 
@@ -94,11 +94,11 @@
     outline: 0;
     background: transparent;
     font: inherit;
-    font-size: 16px;
+    font-size: 14.5px;
 }
 
 .small {
-    font-size: 13px;
+    font-size: 11.5px;
 }
 
 .pl-textarea {
@@ -109,11 +109,11 @@
     font: inherit;
     font-weight: 400;
     resize: vertical;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+    box-shadow: var(--shadow-small);
 }
 
 .pl-textarea:focus {
     outline: 0;
-    border-color: var(--gold-light);
-    box-shadow: 0 0 0 3px rgba(221, 153, 7, 0.18);
+    border-color: var(--accent-line);
+    box-shadow: var(--focus);
 }

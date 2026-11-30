@@ -16,25 +16,27 @@
     height: 17px;
 }
 
-.btn-gold {
-    border: 0;
+.btn-primary {
+    border: 1px solid #1c1d20;
     color: #fff;
-    background: linear-gradient(135deg, var(--gold-light), var(--gold-dark));
+    background: var(--grad-primary);
+    box-shadow: var(--glow-primary);
 }
 
 .btn-outline {
-    border: 1px solid var(--gold-light);
-    color: var(--gold);
-    background: var(--surface);
+    border: 1px solid #d6d5de;
+    color: var(--ink);
+    background: linear-gradient(180deg, #fcfcfd, #f0f0f4);
+    box-shadow: var(--shadow-small);
 }
 
 .btn-outline:hover {
-    background: var(--sand);
+    background: var(--accent-soft);
 }
 
 .btn-small {
     padding: 4px 12px;
-    font-size: 13px;
+    font-size: 11.5px;
 }
 
 .btn:disabled {

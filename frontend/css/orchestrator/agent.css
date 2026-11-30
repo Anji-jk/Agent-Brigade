@@ -1,0 +1,80 @@
+/* The agent area inside the run's card: task box, agent tabs, report and activities. */
+
+/* The task box: its title, then its buttons, then why a button is off. */
+.orch-bar { flex: none; flex-direction: row; flex-wrap: wrap; justify-content: flex-start; gap: var(--gap); margin: 0; padding: var(--pad); background: #f4eefd; border: 1px solid #e6daf9; border-radius: 14px; }
+.orch-bar-title { flex-basis: 100%; justify-content: space-between; gap: var(--gap); flex-wrap: nowrap; }
+.orch-bar-title > b { font-size: 13.5px; }
+.orch-bar-title .orch-chip { flex: none; text-transform: capitalize; padding: 4px 16px; font-size: 10.5px; font-weight: 700; }
+.orch-bar .orch-bar-actions { flex-basis: 100%; gap: var(--gap); }
+.orch-bar .orch-bar-actions .btn { min-height: 36px; padding: 5px 18px; border-radius: 999px; font-size: 11.5px; font-weight: 700; box-shadow: var(--soft-shadow); }
+.orch-bar .orch-bar-actions .btn:first-child { background: #ede0fd; border-color: #ddc6fa; color: #6a10d8; }
+.orch-bar .orch-bar-actions .btn:nth-child(2) { background: #fff; border-color: var(--soft-line); color: #43285f; }
+.orch-bar .orch-bar-actions .btn.orch-danger { background: #fde0f0; border-color: #f68cc8; color: #d1126f; }
+/* A button that is off keeps its colour, a little paler; its reason is written below it. */
+.orch-bar .orch-bar-actions .btn:disabled,
+.orch-run .orch-bar-actions .btn:disabled { opacity: 0.82; }
+.orch-bar .orch-why { flex-basis: 100%; margin: 0; font-size: 10.5px; line-height: 1.5; color: #44465c; }
+
+/* The agent tabs. */
+.orch-agentbar { margin: 0; overflow: visible; }
+.orch-tabs { flex: 1; flex-wrap: wrap; gap: var(--gap); padding-bottom: 2px; }
+.orch-tab { justify-content: center; gap: 9px; min-height: 40px; padding: 7px 20px; background: #fff; border: 1px solid transparent; border-radius: 999px; color: var(--heading); font-size: 12px; font-weight: 700; white-space: nowrap; }
+.orch-tab .icon { width: 17px; height: 17px; stroke-width: 2.2; }
+.orch-tab:hover:not(:disabled) { border-color: #d9c4f6; }
+.orch-tab.selected, .orch-tab.selected:hover:not(:disabled) { background: var(--deep); border-color: #4a1a70; color: #fff; box-shadow: 0 4px 12px rgba(110, 30, 180, 0.4); }
+
+/* The agent: its name and use, Follow Live under them, the report and the activities. */
+.orch-agentpanel { display: flex; flex: none; flex-direction: column; gap: var(--gap); }
+.orch-agentline { flex-direction: column; align-items: flex-start; gap: 10px; margin: 0; }
+.orch-usage { gap: var(--gap); }
+.orch-usage .small { font-size: 10.5px; color: #1c1e2c; }
+.orch-agent-name { font-size: 18px; font-weight: 800; color: var(--heading); }
+.orch-usage .orch-chip { display: inline-flex; align-items: center; gap: 7px; padding: 4px 14px; font-size: 10.5px; font-weight: 700; }
+.orch-usage .orch-chip.orch-ok::before { content: ""; width: 9px; height: 5px; border: solid currentColor; border-width: 0 0 2px 2px; transform: translateY(-1px) rotate(-45deg); }
+.orch-follow { min-height: 32px; gap: 8px; padding: 5px 16px; background: #efe6fd; border: 1px solid #e2d3fa; border-radius: 999px; color: var(--heading); font-weight: 700; box-shadow: var(--soft-shadow); }
+/* the tick box is drawn as a broadcast sign: violet when it follows, grey when not */
+.orch-follow input { appearance: none; width: 17px; height: 17px; margin: 0; cursor: pointer; background: #9b9aab; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.200' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='2'/%3E%3Cpath d='M8 8a6 6 0 0 0 0 8M16 8a6 6 0 0 1 0 8M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14'/%3E%3C/svg%3E") center / contain no-repeat; }
+.orch-follow input:checked { background: #8a14e8; }
+.orch-follow:focus-within { outline: 2px solid var(--accent-edge); outline-offset: 2px; }
+
+.orch-report { padding: var(--pad); background: #f5f2fd; border: 1px solid #e6dff6; border-radius: 14px; }
+.orch-rep-head { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--heading); font-size: 12px; font-weight: 800; }
+.orch-rep-head::before, .orch-rep[open] > .orch-rep-head::before { content: ""; width: 34px; height: 15px; flex: none; background: var(--ink); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3'%3E%3Cpath d='m8 5 8 7-8 7'/%3E%3C/svg%3E") left center / 11px no-repeat, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M6 3h9l4 4v14H6zM9 12h7M9 16h7'/%3E%3C/svg%3E") right center / 15px no-repeat; }
+.orch-rep[open] > .orch-rep-head { margin-bottom: 10px; }
+.orch-rep[open] > .orch-rep-head::before { mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3'%3E%3Cpath d='m5 8 7 8 7-8'/%3E%3C/svg%3E") left center / 11px no-repeat, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M6 3h9l4 4v14H6zM9 12h7M9 16h7'/%3E%3C/svg%3E") right center / 15px no-repeat; }
+.orch-rep-row { grid-template-columns: 138px minmax(0, 1fr); margin: 10px 0 0; padding-left: 16px; font-size: 11.5px; }
+.orch-rep-row h4 { color: var(--heading); font-size: 11.5px; font-weight: 700; }
+.orch-report .orch-fold-row { margin: 10px 0 0; padding-left: 16px; }
+.orch-report .orch-fold-row > summary { font-size: 11.5px; font-weight: 700; }
+.orch-report .orch-fold-row > summary::before { color: var(--ink); }
+.orch-rep > p { margin: 10px 0 0 16px; }
+
+/* The activities: a white box of rows, each with its time, kind, words and result. */
+.orch-act { display: flex; flex-direction: column; gap: 10px; }
+.orch-act-head { margin: 0; color: var(--heading); font-size: 13.5px; font-weight: 800; }
+.orch-agentpanel .orch-feed { max-height: 340px; min-height: 0; background: #fff; border: 1px solid var(--soft-line); border-radius: 14px; box-shadow: var(--soft-shadow); }
+.orch-feed > p { padding: var(--pad); }
+.orch-ev { padding: 12px var(--pad); border-bottom-color: #efecf5; }
+.orch-ev:hover { background: #fbf9fe; }
+.orch-ev-head { grid-template-columns: 75px 70px minmax(0, 1fr) auto; align-items: start; gap: 20px; line-height: 1.55; }
+.orch-ev-at { padding-top: 3px; color: #55576b; font-size: 11px; }
+.orch-ev-kind, .orch-ev-kind.orch-k-tool { justify-self: stretch; overflow: hidden; padding: 3px 8px; background: #eee5fd; border: 1px solid #e4d6fb; border-radius: 999px; color: var(--heading); font-size: 11px; font-weight: 700; text-align: center; text-overflow: ellipsis; text-transform: capitalize; }
+.orch-ev-kind.orch-k-tool { text-transform: none; }
+.orch-ev-kind.orch-k-say { background: #fde3f1; border-color: #f9cfe6; }
+.orch-ev-kind.orch-k-finish { background: var(--ok-bg); border-color: var(--ok-line); }
+.orch-ev-kind.orch-k-error { background: var(--bad-bg); border-color: var(--bad-line); color: var(--bad-text); }
+.orch-ev-kind.orch-k-think, .orch-ev-kind.orch-k-step { background: var(--idle-bg); border-color: var(--idle-line); }
+.orch-ev-title { padding: 2px 0 0 24px; color: var(--heading); font-size: 11.5px; }
+.orch-ev-head > .orch-chip { padding: 3px 13px; font-size: 10.5px; font-weight: 700; }
+.orch-ev-more { margin: 4px 0 0 209px; }
+.orch-ev-more > summary { width: max-content; list-style: none; cursor: pointer; color: var(--heading); font-size: 11px; }
+.orch-ev-more > summary::-webkit-details-marker { display: none; }
+.orch-ev-more > summary::before { content: "\25B6"; margin-right: 7px; font-size: 9px; }
+.orch-ev-more[open] > summary::before { content: "\25BC"; }
+.orch-rep-pre, .orch-ev-more pre { color: #23232b; }
+
+@media (max-width: 700px) {
+  .orch-ev-head { grid-template-columns: 62px 58px minmax(0, 1fr) auto; gap: 8px; }
+  .orch-ev-title { padding-left: 0; }
+  .orch-ev-more { margin-left: 0; }
+}

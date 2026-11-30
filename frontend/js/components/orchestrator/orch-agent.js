@@ -4,7 +4,7 @@ window.Brigade = window.Brigade || {};
 
 Brigade.orchAgent = (function () {
   const { el, icon } = Brigade.dom;
-  const TABS = [["builder", "Builder", "bolt"], ["tester", "Tester", "check"], ["reviewer", "Reviewer", "search"], ["documenter", "Documenter", "book"], ["doc-reviewer", "Doc Reviewer", "search"], ["orchestrator", "Orchestrator", "network"]];
+  const TABS = [["builder", "Builder", "code"], ["tester", "Tester", "check"], ["reviewer", "Reviewer", "search"], ["documenter", "Documenter", "book"], ["doc-reviewer", "Doc Reviewer", "search"], ["orchestrator", "Orchestrator", "network"]];
   const FOR_BUILD = ["builder", "tester", "reviewer", "orchestrator"];
   const FOR_DOCS = ["documenter", "doc-reviewer", "orchestrator"]; // a documentation task has no Builder or Tester
   const DB_ROLE = { "doc-reviewer": "reviewer" }; // the Doc Reviewer's row in the database is a "reviewer"

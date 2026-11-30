@@ -23,7 +23,7 @@ Brigade.popup = (function () {
     const foot = el("footer", "popup-foot");
     const made = new Map();
     for (const spec of buttons) {
-      const button = el("button", "btn " + (spec.kind === "primary" ? "btn-gold" : "btn-outline"), spec.label);
+      const button = el("button", "btn " + (spec.kind === "primary" ? "btn-primary" : "btn-outline"), spec.label);
       button.type = "button";
       button.disabled = Boolean(spec.disabled);
       button.addEventListener("click", () => finish(spec.value));

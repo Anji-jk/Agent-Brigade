@@ -8,7 +8,7 @@
   width: 60px;
   flex: none;
   border-right: 1px solid var(--line);
-  background: #fffff3;
+  background: rgba(255, 255, 255, 0.7);
   display: flex;
   justify-content: center;
   padding-top: 16px;
@@ -47,7 +47,7 @@
 }
 
 .drawer h2 {
-  font-size: 15px;
+  font-size: 13.5px;
 }
 
 .drawer-head {
@@ -67,7 +67,7 @@
   border-radius: 999px;
   background: var(--surface);
   font: inherit;
-  font-size: 13px;
+  font-size: 11.5px;
   cursor: pointer;
 }
 
@@ -101,12 +101,12 @@
 }
 
 .chat-item:hover {
-  background: #fbf3e4;
+  background: var(--hover);
 }
 
 .chat-item.current {
-  background: var(--sand);
-  border-color: #f3dcb0;
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
 }
 
 .chat-title {

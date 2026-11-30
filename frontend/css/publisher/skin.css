@@ -1,0 +1,52 @@
+/* The Publisher's look: a black rail, the previous chats, the chat's head and the message box.
+   rail.css and chat.css place them. */
+
+/* The rail: a black capsule, its upper part lit violet. */
+#publisher .rail { width: 34px; margin: 8px 0 25px 13px; padding: 0; border: 0; border-radius: 13px; background: #1c1c1c; box-shadow: 0 4px 14px rgba(60, 40, 110, 0.16); }
+#publisher .rail-btn { position: relative; isolation: isolate; align-self: flex-start; width: 100%; padding: 10px 0 0; gap: 12px; color: #fff; }
+#publisher .rail-btn::before { content: ""; position: absolute; z-index: -1; inset: 0 0 31px; border-radius: 13px; background: linear-gradient(180deg, #391554, #2a1242 45%, #33104c); box-shadow: 0 0 11px 1px rgba(158, 40, 244, 0.7), inset 0 0 9px rgba(180, 70, 255, 0.35); }
+#publisher .rail-btn .icon { width: 19px; height: 19px; stroke-width: 2; }
+#publisher .rail-btn .icon:last-child { margin-top: 14px; }
+
+/* The previous chats: a pale panel of white cards. */
+#publisher .drawer { width: 257px; margin: 3px 0 16px 13px; padding: 15px 15px 12px 16px; border: 0; border-radius: 14px; background: #f9f9fd; box-shadow: 0 4px 18px rgba(60, 40, 110, 0.1); }
+#publisher .drawer-head { margin-bottom: 9px; padding-left: 2px; }
+#publisher .drawer h2 { font-weight: 700; color: var(--heading); }
+#publisher .new-chat { gap: 6px; height: 28px; padding: 3px 12px; border: 1px solid #1d1a24; background: #050507; color: #fff; box-shadow: 0 0 9px rgba(140, 50, 220, 0.38); }
+#publisher .chat-list { gap: 6px; }
+#publisher .chat-item { gap: 3px; min-height: 84px; padding: 9px 13px; border: 1px solid transparent; border-radius: 12px; background: #fefefe; color: var(--heading); box-shadow: 0 3px 10px rgba(60, 40, 110, 0.11); }
+#publisher .chat-item:hover { border-color: #dcc4f8; }
+#publisher .chat-item.current { background: #eee1fd; border-color: #b640f2; box-shadow: 0 0 9px rgba(180, 60, 244, 0.38); }
+#publisher .chat-item .muted { color: #414560; }
+
+/* The chat: no line under its head, soft violet hills behind the message box. */
+#publisher .chat { background: url("../../assets/hills.svg") right bottom / 100% 240px no-repeat; }
+#publisher .chat-head { padding: 19px 21px 0 27px; gap: 16px; border: 0; }
+#publisher .chat-head h1 { min-width: 131px; }
+#publisher .chat-id,
+#publisher .project-pick { height: 34px; border-color: #f1eff7; background: #fff; box-shadow: 0 3px 11px rgba(60, 40, 110, 0.11); }
+#publisher .chat-id { padding: 0 10px 0 14px; gap: 9px; }
+#publisher .project-pick { padding: 0 15px; gap: 12px; color: #d217ef; }
+#publisher .project-pick select { font-weight: 700; }
+#publisher .chat-head > .icon-btn:last-child,
+#publisher .chat-head > .icon-btn:last-child:disabled { color: var(--ink); }
+#publisher .chat-head > .icon-btn:last-child .icon { width: 24px; height: 24px; stroke-width: 3.2; transform: rotate(90deg); }
+#publisher .thread { padding: 30px 27px 16px; }
+#publisher #thread-empty { max-width: 690px; color: #2f3350; line-height: 1.55; }
+
+/* The message box: a white capsule with a black send key edged in magenta. */
+#publisher .composer { min-height: 62px; margin: 0 21px 33px 31px; padding: 8px 4px 8px 23px; gap: 12px; border: 1px solid #f0eef7; border-radius: 31px; background: #fdfcfe; box-shadow: 0 7px 20px rgba(60, 50, 120, 0.16); }
+#publisher .composer .spark { width: 21px; height: 21px; color: #d611f8; fill: #d611f8; stroke: #d611f8; filter: drop-shadow(0 0 5px rgba(214, 17, 248, 0.55)); }
+#publisher .composer textarea { border-left-color: #d8d4e8; padding-left: 12px; }
+#publisher .composer textarea::placeholder { color: #4a4c68; }
+#publisher .composer .icon-btn { margin-right: 6px; color: var(--ink); }
+#publisher .composer .icon-btn .icon { width: 23px; height: 23px; stroke-width: 2.1; }
+#publisher .send { width: 71px; height: 44px; border: 1.5px solid #e11cf8; border-radius: 18px; background: radial-gradient(ellipse at 50% 50%, #0c0b10 45%, #2c0f3a 100%); box-shadow: 0 0 10px 1px rgba(225, 28, 248, 0.65), inset 0 0 9px rgba(176, 36, 240, 0.45); }
+#publisher .send:disabled { opacity: 1; }
+#publisher .send .icon { width: 22px; height: 22px; }
+#publisher .attached { margin: 0 31px 8px; }
+
+@media (max-width: 820px) {
+  #publisher .drawer { width: 200px; }
+  #publisher .composer { margin: 0 10px 14px; }
+}

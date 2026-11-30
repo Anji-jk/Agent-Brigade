@@ -20,7 +20,7 @@ Brigade.storyCard = (function () {
 
   function button(action, handlers) {
     const plan = action === "plan";
-    const node = el("button", "btn " + (plan ? "btn-gold" : "btn-outline"));
+    const node = el("button", "btn " + (plan ? "btn-primary" : "btn-outline"));
     node.type = "button";
     node.append(...(plan ? [icon("network"), "Plan"] : ["Check"]));
     node.addEventListener("click", plan ? handlers.onPlan : handlers.onCheck);

@@ -1,0 +1,98 @@
+/* The Orchestrator's look: header, views, stories, and one scrolling card for the run. Every space
+   between blocks is --gap and every card is padded by --pad; agent.css styles the agent area. */
+#orchestrator { --gap: 14px; --pad: 16px; --soft-line: #efecf7; --soft-shadow: 0 4px 14px rgba(60, 40, 110, 0.09); --deep: linear-gradient(180deg, #35104f 0, #220a38 55%, #180628 100%); }
+.content #orchestrator.page { padding: 11px 14px var(--gap) 15px; background: #faf9fd; }
+
+/* Header: the run, when it was last read, then refresh. */
+.orch-head .page-head { padding-left: 16px; }
+.orch-head-right { align-self: center; gap: 31px; margin: 0 8px 0 0; }
+.orch-pill { min-height: 40px; padding: 8px 23px 8px 18px; gap: 8px; background: #fff; border-color: var(--soft-line); color: var(--heading); font-weight: 700; box-shadow: var(--soft-shadow); }
+.orch-pill::before { width: 11px; height: 11px; }
+.orch-pill.live::before { box-shadow: 0 0 7px var(--ok); }
+#orch-updated { order: 1; color: #4a4c60; }
+#orch-refresh { order: 2; width: 28px; height: 28px; margin: 0; padding: 0; color: var(--ink); }
+#orch-refresh .icon { width: 24px; height: 24px; stroke-width: 2.3; }
+
+/* The Overview and Stories switch. */
+.orch-views { gap: var(--gap); margin: var(--gap) 0 var(--gap) 16px; }
+.orch-view { display: inline-flex; align-items: center; justify-content: center; min-width: 104px; min-height: 40px; padding: 7px 22px; background: #fff; border: 1px solid var(--soft-line); border-radius: 999px; color: var(--heading); font-weight: 700; box-shadow: var(--soft-shadow); }
+.orch-view.selected { min-width: 115px; background: var(--deep); border-color: #4a1a70; color: #fff; box-shadow: 0 4px 12px rgba(110, 30, 180, 0.4); }
+.ov-modes .orch-view, .ov-pager .orch-view { min-width: 0; min-height: 0; padding: 4px 13px; }
+
+/* Two cards of the same height: the stories and the run. */
+@media (min-width: 901px) { .orch-layout { grid-template-columns: clamp(240px, 24.1vw, 308px) minmax(0, 1fr); gap: var(--gap); } }
+.orch-left, .orch-main { background: #fff; border: 1px solid var(--soft-line); border-radius: 16px; box-shadow: var(--soft-shadow); }
+.orch-left { padding: var(--pad) 0 0; }
+.orch-left-head { gap: 6px; margin: 0 0 var(--gap); padding: 0 var(--pad) 0 12px; }
+.orch-left-head .orch-fold { width: 14px; }
+.orch-left-head h2 { font-size: 16.5px; font-weight: 800; color: var(--heading); }
+.orch-left .pl-pill { height: 40px; background: #fff; border-color: var(--soft-line); border-radius: 999px; box-shadow: var(--soft-shadow); }
+.orch-left .pl-pill .icon { color: var(--ink); stroke-width: 2.2; }
+.orch-stories { gap: var(--gap); padding: 2px var(--pad) var(--pad); }
+.orch-layout.left-closed .orch-left-head { padding: 0; }
+
+/* A story: its title, its word, then its progress across the whole card. */
+.orch-story { display: flex; flex: none; flex-direction: column; align-items: stretch; gap: 10px; padding: var(--pad) 14px; background: #fff; border: 1.5px solid var(--soft-line); border-radius: 14px; box-shadow: var(--soft-shadow); }
+.orch-story:hover { border-color: #d9c4f6; }
+.orch-story.selected { background: linear-gradient(180deg, #f6ecfe, #eaddfd); border-color: #b259ee; box-shadow: 0 0 11px rgba(178, 80, 244, 0.32); }
+.orch-story-sum { align-items: flex-start; gap: 12px; color: var(--heading); font-size: 11px; font-weight: 700; line-height: 1.65; }
+.orch-story-sum .icon { width: 21px; height: 21px; margin-top: 5px; color: var(--ink); stroke-width: 2; }
+.orch-story > .orch-chip, .orch-story > .orch-start { align-self: flex-start; margin-left: 33px; }
+.orch-story > .orch-chip { padding: 4px 13px; font-size: 10.5px; font-weight: 700; }
+.orch-story > .orch-start { min-height: 31px; padding: 4px 15px; background: #fff; border: 1px solid var(--soft-line); border-radius: 999px; color: var(--ink); box-shadow: var(--soft-shadow); }
+.orch-prog { flex-direction: row; align-items: center; gap: 10px; }
+.orch-prog b { flex: none; font-size: 11.5px; }
+.orch-track { flex: 1; height: 9px; background: var(--bar-track); }
+.orch-story.selected .orch-track { background: var(--bar-rest); }
+.orch-fill { background: var(--bar); }
+.orch-fill.orch-full { background: var(--bar-done); }
+
+/* The right card holds the whole run and scrolls by itself. */
+.orch-main { display: flex; flex-direction: column; gap: var(--gap); padding: var(--pad); overflow-y: auto; }
+#orch-empty { margin: 0; }
+#orch-run-area, #orch-detail { flex: none; gap: var(--gap); }
+.orch-select { padding: 7px 14px; background: #fff; border-color: var(--soft-line); border-radius: 999px; box-shadow: var(--soft-shadow); }
+
+/* The run: title, labels, its buttons at the right, then its totals. */
+.orch-run { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gap); padding: 0; background: none; border: 0; }
+.orch-run-title { flex-basis: 100%; align-items: center; gap: var(--gap); font-size: 17.5px; line-height: 1.55; color: var(--heading); }
+.orch-run-title b { font-weight: 800; }
+.orch-run-title .orch-chip { flex: none; padding: 6px 16px; font-size: 11.5px; font-weight: 700; }
+.orch-run .orch-chips { display: contents; }
+.orch-info { display: inline-flex; align-items: center; gap: 9px; min-height: 32px; padding: 5px 16px; background: #fff; border-color: var(--soft-line); color: var(--ink); font-size: 11px; box-shadow: var(--soft-shadow); --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M6 3h9l4 4v14H6zM9 12h7M9 16h7'/%3E%3C/svg%3E"); }
+.orch-info + .orch-info { --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Ccircle cx='5' cy='5' r='2.500'/%3E%3Ccircle cx='19' cy='5' r='2.500'/%3E%3Ccircle cx='5' cy='19' r='2.500'/%3E%3Ccircle cx='19' cy='19' r='2.500'/%3E%3Cpath d='m7 7 10 10M17 7 7 17'/%3E%3C/svg%3E"); }
+.orch-info::before { content: ""; width: 15px; height: 15px; flex: none; background: var(--ink); mask: var(--sign) center / contain no-repeat; }
+.orch-run .orch-bar-actions { order: 1; flex-basis: 100%; justify-content: flex-end; gap: var(--gap); margin: 0; }
+.orch-run > .muted { order: 2; flex-basis: 100%; margin: 0; font-size: 10.5px; color: #2a2c3c; }
+.orch-run .orch-bar-actions .btn { min-height: 38px; gap: 7px; padding: 6px 18px; border: 1px solid var(--soft-line); border-radius: 999px; background: #fff; color: var(--heading); font-size: 11.5px; font-weight: 700; box-shadow: var(--soft-shadow); }
+.orch-run .orch-bar-actions .btn-primary { background: var(--deep); border-color: #4a1a70; color: #fff; box-shadow: 0 4px 12px rgba(110, 30, 180, 0.4); }
+.orch-run .orch-bar-actions .btn::before { content: ""; width: 12px; height: 12px; flex: none; background: currentColor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linejoin='round'%3E%3Cpath d='M6 4v16l14-8z'/%3E%3C/svg%3E") center / contain no-repeat; }
+.orch-run .orch-bar-actions .btn:nth-child(2)::before { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3'%3E%3Crect x='4' y='4' width='16' height='16' rx='2'/%3E%3C/svg%3E"); }
+
+/* The pipeline: white steps joined by pale lines; the chosen step is lavender. */
+.orch-strip { flex: none; align-items: stretch; margin: 0; padding: 3px; background: none; border: 0; }
+.orch-link { flex: 0 0 var(--gap); height: 2px; background: #dccbf5; }
+.orch-node { flex: 1 0 0; justify-content: flex-start; min-width: 108px; min-height: 66px; padding: 10px 12px; background: #fff; border: 1.5px solid var(--soft-line); border-radius: 13px; color: var(--heading); box-shadow: var(--soft-shadow); }
+.orch-node-head { justify-content: flex-start; gap: 8px; text-align: left; }
+.orch-node-head b { font-size: 13px; font-weight: 800; }
+.orch-node > span:not(.orch-node-head > *) { padding-left: 25px; text-align: left; }
+.orch-node-word { color: #2c2e40; font-size: 11.5px; line-height: 1.4; }
+.orch-node .small { font-size: 10.5px; }
+.orch-node.selected { background: linear-gradient(180deg, #f7eefe, #eee1fd); border-color: #b259ee; box-shadow: 0 0 11px rgba(178, 80, 244, 0.35); }
+
+/* A tick for a finished step, a ring for the running one, a grey tick for one that waits. */
+.orch-dot { width: 17px; height: 17px; border-width: 3px; }
+.orch-node.orch-ok .orch-dot,
+.orch-node.orch-idle .orch-dot { border: 0; background: var(--ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.500' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12.500 4 4 8-8.500'/%3E%3C/svg%3E") center / 12px no-repeat; }
+.orch-node.orch-idle .orch-dot { background-color: #c3c2cc; }
+.orch-node.orch-busy .orch-dot { border: 0; background: conic-gradient(from 15deg, #cdb8f6 0 38%, #b62cf5 46%, #4a12e0 100%); mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px)); }
+.orch-node.orch-warn .orch-dot { border-color: var(--warn); }
+.orch-node.orch-bad .orch-dot { border-color: var(--bad); background: var(--bad); }
+
+/* Status chips. */
+.orch-chip { padding: 4px 11px; border-radius: 999px; color: var(--ink); }
+.orch-chip.orch-ok { background: var(--ok-bg); border-color: transparent; color: #075f0e; }
+.orch-chip.orch-busy { background: var(--busy-bg); border-color: transparent; }
+.orch-chip.orch-warn { background: var(--warn-bg); border-color: var(--warn-line); color: var(--warn-text); }
+.orch-chip.orch-bad { background: var(--bad-bg); border-color: var(--bad-line); color: var(--bad-text); }
+.orch-chip.orch-idle { background: var(--idle-bg); border-color: var(--idle-line); color: var(--idle-text); }

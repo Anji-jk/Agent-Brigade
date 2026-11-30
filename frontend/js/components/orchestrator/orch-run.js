@@ -46,7 +46,7 @@ Brigade.orchRun = (function () {
     const contWhy = anyStopped || state === "stopped" ? null : "No task is stopped.";
     const buttons = el("div", "orch-bar-actions");
     buttons.append(
-      button("Start", "btn-gold", startWhy, act.start),
+      button("Start", "btn-primary", startWhy, act.start),
       button("Stop all", "btn-outline", stopWhy, act.stopAll),
       button("Continue all", "btn-outline", contWhy, act.continueAll),
     );

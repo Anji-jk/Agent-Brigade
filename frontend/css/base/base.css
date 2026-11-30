@@ -1,20 +1,3 @@
-:root {
-  --bg: #fefcf9;
-  --surface: #fff;
-  --sand: #fef4df;
-  /* user bubble, highlighted rows */
-  --sand-strong: #fdeacb;
-  /* active nav item */
-  --line: #ece9e7;
-  --text: #1d1d1f;
-  --muted: #6b6b70;
-  --navy: #0c2f5b;
-  --gold: #b87405;
-  --gold-light: #dd9907;
-  --gold-dark: #be7f04;
-  --ok: #1a9a4a;
-}
-
 * {
   box-sizing: border-box;
 }
@@ -30,7 +13,7 @@ body {
 
 body {
   margin: 0;
-  font: 14px/1.5 system-ui, "Segoe UI", Roboto, sans-serif;
+  font: 12.5px/1.5 system-ui, "Segoe UI", Roboto, sans-serif;
   color: var(--text);
   background: var(--bg);
 }
@@ -50,22 +33,12 @@ p {
 }
 
 .icon {
-  width: 20px;
-  height: 20px;
+  width: 17px;
+  height: 17px;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
   flex: none;
-}
-
-:root {
-    --bad: #b3261e;
-    --bad-bg: #fff1f0;
-    --bad-line: #f5c2bd;
-    --warn-bg: #fff4dc;
-    --warn-line: #f3dcb0;
-    --ok-bg: #eaf7ee;
-    --ok-line: #bfe3cb;
 }

@@ -33,7 +33,7 @@
     padding: 0 8px;
     border: 1px solid var(--line);
     border-radius: 6px;
-    background: var(--sand-strong);
+    background: var(--accent-strong);
     font-size: 12px;
     font-weight: 700;
 }
@@ -45,5 +45,5 @@
 
 .pl-details summary {
     cursor: pointer;
-    color: var(--navy);
+    color: var(--heading);
 }
