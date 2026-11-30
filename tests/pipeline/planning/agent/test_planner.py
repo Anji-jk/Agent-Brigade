@@ -45,7 +45,7 @@ def test_the_planner_is_read_only_in_the_project_and_cannot_read_secrets(tmp_pat
     assert "README.md" in request.prompt and "CLAUDE.md" in request.prompt  # tracked files
 
 
-def test_a_refused_answer_is_sent_back_once_in_the_same_session(tmp_path):
+def test_a_refused_answer_is_sent_back_in_the_same_session(tmp_path):
     twice = json.dumps(answer(SMT_57={"complexity": "huge"}))
     result, fake, repo = planned(tmp_path, twice, GOOD)
     first, second = fake.requests
@@ -95,18 +95,18 @@ def test_an_invented_command_is_sent_back_once_then_fixed(tmp_path):
     assert load_plan(repo, result.run_id)["commands"] == fixed
 
 
-def test_an_invented_command_refused_twice_saves_nothing(tmp_path):
+def test_an_invented_command_refused_three_times_saves_nothing(tmp_path):
     repo, config = commands_project(tmp_path)
     bad = json.dumps({**ANSWER, "commands": {"setup": ["make secret"]}})
-    with pytest.raises(p.PlanningError, match="refused twice"):
-        p.plan_story(story(), config, planner(tmp_path, bad, bad))
+    with pytest.raises(p.PlanningError, match="refused 3 times"):
+        p.plan_story(story(), config, planner(tmp_path, bad, bad, bad))
     assert not (repo / ".agent-brigade").exists()
 
 
 @pytest.mark.parametrize("bad", ["not json at all", json.dumps({"tasks": []})])
-def test_an_answer_refused_twice_saves_nothing(tmp_path, bad):
-    with pytest.raises(p.PlanningError, match="refused twice"):
-        planned(tmp_path, bad, bad)
+def test_an_answer_refused_three_times_saves_nothing(tmp_path, bad):
+    with pytest.raises(p.PlanningError, match="refused 3 times"):
+        planned(tmp_path, bad, bad, bad)
     assert not (tmp_path / "proj" / ".agent-brigade").exists()
 
 

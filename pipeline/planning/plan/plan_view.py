@@ -3,6 +3,7 @@
 from typing import Any
 
 from pipeline.planning.approval import SUPERSEDED
+from pipeline.planning.context.context_view import header_lines, task_lines
 from pipeline.planning.plan.project_commands import describe
 from pipeline.planning.plan.story_plan import APPROVED
 from pipeline.planning.profiles import profile_for
@@ -45,7 +46,10 @@ def _budget_lines(record: dict[str, Any]) -> list[str]:
     total = sum(profile_for(task["complexity"]).max_budget_usd for task in record["tasks"])
     if budget is None:
         return [f"Budget:      none set (the tasks' limits add up to ${total:g})"]
-    used = (record.get("planner") or {}).get("total_cost_usd") or 0
+    used = sum(
+        (record.get(agent) or {}).get("total_cost_usd") or 0
+        for agent in ("planner", "plan_reviewer")
+    )
     left = budget - used
     lines = [
         f"Budget:      ${budget:g} for planning and building this story",
@@ -143,9 +147,9 @@ def format_plan(record: dict[str, Any], path: object) -> str:
     by_id = {task["id"]: task for task in tasks}
     links = (record.get("approval") or {}).get("jira_links") or []
     new_links = {(link["subtask"], link["blocked_by"]) for link in links}
-    lines = _header(record)
+    lines = _header(record) + header_lines(record)
     lines.append(f"\nTasks ({len(tasks)}), in Jira's order:")
     for task in tasks:
-        lines += _task_lines(task, by_id, new_links)
+        lines += _task_lines(task, by_id, new_links) + task_lines(record, task)
     lines += _footer(record, path)
     return "\n".join(lines)

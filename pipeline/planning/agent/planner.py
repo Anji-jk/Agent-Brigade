@@ -1,9 +1,9 @@
 """Plan one Jira story with the read-only Planner agent and save the checked plan.
 
-    readiness checks -> Planner (Read, Grep, Glob in the project) -> 3.3's checks -> plan.json
+    readiness checks -> Planner -> code checks -> Plan Reviewer -> plan.json
 
-The conversation with the agent (limits, permissions, the fix round, the Git guard) is in
-planner_session.py. A plan may carry a budget for the whole story (planning and building), and a
+Both agents only read the project (Read, Grep, Glob). The loop between them is in
+review_loop.py. A plan may carry a budget for the whole story (planning and building), and a
 re-plan (replan.py) passes the previous plan and the changes a person asked for. No Jira,
 database or Git write happens here: the branch agent/<run_id> is only named.
 """
@@ -16,14 +16,11 @@ from typing import Any
 from core.runs import new_run_id, run_directory, validate_run_id
 from core.settings import Settings
 from core.trackers.models import Story
+from pipeline.planning.agent.agent_conversation import PlanningError
 from pipeline.planning.agent.planner_limits import planner_limits
-from pipeline.planning.agent.planner_prompt import MAX_FILES_CHARS, planner_prompt
-from pipeline.planning.agent.planner_session import (
-    AGENT,
-    REPO_ROOT,
-    PlanningError,
-    ask_planner,
-)
+from pipeline.planning.agent.planner_prompt import planner_prompt
+from pipeline.planning.agent.planner_session import AGENT, REPO_ROOT
+from pipeline.planning.agent.review_loop import Facts, Outcome, plan_and_review
 from pipeline.planning.plan.plan_fields import PlanValidationError
 from pipeline.planning.plan.plan_file import load_plan, plan_path, save_plan
 from pipeline.planning.plan.story_plan import WAITING
@@ -74,8 +71,9 @@ def check_budget(budget: float | None) -> float | None:
     return float(budget)
 
 
-def plan_record(story: Story, checked: dict, config: dict, metrics: dict) -> dict[str, Any]:
+def plan_record(story: Story, outcome: Outcome, config: dict) -> dict[str, Any]:
     """plan.json's content, in Agent Lab's schema_version 2 shape."""
+    checked = outcome.plan
     item, epic = story.story, story.epic
     return {
         "source": {
@@ -92,7 +90,10 @@ def plan_record(story: Story, checked: dict, config: dict, metrics: dict) -> dic
         "skipped_subtasks": [{"key": s.key, "status": s.status} for s in story.subtasks if s.done],
         "orchestrator_notes": checked["notes"],
         "approval": {"status": WAITING, "jira_links": checked["jira_links"]},
-        "planner": metrics,
+        "context_report": checked["context_report"],
+        "review": outcome.review,
+        "planner": outcome.planner,
+        "plan_reviewer": outcome.reviewer,
     }
 
 
@@ -135,18 +136,21 @@ def plan_story(
         if plan_path(root, run_id).exists():
             raise PlanningError(f"A plan already exists for run {run_id}.")
         docs = docs_folder(root, settings.docs_dir)
+        files = tracked_files(root)
         prompt = planner_prompt(
             story,
             project_root=root,
             base_branch=base,
             docs_dir=docs,
-            files=tracked_files(root, MAX_FILES_CHARS),
+            files=files,
             budget=budget,
             previous=previous,
             changes=changes,
         )
         money = planner_limits().money_for(budget)
-        checked, metrics = ask_planner(story, runner, root, prompt, docs, money)
+        events = settings.data_dir / "planning" / run_id
+        facts = Facts(story, root, base, docs, files, events)
+        outcome = plan_and_review(facts, runner, prompt, money)
         config = {
             "base_ref": base,
             "base_commit": commit_of(root, base),
@@ -163,7 +167,7 @@ def plan_story(
                 else None
             ),
         }
-        save_plan(root, run_id, plan_record(story, checked, config, metrics))
+        save_plan(root, run_id, plan_record(story, outcome, config))
     except GitError as exc:
         raise PlanningError(str(exc)) from None
     return PlanResult(run_id, plan_path(root, run_id), load_plan(root, run_id), checks)

@@ -8,8 +8,8 @@ This repository holds only the platform; target projects (for example Skill Matr
 repositories. The design is in `docs/technical-document.md`; the screens are in `docs/screens/`.
 
 ## Project structure
-- `.claude/agents/`: one Markdown file per agent (publisher, planner, builder, tester, reviewer,
-  documenter). The header sets model, effort, tools and max turns; the body is the prompt.
+- `.claude/agents/`: one Markdown file per agent (publisher, planner, plan-reviewer, builder, tester,
+  reviewer, documenter). The header sets model, effort, tools and max turns; the body is the prompt.
 - `frontend/`: plain HTML, CSS and JavaScript, no build step; `index.html` loads every file in order.
   `css/` is split by concern (`base/`, `layout/`, `publisher/`, `planning/`, `orchestrator/`, `shared/`).
   `js/tabs/<tab>/` holds one script per tab; `js/components/<feature>/` the pieces a tab uses.
@@ -20,7 +20,8 @@ repositories. The design is in `docs/technical-document.md`; the screens are in 
   `merge/`, `preparing/`, `loop/`, `attempt/`, `agents/`); `python -m pipeline.stages` starts it.
   `runner/` is the agent runner: the only code that starts Claude Code (`runner/claude_runner.py`).
   `publisher/` is the Publisher (`agent/` the chat, `plan/` the plan guard and creating it in Jira).
-  `planning/` is planning a story (`plan/`, `agent/` the Planner, `ready/` the readiness checks).
+  `planning/` is planning a story (`plan/`, `agent/` the Planner and the Plan Reviewer, `ready/` the readiness
+  checks, `context/` the Planner's context report and its checks).
   `documenting/` is the Documenter and its Reviewer (`story_facts/`, `documenter/`, `review/`).
   `checks/` measures a change (`evidence/`) and decides on it (`verdict/`); `control/` is Stop,
   Cancel, Continue (`signals/`) and the loop process (`process/`); `feed/` turns runs into the page's feed.

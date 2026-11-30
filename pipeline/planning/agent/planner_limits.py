@@ -59,3 +59,34 @@ def load_planner_limits(path: Path = PROFILES_FILE) -> PlannerLimits:
 def planner_limits() -> PlannerLimits:
     """The limits from profiles.toml, read once on first use."""
     return load_planner_limits()
+
+
+@dataclass(frozen=True, slots=True)
+class ReviewerLimits:
+    """The Plan Reviewer's turns and time. Its money is what planning has left."""
+
+    max_turns: int
+    timeout_seconds: int
+
+
+def load_reviewer_limits(path: Path = PROFILES_FILE) -> ReviewerLimits:
+    """Read and check the [plan_reviewer] table. Any mistake is a ProfileError naming it."""
+    path = Path(path)
+    try:
+        data = tomllib.loads(path.read_text(encoding="utf-8-sig"))
+    except (OSError, UnicodeError, tomllib.TOMLDecodeError) as exc:
+        raise ProfileError(f"{path.name} could not be read: {exc}") from None
+    table = data.get("plan_reviewer")
+    found = {}
+    for key in ("max_turns", "timeout_seconds"):
+        value = table.get(key) if isinstance(table, dict) else None
+        if not isinstance(value, int) or isinstance(value, bool) or value <= 0:
+            raise ProfileError(f"{path.name}: plan_reviewer.{key} must be a positive whole number.")
+        found[key] = value
+    return ReviewerLimits(**found)
+
+
+@cache
+def reviewer_limits() -> ReviewerLimits:
+    """The Plan Reviewer's limits from profiles.toml, read once on first use."""
+    return load_reviewer_limits()

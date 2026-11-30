@@ -67,6 +67,13 @@ def _plan(job: PlanningJob, context: JobContext) -> PlanResult:
     return plan_story(story, context.settings, context.runner, budget=job.budget, run_id=job.run_id)
 
 
+def _planning_total(record: dict, name: str) -> float | None:
+    """What the Planner and the Plan Reviewer used together; None if neither reported it."""
+    values = [(record.get(agent) or {}).get(name) for agent in ("planner", "plan_reviewer")]
+    known = [value for value in values if value is not None]
+    return sum(known) if known else None
+
+
 def _finish(job: PlanningJob, context: JobContext, result: PlanResult | None, error: str) -> None:
     with get_session(context.engine) as session:
         row = get_run(session, job.project_id, job.run_id)
@@ -79,12 +86,11 @@ def _finish(job: PlanningJob, context: JobContext, result: PlanResult | None, er
         row.status, row.error = WAITING, None
         row.plan_file = str(result.path)
         row.branch = result.record["config"]["branch"]
-        planner = result.record.get("planner") or {}
-        row.cost = planner.get("total_cost_usd")
-        row.plan_input_tokens = planner.get("input_tokens")
-        row.plan_output_tokens = planner.get("output_tokens")
-        row.plan_cache_tokens = planner.get("cache_tokens")
-        row.plan_seconds = planner.get("duration_seconds")
+        row.cost = _planning_total(result.record, "total_cost_usd")
+        row.plan_input_tokens = _planning_total(result.record, "input_tokens")
+        row.plan_output_tokens = _planning_total(result.record, "output_tokens")
+        row.plan_cache_tokens = _planning_total(result.record, "cache_tokens")
+        row.plan_seconds = _planning_total(result.record, "duration_seconds")
         if job.previous_run_id:
             old = get_run(session, job.project_id, job.previous_run_id)
             if old is not None:

@@ -111,7 +111,7 @@ def test_plan_saves_the_run_with_its_budget_plan_branch_and_cost(world):
     assert RUN_ID.fullmatch(run_id)
     out = client.get(f"/api/runs/{run_id}").json()
     assert out["status"] == "waiting" and out["error"] is None
-    assert out["budget"] == 12.0 and out["cost"] == 0.01
+    assert out["budget"] == 12.0 and out["cost"] == 0.02  # the Planner and the Plan Reviewer
     assert out["branch"] == f"agent/{run_id}"
     assert out["plan"]["run_id"] == run_id and out["plan"]["config"]["budget_usd"] == 12.0
     assert out["run_as"]["T1"].startswith("sonnet, low effort") and out["task_limits_usd"] == 3.0
@@ -154,12 +154,12 @@ def test_a_failed_readiness_check_fails_the_run_with_the_check_text(world):
 
 
 def test_a_refused_plan_fails_the_run_with_the_reason(tmp_path):
-    app, *_ = make_world(tmp_path, "no", "no")
+    app, *_ = make_world(tmp_path, "no", "no", "no")
     with TestClient(app) as client:
         client.post("/api/tracker/sync")
         run_id = plan(client)["run_id"]
         out = client.get(f"/api/runs/{run_id}").json()
-    assert out["status"] == "failed" and "refused twice" in out["error"]
+    assert out["status"] == "failed" and "refused 3 times" in out["error"]
 
 
 def test_replan_makes_a_new_run_from_your_idea_and_the_old_one_is_superseded(world):

@@ -31,11 +31,12 @@ def test_a_planned_run_keeps_its_usage_in_the_database(tmp_path):
         row = story_runs.get_run(session, 1, run_id)
         assert row is not None and row.cost is not None
         assert (row.plan_input_tokens, row.plan_output_tokens, row.plan_cache_tokens) == (
-            120,
-            30,
-            4000,
+            240,
+            60,
+            8000,
         )
-        assert row.plan_seconds == 1.5 and float(row.cost) == 0.01
+        # the Planner and the Plan Reviewer together
+        assert row.plan_seconds == 3.0 and float(row.cost) == 0.02
 
 
 def test_an_older_database_gets_the_new_columns_and_old_plans_stay_empty(tmp_path):

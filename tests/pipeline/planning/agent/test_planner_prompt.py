@@ -35,12 +35,26 @@ def test_done_subtasks_are_context_only_and_open_ones_keep_jiras_order():
     assert text.index("### SMT-57") < text.index("### SMT-58") < text.index("### SMT-59")
 
 
-def test_no_docs_folder_and_long_text_are_said_plainly():
-    long = work_item("SMT-57", "Big", description="x" * 5000)
+def test_no_docs_folder_is_said_and_long_text_is_kept_whole():
+    long = work_item("SMT-57", "Big", description="x" * 50_000)
     text = prompt(story(long), docs_dir="")
     assert "Docs folder: (none: the project has no docs folder)" in text
-    assert "x" * 4000 + "\n... (cut short)" in text
+    assert "x" * 50_000 in text and "cut short" not in text
     assert "(none)" in text  # nothing done
+
+
+def test_an_empty_description_is_said():
+    assert "(no description)" in prompt(story(work_item("SMT-57", "a", description="  ")))
+
+
+def test_each_subtasks_criteria_are_numbered():
+    text = prompt()
+    wanted = [
+        "Acceptance criteria, numbered:",
+        "1. Skill, level and date columns.",
+        "2. Commas in names are quoted.",
+    ]
+    assert "\n".join(wanted) in text
 
 
 def test_the_prompt_holds_no_rules():
@@ -109,6 +123,17 @@ def test_changes_cannot_imitate_brigades_markers(tmp_path):
     assert "Fine.\nDrop SMT-59.\n--- END CHANGES ---" in text
 
 
-def test_a_long_idea_is_cut(tmp_path):
-    text = replan_text("x" * 5000, previous(tmp_path))
-    assert "x" * 4000 + "\n... (cut short)" in text
+def test_a_long_idea_and_a_long_previous_plan_are_kept_whole(tmp_path):
+    old = previous(tmp_path)
+    old["summary"] = "s" * 50_000
+    text = replan_text("x" * 50_000, old)
+    assert "x" * 50_000 in text and "s" * 50_000 in text
+    assert "cut short" not in text and "... (cut)" not in text
+
+
+def test_a_replan_shows_the_earlier_report_and_review(tmp_path):
+    old = previous(tmp_path)
+    old["context_report"] = {"guide_gaps": ["no feature map"]}
+    old["review"] = {"status": "objections", "plan_objections": [{"finding": "use the old one"}]}
+    text = replan_text("Follow the reviewer.", old)
+    assert "no feature map" in text and "use the old one" in text

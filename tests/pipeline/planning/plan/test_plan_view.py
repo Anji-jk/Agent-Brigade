@@ -65,7 +65,8 @@ def test_a_budget_shows_what_planning_used_and_what_is_left(tmp_path):
     result, _, _ = planned(tmp_path, budget=12)
     text = format_plan(result.record, "p")
     assert "Budget:      $12 for planning and building this story\n" in text
-    assert "planning used $0.01, so $11.99 is left; the tasks' limits add up to $3\n" in text
+    # the Planner and the Plan Reviewer together
+    assert "planning used $0.02, so $11.98 is left; the tasks' limits add up to $3\n" in text
     assert "Warning" not in text
 
 

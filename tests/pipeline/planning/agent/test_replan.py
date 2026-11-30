@@ -79,9 +79,9 @@ def test_a_replaced_plan_cannot_be_replanned_again(tmp_path):
 
 def test_a_refused_replan_leaves_the_old_plan_waiting(tmp_path):
     repo, settings = project(tmp_path)
-    fake = planner(tmp_path, GOOD, "no", "no")
+    fake = planner(tmp_path, GOOD, "no", "no", "no")
     first = plan_story(story(), settings, fake)
-    with pytest.raises(PlanningError, match="refused twice"):
+    with pytest.raises(PlanningError, match="refused 3 times"):
         replan_story(story(), settings, fake, first.run_id, "Docs first.")
     assert load_plan(repo, first.run_id)["approval"]["status"] == "waiting"
     assert len(list((repo / ".agent-brigade" / "runs").iterdir())) == 1

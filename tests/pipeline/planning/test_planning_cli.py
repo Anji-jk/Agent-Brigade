@@ -46,8 +46,8 @@ def test_plan_shows_the_checks_when_not_ready(tmp_path, monkeypatch, capsys, jir
 def test_plan_reports_a_refused_plan(tmp_path, monkeypatch, capsys, jira):
     repo, settings = project(tmp_path)
     use(monkeypatch, settings)
-    assert cli.main(["plan", "SMT-56"], planner(tmp_path, "no", "no")) == 1
-    assert "Not planned: The Planner's answer was refused twice" in capsys.readouterr().err
+    assert cli.main(["plan", "SMT-56"], planner(tmp_path, "no", "no", "no")) == 1
+    assert "Not planned: The Planner's answer was refused 3 times" in capsys.readouterr().err
 
 
 def test_show_prints_a_saved_plan_and_names_a_missing_one(tmp_path, monkeypatch, capsys):
