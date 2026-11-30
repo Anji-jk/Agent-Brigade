@@ -20,6 +20,7 @@ def check_rows(report: CheckReport) -> list[tuple[str, bool, str]]:
     rows = [
         ("changes", bool(report.changed), _names(report.changed) or "no file changed"),
         ("protected", not report.protected, _names(report.protected) or "none touched"),
+        ("tests", not report.test_edits, _names(report.test_edits) or "none changed"),
         (
             "scope",
             not report.extra,
@@ -48,6 +49,8 @@ def format_checks(report: CheckReport, run_id: str, path: Path | None = None) ->
     if report.extra:
         lines.append(f"Outside the task's Files ({len(report.extra)}), for the Reviewer: "
                      f"{_names(report.extra)}")  # fmt: skip
+    if report.test_edits:
+        lines.append(f"TESTS, which the Builder must not change: {_names(report.test_edits)}")
     if report.protected:
         lines.append(f"PROTECTED, must not change: {_names(report.protected)}")
         lines.append("Verify lines: not run, because a protected path changed.")

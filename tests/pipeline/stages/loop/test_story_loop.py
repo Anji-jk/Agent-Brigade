@@ -28,7 +28,8 @@ class StoryRunner(TeamRunner):
     def run(self, request):
         if "SMT-63" in str(request.cwd):
             self.writes["builder"] = {"src/b.py": "y = 2\n"}
-            self.writes["tester"] = {"tests/test_new.py": NEW_TEST + MORE}
+            self.writes["tester"] = {"tests/test_second.py": NEW_TEST + MORE}
+            self.answers["tester"] = [answer_of_tester({1: ["tests/test_second.py::test_more"]})]
         return super().run(request)
 
 

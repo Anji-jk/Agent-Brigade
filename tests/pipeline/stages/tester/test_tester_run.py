@@ -3,16 +3,19 @@ import json
 import pytest
 
 from core.db import get_session
-from core.db.models import AgentRun
+from core.db.models import AgentRun, SubTask
 from pipeline.runner.agent_types import AgentRequest
 from pipeline.stages.builder import builder_run as b
 from pipeline.stages.tester import tester_report as tr
 from pipeline.stages.tester import tester_run as t
 from tests.pipeline.stages.stage_setup import FAIL, OK, RUN, line
 from tests.pipeline.stages.team_setup import (
+    NEW_TEST,
+    REWRITTEN,
     TeamRunner,
     answer_of_tester,
     built_and_checked,
+    declared,
     team_project,
 )
 
@@ -71,6 +74,22 @@ def test_the_tester_writes_tests_that_are_named_measured_and_run_with_the_verify
     assert json.loads(saved.read_text(encoding="utf-8"))["wrote"] == ["tests/test_new.py"]
 
 
+def test_brigades_checks_are_not_shown_as_the_testers_work(tmp_path, monkeypatch):
+    repo, config, engine = team_project(tmp_path)
+    seen = []
+    real = t.run_command
+
+    def looking(command, folder, *, timeout):
+        with get_session(engine) as session:
+            agents = [r.status for r in session.query(AgentRun) if r.role == "tester"]
+            seen.append((session.query(SubTask).one().current_stage, agents))
+        return real(command, folder, timeout=timeout)
+
+    monkeypatch.setattr(t, "run_command", looking)
+    run(repo, config, engine, TeamRunner())
+    assert seen == [("checks", ["done"])]
+
+
 def test_the_verify_lines_run_after_the_tester_and_can_fail_on_its_tests(tmp_path):
     look = line("import sys; sys.exit(1 if 'assert 2' in open('tests/test_new.py').read() else 0)")
     repo, config, engine = team_project(tmp_path, verify=(look,))
@@ -90,7 +109,53 @@ def test_a_removed_assertion_in_an_existing_test_is_measured(tmp_path):
     runner = TeamRunner(
         tester={"tests/test_old.py": "def test_old():\n    pass\n", "tests/test_new.py": "x"}
     )
-    assert run(repo, config, engine, runner).weakened == ["tests/test_old.py"]
+    assert run(repo, config, engine, runner).weakened == [
+        "tests/test_old.py: it was changed without a declaration"
+    ]
+
+
+def rewriting(**answer):
+    return TeamRunner(
+        tester={"tests/test_old.py": REWRITTEN, "tests/test_new.py": NEW_TEST},
+        tester_text=answer_of_tester(**answer),
+    )
+
+
+def test_a_declared_change_is_allowed_and_listed_for_review(tmp_path):
+    repo, config, engine = team_project(tmp_path)
+    result = run(repo, config, engine, rewriting(updated=[declared()]))
+    assert result.weakened == [] and result.reviewed_tests == ["tests/test_old.py"]
+    assert result.updated_tests[0]["kind"] == "broken_test"
+    assert "Updated test tests/test_old.py::test_old" in tr.format_tester(result)
+
+
+def test_a_declaration_written_the_windows_way_matches(tmp_path):
+    repo, config, engine = team_project(tmp_path)
+    said = [declared(".\\tests\\test_old.py::test_old")]
+    assert run(repo, config, engine, rewriting(updated=said)).weakened == []
+
+
+def test_blocked_tests_are_kept(tmp_path):
+    repo, config, engine = team_project(tmp_path)
+    blocked = [{"test": "tests/test_old.py", "reason": "flaky"}]
+    runner = TeamRunner(tester_text=answer_of_tester(blocked=blocked))
+    result = run(repo, config, engine, runner)
+    assert result.blocked_tests == blocked and result.problems
+
+
+def test_a_second_session_keeps_the_files_of_the_first(tmp_path):
+    repo, config, engine = team_project(tmp_path)
+    run(repo, config, engine, TeamRunner())
+    again = t.run_tester(config, RUN, "SMT-62", TeamRunner(tester={}), engine=engine)
+    assert again.wrote == ["tests/test_new.py"] and again.invalid == []
+
+
+def test_the_tester_gets_the_feedback_of_the_attempt_before(tmp_path, monkeypatch):
+    repo, config, engine = team_project(tmp_path)
+    monkeypatch.setattr(t, "previous_feedback", lambda *args: "THE BADGE IS STALE")
+    runner = TeamRunner()
+    run(repo, config, engine, runner)
+    assert "THE BADGE IS STALE" in runner.of("tester")[0].prompt
 
 
 def test_named_tests_must_exist_in_a_test_place_and_be_the_testers_own(tmp_path):

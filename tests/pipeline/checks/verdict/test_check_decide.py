@@ -75,7 +75,15 @@ def test_each_blocking_finding_fails_the_attempt():
         ),
         "weakened_tests": (
             ["tests/a.py"],
-            "Existing tests lost a test or an assertion: tests/a.py",
+            "The Tester's changes to existing tests are not allowed: tests/a.py",
+        ),
+        "builder_tests": (
+            ["tests/a.py"],
+            "The Builder changed tests, which only the Tester may do: tests/a.py",
+        ),
+        "rejected_tests": (
+            ["tests/a.py: weaker"],
+            "The Reviewer rejected a test change: tests/a.py: weaker",
         ),
         "no_tests": (True, "The Tester named no tests."),
         "invalid_tests": (["x: no"], "The Tester named tests that cannot be used: x: no"),
@@ -120,6 +128,45 @@ def test_the_feedback_carries_the_reasons_and_the_end_of_a_failing_output():
     assert text.count("x") < d.OUTPUT_CHARS
     assert "THE END" in text
     assert "new attempt on a clean checkout" in text
+
+
+def test_a_blocked_test_needs_a_person_even_with_a_defect():
+    decision = d.decide(
+        green(blocked_tests=["tests/a.py::t: flaky"], suspected_defects=["x"],
+              tester_ran=True, tester_ok=True, reviewer_ok=None, reviewer_verdict=None)
+    )  # fmt: skip
+    assert decision.status == d.NEEDS_REVIEW
+    assert decision.reasons == ["Blocked test: tests/a.py::t: flaky",
+                                "The Tester suspects defects: x"]  # fmt: skip
+
+
+def test_a_rejected_test_change_beats_a_pass():
+    decision = d.decide(green(rejected_tests=["tests/a.py: weaker"]))
+    assert decision.status == d.FAILED
+    assert decision.reasons == ["The Reviewer rejected a test change: tests/a.py: weaker"]
+
+
+def test_check_failures_come_after_what_the_agents_found():
+    build = d.VerifyResult("npm test", False, 1, baseline_failed=False)
+    reasons = d.decide(green(verify=[build], reviewer_problems=["No empty state."])).reasons
+    assert reasons[0] == "Reviewer: No empty state." and reasons[1].startswith("The check")
+
+
+def test_long_feedback_fits_and_keeps_every_reason_and_the_closing():
+    build = d.VerifyResult("npm test", False, 1, baseline_failed=False, output_tail="x" * 3000)
+    findings = green(
+        verify=[build], reviewer_problems=[f"P{n:02d} " + "y" * 600 for n in range(12)]
+    )
+    text = d.retry_feedback(1, findings, d.decide(findings))
+    assert len(text) <= d.FEEDBACK_CHARS and text.endswith("do not occur.")
+    assert all(f"P{n:02d}" in text for n in range(12))
+
+
+def test_feedback_for_a_review_says_so():
+    findings = green(blocked_tests=["tests/a.py: flaky"])
+    text = d.retry_feedback(1, findings, d.decide(findings))
+    assert text.startswith("Attempt 1 of this task needs a person's review")
+    assert "Blocked test: tests/a.py: flaky" in text
 
 
 def test_the_feedback_leaves_out_a_check_that_the_baseline_explains():

@@ -4,8 +4,16 @@ import pytest
 
 from pipeline.stages import __main__ as cli
 from pipeline.stages.loop import task_run
-from tests.pipeline.stages.stage_setup import FAIL, OK, RUN
-from tests.pipeline.stages.team_setup import TeamRunner, answer_of_reviewer, team_project
+from tests.pipeline.stages.stage_setup import FAIL, OK, RUN, line
+from tests.pipeline.stages.team_setup import (
+    NEW_TEST,
+    REWRITTEN,
+    TeamRunner,
+    answer_of_reviewer,
+    answer_of_tester,
+    declared,
+    team_project,
+)
 from tests.pipeline.workspace.repo import git
 
 
@@ -19,6 +27,25 @@ def use(monkeypatch):
         monkeypatch.setattr("core.db.get_engine", lambda: engine)
 
     return point
+
+
+def test_an_outdated_test_is_updated_and_the_task_is_done_at_once(tmp_path):
+    # The check passes before the Builder, fails after its change, and passes again once the
+    # old test is updated.
+    look = line(
+        "import os, sys; new = os.path.exists('src/a.py'); "
+        "old = '1 == 1' in open('tests/test_old.py').read(); sys.exit(1 if new and old else 0)"
+    )
+    repo, config, engine = team_project(tmp_path, verify=(look,))
+    runner = TeamRunner(
+        tester={"tests/test_old.py": REWRITTEN, "tests/test_new.py": NEW_TEST},
+        tester_text=answer_of_tester(updated=[declared()]),
+        reviewer_text=answer_of_reviewer(
+            test_changes=[{"file": "tests/test_old.py", "accepted": True, "why": "outdated"}]
+        ),
+    )
+    done = task_run.run_task(config, RUN, "SMT-62", runner, engine=engine)
+    assert done.ok and [r.agent for r in runner.requests] == ["builder", "tester", "reviewer"]
 
 
 def test_task_runs_every_stage_in_order_and_commits(tmp_path):

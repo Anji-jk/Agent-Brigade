@@ -1,4 +1,4 @@
-"""Which files are tests, where the Tester may write, and which tests a change took away.
+"""Which files are tests, where the Tester may write, and which changes to tests are allowed.
 
 Pure: no Git, no files, nothing is run. Brigade does not know a project's language, so a test
 file is recognised by habit, which Python, Node, Java, Go and most others share: a folder called
@@ -8,7 +8,7 @@ a file a test: only habit does.
 """
 
 import re
-from collections.abc import Iterable
+from collections.abc import Callable, Collection, Iterable
 from pathlib import PurePosixPath
 
 from pipeline.checks.evidence.paths import normalize
@@ -18,26 +18,42 @@ _TEST_NAME = re.compile(
     r"^test_.+|.+_test\..+|.+\.(test|spec)\..+|.+(?-i:Tests?)\.(java|kt|cs|scala)$",
     re.IGNORECASE,
 )
-# A line that declares a test or states what it expects: pytest, unittest, jest and vitest,
-# mocha, JUnit and Go. Taking one of these away is how a change makes a failing suite pass.
-_DECLARATION = re.compile(
-    r"\s*("
-    r"(async\s+)?def\s+test|class\s+Test|assert\w*\b"
-    r"|(it|test|describe)(\.\w+)*\s*\(|expect\s*\("
-    r"|@(Parameterized)?Test\b|func\s+Test\w*\s*\(|t\.(Run|Error|Errorf|Fatal|Fatalf)\s*\("
-    r")",
+# A command line that runs tests: a test runner by name, or a build tool's test step.
+_TEST_COMMAND = re.compile(
+    r"\b(pytest|py\.test|unittest|nose2|tox|jest|vitest|mocha|ctest|phpunit|rspec|Invoke-Pester)\b"
+    r"|\b(npm|pnpm|yarn|bun)\s+(run\s+)?test\b"
+    r"|\b(go|cargo|dotnet|gradle|gradlew|make)(\.bat)?\s+([^\s&|;]+\s+)*?test\b"
+    r"|\bmvn(w|\.cmd)?\s+([^\s&|;]+\s+)*?(test|verify)\b",
+    re.IGNORECASE,
 )
 
+# Files that describe tests and are never run as tests.
+DOC_ENDINGS = (".md", ".mdx", ".rst", ".adoc")
 
-# What a file must contain to hold a test, not only to be named like one. Narrower than
-# _DECLARATION: a bare assert or expect( also appears in ordinary code. pytest, unittest, jest,
-# vitest, mocha, JUnit, NUnit and xUnit, Go, Rust and Pester.
+# A marker that stops a test from running, or stops the others: adding one hides a failure.
+_SKIP = re.compile(
+    r"pytest\.mark\.(skip|skipif|xfail)\b|pytest\.(skip|xfail)\("
+    r"|unittest\.(skip\w*|expectedFailure)|\.skipTest\("
+    r"|\b(it|test|describe)(\.\w+)*\.(skip|only|todo|fixme)\b"
+    r"|^\s*(xit|xtest|xdescribe|fit|fdescribe)\s*\(|@(Disabled|Ignore)\b|\bt\.Skip(f|Now)?\("
+    r"|#\[ignore\b|\[(Fact|Theory)\([^\]]*Skip\s*=|^\s*(It|Describe|Context)\b[^\n]*\s-Skip\b",
+    re.MULTILINE,
+)
+
+# What a file must contain to hold a test, not only to be named like one: a bare assert or
+# expect( also appears in ordinary code. pytest, unittest, jest, vitest, mocha, JUnit, NUnit
+# and xUnit, Go, Rust and Pester.
 _HOLDS_A_TEST = re.compile(
     r"^\s*(async\s+)?def\s+test|^\s*class\s+Test|^\s*(it|test|describe)(\.\w+)*\s*\("
     r"|@(Parameterized)?Test\b|func\s+Test\w*\s*\(|#\[test\]|^\s*\[(Fact|Test|TestMethod)\]"
     r"|^\s*(Describe|It)\s+['\"]",
     re.MULTILINE,
 )
+
+
+def runs_tests(command: str) -> bool:
+    """Does this command line run a project's tests? Known by the common runners' names."""
+    return bool(_TEST_COMMAND.search(command))
 
 
 def is_test_path(path: str) -> bool:
@@ -87,23 +103,46 @@ def named_test_problems(names: Iterable[str], existing: Iterable[str]) -> list[s
     return problems
 
 
-def files_that_lost_tests(diff: str) -> list[str]:
-    """Test files that lost a test or an assertion, read from `git diff HEAD -U0` text.
+def is_guarded_test(path: str) -> bool:
+    """A test path that is not a documentation file: changing an existing one is checked."""
+    return is_test_path(path) and not normalize(path).lower().endswith(DOC_ENDINGS)
 
-    Adding tests is expected, and so is touching an import or a helper in a test file. Removing
-    or rewriting a declaration or an assertion is reported, even if a similar line was added.
-    """
-    flagged: set[str] = set()
-    current: str | None = None
+
+def changes_lines(diff: str) -> bool:
+    """Does one file's diff add or remove a line, or change a binary file?"""
     in_hunk = False
     for line in diff.splitlines():
-        if line.startswith("diff --git "):
-            current, in_hunk = None, False
-        elif not in_hunk and line.startswith("--- a/"):
-            current = normalize(line[len("--- a/") :])
-        elif line.startswith("@@"):
+        if line.startswith("Binary files "):
+            return True
+        if line.startswith("@@"):
             in_hunk = True
-        elif in_hunk and current and line.startswith("-") and _DECLARATION.match(line[1:]):
-            if is_test_path(current):
-                flagged.add(current)
-    return sorted(flagged)
+        elif in_hunk and line.startswith(("+", "-")):
+            return True
+    return False
+
+
+def change_problems(path: str, before: str, after: str | None, *, declared: bool) -> list[str]:
+    """Why the change to an existing test file is not allowed. `after` is None when deleted."""
+    if after is None:
+        return [f"{path}: an existing test file was deleted"]
+    problems = []
+    if not declared:
+        problems.append(f"{path}: it was changed without a declaration")
+    had, has = len(_HOLDS_A_TEST.findall(before)), len(_HOLDS_A_TEST.findall(after))
+    if has < had:
+        problems.append(f"{path}: it declares fewer tests than before ({had} before, {has} now)")
+    if len(_SKIP.findall(after)) > len(_SKIP.findall(before)):
+        problems.append(f"{path}: a skip or focus marker was added")
+    return problems
+
+
+def builder_test_edits(
+    changed: Iterable[str], existed: Collection[str], text_of: Callable[[str], str]
+) -> list[str]:
+    """The tests among the Builder's changes: an existing one changed or deleted, or a new one
+    that declares a test. `existed` holds the changed paths of the starting commit."""
+    return sorted(
+        path
+        for path in changed
+        if is_guarded_test(path) and (path in existed or holds_a_test(text_of(path)))
+    )
