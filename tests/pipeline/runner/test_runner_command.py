@@ -102,7 +102,7 @@ def test_model_effort_and_an_agents_file_reach_the_command():
     assert command[command.index("--agents") + 1] == "a.json"
     assert command[command.index("--model") + 1] == "sonnet"
     assert command[command.index("--effort") + 1] == "low"
-    plain = command.command_module.claude_command("claude", request(), Path("s.json"))
+    plain = command_module.claude_command("claude", request(), Path("s.json"))
     assert not {"--agents", "--model", "--effort"} & set(plain)
 
 

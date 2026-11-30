@@ -74,7 +74,13 @@ def test_ready_merge_and_retry_from_the_command_line(tmp_path, monkeypatch, caps
 
     repo, config, engine = team_project(tmp_path)
     use(monkeypatch, config)
-    for module in ("builder_run", "tester_run", "judge_run", "check_run", "merge_run"):
+    for module in (
+        "builder.builder_run",
+        "tester.tester_run",
+        "judge.judge_run",
+        "checker.check_run",
+        "merge.merge_run",
+    ):
         monkeypatch.setattr(f"pipeline.stages.{module}.init_db", lambda _engine=None: engine)
     monkeypatch.setattr(cli, "init_db", lambda _engine=None: engine)
     assert cli.main(["ready", RUN, "SMT-63"]) == 2  # SMT-62 is not merged yet
@@ -99,7 +105,12 @@ def test_retry_tells_the_builder_what_the_failed_attempt_got_wrong(tmp_path, mon
 
     repo, config, engine = team_project(tmp_path, verify=(FAIL,))
     use(monkeypatch, config)
-    for module in ("builder_run", "tester_run", "judge_run", "check_run"):
+    for module in (
+        "builder.builder_run",
+        "tester.tester_run",
+        "judge.judge_run",
+        "checker.check_run",
+    ):
         monkeypatch.setattr(f"pipeline.stages.{module}.init_db", lambda _engine=None: engine)
     monkeypatch.setattr(cli, "init_db", lambda _engine=None: engine)
     runner = TeamRunner()
@@ -114,12 +125,12 @@ def test_retry_tells_the_builder_what_the_failed_attempt_got_wrong(tmp_path, mon
 
 def use_database(monkeypatch, engine):
     for module in (
-        "builder_run",
-        "tester_run",
-        "judge_run",
-        "check_run",
-        "merge_run",
-        "story_loop",
+        "builder.builder_run",
+        "tester.tester_run",
+        "judge.judge_run",
+        "checker.check_run",
+        "merge.merge_run",
+        "loop.story_loop",
     ):
         monkeypatch.setattr(f"pipeline.stages.{module}.init_db", lambda _engine=None: engine)
 

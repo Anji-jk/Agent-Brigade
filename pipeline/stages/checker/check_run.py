@@ -12,7 +12,7 @@ from sqlalchemy import Engine, select
 
 from core.db import get_session, init_db
 from core.db.models import Attempt, StoryRun, SubTask
-from core.db.repositories import attempt_rows
+from core.db.repositories import attempt_rows, judge_rows
 from core.settings import Settings
 from pipeline.checks.evidence.measure import CheckReport, measure_attempt
 from pipeline.stages.builder.builder_run import BuildError
@@ -46,6 +46,7 @@ def check_attempt(
         if sub is None or attempt is None:
             raise BuildError(f"Attempt {number} of {key} has no database row: build it first.")
         attempt_id, sub_id = attempt.id, sub.id
+        judge_rows.set_stage(session, sub, "checks")  # shown while the Verify lines run
     report = measure_attempt(Path(worktree), task, key, number, timeout=settings.test_timeout)
     with get_session(engine) as session:
         sub, attempt = session.get(SubTask, sub_id), session.get(Attempt, attempt_id)

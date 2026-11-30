@@ -41,8 +41,8 @@ def test_a_task_logs_each_stage_and_hands_each_agent_its_event_file(tmp_path):
     assert run_task(config, RUN, "SMT-62", runner, engine=engine).ok
     assert [x["step"] for x in steps(repo)] == [
         "attempt_started", "worktree_ready", "builder_started", "builder_finished",
-        "checks_finished", "tester_started", "tester_finished", "judge_started",
-        "judge_finished",
+        "checks_finished", "tester_started", "tester_finished", "checks_started",
+        "checks_finished", "judge_started", "judge_finished",
     ]  # fmt: skip
     for role in ("builder", "tester", "reviewer"):
         asked = runner.of(role)[0]
