@@ -287,22 +287,24 @@ One sub-task through the orchestrator · 4 steps, 1 decision, retry loop
 | Step | Who          | What happens                                                                          | Passed to the next step                                     |
 |------|--------------|---------------------------------------------------------------------------------------|-------------------------------------------------------------|
 | 1    | Orchestrator | Creates the working copy from the story branch and checks the project's tests can run | Sub-task description and criteria, CLAUDE.md, relevant docs |
-| 2    | Builder      | Implements the change and its unit tests                                              | Nothing it claims is trusted                                |
-| 3    | Orchestrator | Measures changed files and scope; runs the tests                                      | Measured facts only                                         |
-| 4    | Tester       | Writes tests for each acceptance criterion; may write only test files                 | Measured facts again                                        |
-| 5    | Orchestrator | Runs the full test suite within the test time limit                                   | Pass or fail, with the end of the output                    |
-| 6    | Reviewer     | Reads the change against the criteria with read-only tools                            | Verdict and reasons                                         |
+| 2    | Builder      | Implements the change; never creates or changes a test                                | Nothing it claims is trusted                                |
+| 3    | Orchestrator | Measures changed files and scope, fails a changed test, runs the sub-task's checks    | Measured facts only                                         |
+| 4    | Tester       | Writes tests for each criterion; fixes outdated or broken tests and declares each     | Measured facts again                                        |
+| 5    | Orchestrator | Measures every changed existing test and runs the sub-task's checks again             | Pass or fail, with the end of the output                    |
+| 6    | Reviewer     | Reads the change and each changed test against the criteria with read-only tools      | Verdict and reasons                                         |
 | 7    | Orchestrator | Decides; commits; merges into the story branch                                        | Database, page and Jira updated                             |
 
-The agents never talk to each other. Each sees only what the orchestrator measured, so no role inherits another role's mistaken belief.
+The agents never talk to each other. The orchestrator passes each one its facts: the Tester and the Reviewer get the Builder's report as a claim, and after an attempt that was not Done the next Builder and Tester get its feedback.
+
+**Changes to existing tests.** An existing test file is a file of the attempt's starting commit that lies in a test place; documentation files do not count. Only the Tester may change one. It declares every changed file, added lines included. The orchestrator fails an undeclared change, a deleted file, fewer tests in a file and an added skip or focus marker. The Reviewer accepts or rejects each changed file, and one rejection fails the attempt. A test the Tester cannot decide about is reported as blocked, and a person decides. A change of line endings alone is not a change.
 
 ### 8.4 Sub-task outcomes
 
 | Outcome      | Meaning                                                                                 | What happens next                                                                             |
 |--------------|-----------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------|
 | Done         | Passed every check and was merged                                                       | Dependent sub-tasks may start; Jira → Done                                                    |
-| Failed       | A check found a defect, or the merge conflicted                                         | Retried with a fresh builder that is told what went wrong; after the last retry, Jira → Error |
-| Needs review | The result could not be judged (crash, timeout, unusable report, budget or usage limit) | A person looks; nothing is committed                                                          |
+| Failed       | A check found a defect, a test change was not allowed or rejected, or the merge conflicted | Retried from a clean copy; the Builder and the Tester are told what went wrong; after the last retry, Jira → Error |
+| Needs review | The result could not be judged (crash, timeout, unusable report, budget or usage limit), a test is blocked, or the changed tests are too large to review | A person looks; nothing is committed |
 | Interrupted  | The process ended without recording a result                                            | Continued from the stage it reached; finished agents are not re-run                           |
 | Cancelled    | A person stopped it                                                                     | Working copy kept; Jira stays In Progress with a comment                                      |
 | Blocked      | A dependency failed, needs review or was cancelled                                      | Waits; Jira stays To Do with a comment                                                        |
@@ -334,9 +336,9 @@ Seven agents do the AI work. Each is defined in one Markdown file whose header s
 | Jira Publisher | A person chats on the Publisher tab        | Requirements text, transcripts, documents; the existing epics       | Proposed stories and sub-tasks with descriptions and acceptance criteria                                    | No file-writing tools; Jira is written by code after Confirm |
 | Planner | Plan or Re-plan is clicked | The story and sub-tasks, the complete tracked file list, CLAUDE.md, the related documents and the connected files | The plan (order, dependencies including any Jira lacks, files, parallel-safe marks, branch name) and a context report: each criterion done, partly or not done with evidence, and what is reused, extended or created, and why | Read-only |
 | Plan Reviewer | After the plan passes Brigade's checks | The story, the plan and its report, the project | Objections with evidence: missed existing work, false claims, uncovered criteria | Read-only |
-| Builder        | Each sub-task attempt                      | The sub-task, its criteria, retry feedback                          | Code changes and unit tests                                                                                 | Read, edit, write; the project's test command                |
-| Tester         | After the builder's work passes the checks | The criteria and the measured change                                | Tests for every criterion, in test folders only                                                             | Read; write test files; the test command                     |
-| Reviewer       | After the full suite passes                | The change, the criteria, the test result                           | Accept or reject, with reasons                                                                              | Read-only                                                    |
+| Builder        | Each sub-task attempt                      | The sub-task, its criteria, retry feedback                          | Code changes; no tests                                                                                      | Read, edit, write; the project's checks that run no tests    |
+| Tester         | After no blocking check failed             | The criteria, the measured change, the Builder's report, retry feedback | Tests for every criterion; declared fixes of existing tests; defects and blocked tests                  | Read; write test files; the test command                     |
+| Reviewer       | After the Tester, also when a check failed | The change, the criteria, the check results, each changed existing test | Accept or reject, with reasons and a judgement per changed test                                         | Read-only                                                    |
 | Documenter     | After a story's sub-tasks are done         | The story, the merged change, an existing doc as a format example   | A feature document in the project's docs folder                                                             | Read; write in the docs folder only                          |
 
 ### 9.1 Rules for every agent

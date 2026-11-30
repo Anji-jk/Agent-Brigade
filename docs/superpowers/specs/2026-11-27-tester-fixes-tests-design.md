@@ -1,6 +1,6 @@
 # Design: the Tester fixes faulty tests, and every change is checked
 
-Date: 2026-11-27. Status: written for approval. Nothing is built.
+Date: 2026-11-27. Status: approved on 2026-11-27. Nothing is built.
 
 Size: a project. It changes three agent files, the checks, the Tester and judge stages, the
 feedback, the Orchestrator report and the technical document.
@@ -131,7 +131,8 @@ For each failing test, by the rules in `tester.md`:
 |---|---|
 | An acceptance criterion changed the behaviour | Change the test; declare it |
 | The test itself is broken | Fix it; declare it |
-| A test the Tester wrote in this attempt is wrong | Fix it; nothing to declare |
+| A test file the Tester created in this attempt is wrong | Fix it; nothing to declare |
+| Tests or lines are added to an existing test file | Declare it |
 | The code is wrong | Leave the test; report a suspected defect |
 | It failed before this task and is unrelated | Leave it; add a note |
 | Unsure, flaky, unclear criteria, or the test would have to be deleted, renamed, split or skipped | Leave it; report it as blocked |
@@ -151,7 +152,7 @@ Two new fields. Both are empty lists when absent.
 "blocked_tests": [{"test": "tests/test_y.py::test_name", "reason": "why"}]
 ```
 
-`kind` is `behaviour_changed` or `broken_test`. `criterion` is required for
+`kind` is `behaviour_changed`, `broken_test` or `tests_added`. `criterion` is required for
 `behaviour_changed`. A wrong shape, an unknown `kind` or a criterion number out of range makes
 the report unusable: the Tester is asked once more, then the attempt needs review.
 
@@ -161,13 +162,14 @@ Existing test files are compared with the starting commit, without rename detect
 changes to them cannot be present, because the check stage would have failed the attempt. Each
 of these is a violation and fails the attempt:
 
-- lines removed or changed, or a binary file changed, with no declaration for that file;
+- any change to the file, added lines included, with no declaration for that file;
 - a deleted existing test file, declared or not;
 - fewer test declarations in a file than before;
 - a skip or focus marker added to an existing test file;
 - a declaration for a file that is not an existing test file or did not change.
 
-Only adding lines needs no declaration. Skip and focus markers cover the frameworks
+Only files measured as written while the Tester worked count, so a file a check command rewrote
+before it is not its change. A change of line endings alone is not a change. New files need no declaration. Skip and focus markers cover the frameworks
 `testfiles.py` already knows, for example `pytest.mark.skip`, `skipif`, `xfail`,
 `pytest.skip(`, `unittest.skip`, `.skip(`, `.only(`, `xit(`, `xdescribe(`, `it.todo`,
 `@Disabled`, `@Ignore`, `t.Skip` and `#[ignore]`.
@@ -190,11 +192,9 @@ next attempt's worktree. The blocked attempt counts toward the attempt limit.
 
 ### Reviewer
 
-A **reviewed test file** is an existing test file that had lines removed or changed, or that the
-Tester declared. When there is one, the Reviewer's message has its own section with the Tester's
+A **reviewed test file** is an existing test file that changed in any way. When there is one, the Reviewer's message has its own section with the Tester's
 declarations and the diff of those files, apart from the main diff. If that section is over
-20,000 characters, the attempt needs review; it is never cut. Undeclared pure additions stay in
-the main diff only.
+20,000 characters, the attempt needs review; it is never cut.
 
 The Reviewer's report gains one field, with every reviewed test file exactly once:
 
@@ -250,7 +250,7 @@ blocking check is recorded in the checks table like the others.
 | Code and test faults together | Tester fixes the tests and reports the defect; the attempt fails; the next attempt starts clean, so the Tester fixes the tests again |
 | Tester changes a test to match a bug | The Reviewer must reject it. This is the main remaining risk |
 | Tester wrongly blames the code | The attempt fails; the next Builder can explain; the next Tester decides again |
-| Tester adds an early return that bypasses assertions, without declaring it | Added lines pass the code check. Only the main diff shows it, which is cut at 40,000 characters. A known gap |
+| Tester adds lines to an existing test file, such as an early return that bypasses assertions | Undeclared, it fails the attempt. Declared, the Reviewer must judge it |
 | Two parallel tasks change one test file | A merge conflict fails the later one; its retry starts with the merged work |
 | Old test outside the task's check commands | It may first fail at merge on a project check, and the retry's Tester gets that feedback. If no command runs it, it is not noticed |
 | Last attempt fails | The task failed; dependents blocked; independent tasks continue |
@@ -276,7 +276,7 @@ blocking check is recorded in the checks table like the others.
 
 - The Builder check: changed, deleted and new test; a new non-test file; a documentation file in
   a `specs` folder.
-- Each violation, and a declared change and a pure addition that pass.
+- Each violation, including an undeclared addition, and a declared change that passes.
 - Report parsing: new fields present, absent and malformed.
 - Decision order, including blocked tests with a code defect.
 - A rejected test change with a `pass` verdict.
@@ -288,8 +288,7 @@ blocking check is recorded in the checks table like the others.
 ## Rollout
 
 1. Apply while no run is active. Agent files and code must change together.
-2. Work on a branch apart from the uncommitted work on `planner-main-brain`;
-   `docs/technical-document.md` is changed on both.
+2. Work on a new branch from `planner-main-brain`.
 3. To resume SM-46: raise `BRIGADE_MAX_RETRIES` from 3 to 4, restart the server and start the
    story. SM-49 attempt 5 should receive attempt 4's feedback. This sequence is untried and does
    not guarantee a pass.

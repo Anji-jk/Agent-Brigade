@@ -12,6 +12,7 @@ from typing import Any
 from pipeline.checks.decide import OUTPUT_CHARS, VerifyResult
 
 MAX_DIFF = 40_000
+MAX_TEST_DIFF = 20_000  # of the changed existing tests; over it a person reviews, nothing is cut
 MAX_REPORT = 4_000
 SHOWN_FILES = 60
 
@@ -43,9 +44,22 @@ def _verify_lines(results: list[VerifyResult], baseline_tails: dict[str, str]) -
     return out
 
 
+def changed_tests_text(files: list[str], declarations: list[dict[str, Any]], diff: str) -> str:
+    """The changed existing tests: the files to judge, what the Tester declared, and their diff."""
+    lines = [f"Judge each file: {', '.join(files)}", "", "Declared by the Tester:"]
+    for entry in declarations:
+        criterion = entry.get("criterion")
+        about = entry["kind"] + (f", criterion {criterion}" if criterion else "")
+        lines.append(f"- {entry['test']} ({about}): {entry['reason']}")
+    if not declarations:
+        lines.append("- (nothing)")
+    return "\n".join([*lines, "", "```diff", diff or "(empty)", "```"])
+
+
 def reviewer_prompt(
     task: dict[str, Any], *, changed: list[str], extra: list[str], verify: list[VerifyResult],
     baseline_tails: dict[str, str], tester_lines: list[str], diff: str, builder_report: str,
+    test_changes: str = "",
 ) -> str:  # fmt: skip
     """The first message of a Reviewer session for `task` (an entry of the plan)."""
     criteria = [f"{n}. {text}" for n, text in enumerate(task["acceptance_criteria"], start=1)]
@@ -81,6 +95,11 @@ def reviewer_prompt(
             "## Tests",
             *(tester_lines or ["No Tester ran for this task."]),
             "",
+            *(
+                ["## Changes to existing tests (judge each file)", test_changes, ""]
+                if test_changes
+                else []
+            ),
             "## The Builder's report (what it says it did; not proof)",
             report,
             "",

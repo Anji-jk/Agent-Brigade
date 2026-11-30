@@ -7,19 +7,34 @@ Brigade.orchReport = (function () {
   const LABEL = {
     report: "What it did", changed: "Files changed", error: "Error", summary: "Summary", ran: "Tests run",
     coverage: "Coverage", uncovered: "Not covered", suspected_defects: "Suspected defects", notes: "Notes",
-    wrote: "Test files written", outside: "Changes outside tests", weakened: "Weakened tests",
+    wrote: "Test files written", outside: "Changes outside tests", weakened: "Test changes not allowed",
+    updated_tests: "Updated tests", blocked_tests: "Blocked tests",
     invalid: "Invalid", no_tests: "No tests", skipped: "Skipped", outcome: "Outcome", verdict: "Verdict",
-    reasons: "Reasons", criteria: "Criteria", problems: "Problems", commit: "Commit", reviewer_skipped: "Reviewer skipped",
+    reasons: "Reasons", criteria: "Criteria", problems: "Problems", test_changes: "Changes to existing tests",
+    commit: "Commit", reviewer_skipped: "Reviewer skipped",
   };
   const DOCS_LABEL = { wrote: "Files written", outside: "Written outside the task's files", ok: "Accepted" }; // the Documenter's report
   const ORDER = Object.keys(LABEL);
   const LONG = ["report", "summary", "notes"]; // the agent's own words: folded until asked for
   const empty = (v) => v === null || v === undefined || v === "" || (Array.isArray(v) && !v.length) || v === false;
 
+  /** One line for an item of a list: a changed, blocked or judged test reads as a sentence. */
+  function itemText(item) {
+    if (typeof item === "string") return item;
+    if (item && item.file && typeof item.accepted === "boolean") {
+      return `${item.file} — ${item.accepted ? "accepted" : "rejected"}: ${item.why || ""}`;
+    }
+    if (item && item.test && item.reason) {
+      const about = [item.kind, item.criterion && `criterion ${item.criterion}`].filter(Boolean).join(", ");
+      return `${item.test}${about ? ` — ${about}` : ""}: ${item.reason}`;
+    }
+    return JSON.stringify(item);
+  }
+
   function value(v) {
     if (Array.isArray(v)) {
       const list = el("ul", "orch-rep-list");
-      for (const item of v) list.append(el("li", "", typeof item === "string" ? item : JSON.stringify(item)));
+      for (const item of v) list.append(el("li", "", itemText(item)));
       return list;
     }
     if (v === true) return el("p", "", "yes");

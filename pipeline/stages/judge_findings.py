@@ -45,6 +45,7 @@ def build_findings(inputs: Inputs, verify: list[VerifyResult]) -> Findings:
         criteria=inputs.criteria,
         nothing_changed=not check.get("changed"),
         protected=list(check.get("protected", [])),
+        builder_tests=list(check.get("test_edits", [])),
         extra_files=list(check.get("extra", [])),
         verify=verify,
     )
@@ -58,6 +59,9 @@ def build_findings(inputs: Inputs, verify: list[VerifyResult]) -> Findings:
     findings.tester_ok = True
     findings.tester_wrote_outside = list(test.get("outside", []))
     findings.weakened_tests = list(test.get("weakened", []))
+    findings.blocked_tests = [
+        f"{entry['test']}: {entry['reason']}" for entry in test.get("blocked_tests", [])
+    ]
     findings.no_tests = bool(test.get("no_tests"))
     findings.invalid_tests = list(test.get("invalid", []))
     findings.unnamed = [int(n) for n in test.get("unnamed", [])]
@@ -73,6 +77,11 @@ def add_review(findings: Findings, report: ReviewerReport) -> None:
     findings.unmet = {n: report.evidence.get(n, "") for n, met in report.met.items() if not met}
     findings.reviewer_problems = list(report.problems)
     findings.reviewer_notes = list(report.notes)
+    findings.rejected_tests = [
+        f"{name}: {judged.why or '(no reason given)'}"
+        for name, judged in report.test_changes.items()
+        if not judged.accepted
+    ]
 
 
 def tester_lines(test: dict[str, Any] | None) -> list[str]:
@@ -83,6 +92,7 @@ def tester_lines(test: dict[str, Any] | None) -> list[str]:
     lines += [f"- criterion {n} tested by: {', '.join(t)}" for n, t in test["coverage"].items()]
     lines += [f"- criterion {n} not tested: {why}" for n, why in test["uncovered"].items()]
     lines += [f"- the Tester suspects: {text}" for text in test.get("suspected_defects", [])]
+    lines += [f"- the Tester changed {t['test']}" for t in test.get("updated_tests", [])]
     if test.get("wrote"):
         lines.append("Files the Tester wrote: " + ", ".join(test["wrote"]))
     return lines

@@ -30,6 +30,8 @@ FIELDS = {
         "wrote",
         "outside",
         "weakened",
+        "updated_tests",
+        "blocked_tests",
         "invalid",
         "no_tests",
         *SHARED,
@@ -42,6 +44,7 @@ FIELDS = {
         "verdict",
         "criteria",
         "problems",
+        "test_changes",
         "reviewer_skipped",
         *SHARED,
     ),  # fmt: skip

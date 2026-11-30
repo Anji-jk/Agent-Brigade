@@ -106,3 +106,55 @@ def test_a_reviewer_report_that_skips_repeats_or_misreads_a_criterion_is_unusabl
 def test_long_text_is_cut():
     report = r.parse_reviewer(good_review(problems=["x" * 5000]), 2)
     assert len(report.problems[0]) == r.MAX_TEXT_FIELD
+
+
+def declaring(**more):
+    return json.dumps({"summary": "s", "coverage": [], **more})
+
+
+def test_declarations_and_blocked_tests_are_read_and_may_be_absent():
+    assert r.parse_tester(declaring(), 2).updated_tests == []
+    report = r.parse_tester(
+        declaring(
+            updated_tests=[{"test": "tests/a.py::t", "kind": "behaviour_changed",
+                            "criterion": 2, "reason": "new label"}],
+            blocked_tests=[{"test": "tests/b.py", "reason": "flaky"}],
+        ),
+        2,
+    )  # fmt: skip
+    assert report.updated_tests == [
+        r.UpdatedTest("tests/a.py::t", "behaviour_changed", 2, "new label")
+    ]
+    assert report.blocked_tests == [r.BlockedTest("tests/b.py", "flaky")]
+
+
+@pytest.mark.parametrize(
+    "entry",
+    [
+        {"test": "tests/a.py", "kind": "other", "reason": "x"},
+        {"test": "tests/a.py", "kind": "behaviour_changed", "reason": "x"},
+        {"test": "tests/a.py", "kind": "behaviour_changed", "criterion": 3, "reason": "x"},
+        {"test": "", "kind": "broken_test", "reason": "x"},
+        {"test": "tests/a.py", "kind": "tests_added", "reason": ""},
+    ],
+)
+def test_a_malformed_declaration_makes_the_report_unusable(entry):
+    with pytest.raises(r.ReportError):
+        r.parse_tester(declaring(updated_tests=[entry]), 2)
+
+
+def test_declarations_are_refused_rather_than_cut():
+    entry = {"test": "tests/a.py", "kind": "broken_test", "reason": "x"}
+    many = [entry] * (r.MAX_DECLARATIONS + 1)
+    with pytest.raises(r.ReportError, match="at most"):
+        r.parse_tester(declaring(updated_tests=many), 2)
+
+
+def test_the_reviewer_judges_every_reviewed_file_once():
+    said = [{"file": "tests/a.py", "accepted": False, "why": "weaker"}]
+    report = r.parse_reviewer(good_review(test_changes=said), 2, ("tests/a.py",))
+    assert report.test_changes == {"tests/a.py": r.TestJudgement(False, "weaker")}
+    assert r.parse_reviewer(good_review(), 2).test_changes == {}
+    for bad in ([], said * 2, [{"file": "tests/a.py", "accepted": "no"}]):
+        with pytest.raises(r.ReportError):
+            r.parse_reviewer(good_review(test_changes=bad), 2, ("tests/a.py",))

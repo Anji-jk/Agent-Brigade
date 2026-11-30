@@ -5,6 +5,7 @@ import pytest
 from core.db import get_session
 from core.db.models import AgentRun, Attempt, SubTask
 from pipeline.runner.claude_runner import AgentRequest
+from pipeline.stages import attempt_log
 from pipeline.stages import builder_run as b
 from pipeline.stages.builder_report import format_build, write_build_report
 from pipeline.stages.builder_rows import format_rows
@@ -21,6 +22,15 @@ def rows(engine):
             s.query(Attempt).all(),
             s.query(AgentRun).all(),
         )
+
+
+def test_building_forgets_the_testers_starting_snapshot(tmp_path):
+    repo, config, engine = build_project(tmp_path, setup=[MAKE_FILE], checks=[OK])
+    path = attempt_log.tester_snapshot_path(repo, RUN, "SMT-62", 1)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("{}", encoding="utf-8")
+    b.build_attempt(config, RUN, "SMT-62", FakeRunner(write={"new.txt": "x"}), engine=engine)
+    assert not path.exists()
 
 
 def test_a_builder_attempt_runs_in_its_worktree_and_is_recorded(tmp_path):

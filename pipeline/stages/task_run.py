@@ -100,9 +100,15 @@ def run_task(
         parts.append("Checks: finished before the stop; not run again.")
     else:
         look("checks")
+        log.emit("checks_started", after="builder")
         checked = check_attempt(settings, run_id, key, number, engine)
         parts.append(format_checks(checked, run_id, write_check_report(root, run_id, checked)))
-        log.emit("checks_finished", passed=checked.passed, failures=checked.failures())
+        log.emit(
+            "checks_finished",
+            passed=checked.passed,
+            failures=checked.failures(),
+            failed_commands=checked.failed_verify(),
+        )
         checkpoint.save(root, run_id, key, number, "checks")
     tested = None
     if "tester" in done:

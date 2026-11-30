@@ -39,7 +39,8 @@ def run_reviewer(engine: Engine, inputs: Inputs, runner: AgentRunner, prompt: st
     )
     before = fingerprints(inputs.worktree), repository_state(inputs.root)
     count = len(inputs.criteria)
-    asked = ask_for_report(runner, request, lambda text: parse_reviewer(text, count))
+    changed_tests = tuple((inputs.test or {}).get("reviewed_tests", []))
+    asked = ask_for_report(runner, request, lambda text: parse_reviewer(text, count, changed_tests))
     if before != (fingerprints(inputs.worktree), repository_state(inputs.root)):
         asked.report, asked.error = None, "The Reviewer changed files, and it is read-only."
     with get_session(engine) as session:

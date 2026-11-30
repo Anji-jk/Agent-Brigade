@@ -22,6 +22,12 @@ NEEDS_REVIEW = "needs_review"
 OUTPUT_CHARS = 1500
 MAX_REASONS = 12
 REASON_CHARS = 600
+FEEDBACK_CHARS = 4_000  # of the whole feedback of an attempt
+MIN_OUTPUT_ROOM = 200  # a check's output is left out rather than cut shorter than this
+CLOSING = (
+    "This is a new attempt on a clean checkout: the earlier attempt's changes are not here. "
+    "Make the change again, and make sure these problems do not occur."
+)
 
 
 @dataclass(frozen=True)
@@ -48,12 +54,15 @@ class Findings:
     criteria: list[str]
     nothing_changed: bool = False
     protected: list[str] = field(default_factory=list)
+    builder_tests: list[str] = field(default_factory=list)  # tests the Builder changed
     extra_files: list[str] = field(default_factory=list)  # a note, never a failure
     verify: list[VerifyResult] = field(default_factory=list)
     tester_ran: bool = False
     tester_ok: bool | None = None
     tester_wrote_outside: list[str] = field(default_factory=list)
-    weakened_tests: list[str] = field(default_factory=list)
+    weakened_tests: list[str] = field(default_factory=list)  # changes to tests not allowed
+    blocked_tests: list[str] = field(default_factory=list)  # a person must decide about these
+    rejected_tests: list[str] = field(default_factory=list)  # test changes the Reviewer refused
     no_tests: bool = False  # the Tester ran and named no test
     invalid_tests: list[str] = field(default_factory=list)
     unnamed: list[int] = field(default_factory=list)  # a criterion with no test and no reason
@@ -86,6 +95,10 @@ def _build_problems(f: Findings) -> list[str]:
         reasons.append("The Builder changed no files.")
     if f.protected:
         reasons.append("A protected path was changed: " + ", ".join(f.protected))
+    if f.builder_tests:
+        reasons.append(
+            "The Builder changed tests, which only the Tester may do: " + ", ".join(f.builder_tests)
+        )
     for result in f.verify:
         if result.defect:
             what = (
@@ -98,14 +111,22 @@ def _build_problems(f: Findings) -> list[str]:
     return reasons
 
 
+def _test_change_problems(f: Findings) -> list[str]:
+    reasons: list[str] = []
+    if f.weakened_tests:
+        reasons.append(
+            "The Tester's changes to existing tests are not allowed: " + "; ".join(f.weakened_tests)
+        )
+    reasons += [f"The Reviewer rejected a test change: {entry}" for entry in f.rejected_tests]
+    return reasons
+
+
 def _tester_problems(f: Findings) -> list[str]:
     reasons: list[str] = []
     if f.tester_wrote_outside:
         reasons.append(
             "The Tester changed files that are not tests: " + ", ".join(f.tester_wrote_outside)
         )
-    if f.weakened_tests:
-        reasons.append("Existing tests lost a test or an assertion: " + ", ".join(f.weakened_tests))
     if f.no_tests:
         reasons.append("The Tester named no tests.")
     if f.invalid_tests:
@@ -128,8 +149,13 @@ def _reviewer_problems(f: Findings) -> list[str]:
 
 
 def problems(f: Findings) -> list[str]:
-    """Why the attempt has failed so far. Empty means nothing is wrong yet."""
-    return _build_problems(f) + _tester_problems(f) + _reviewer_problems(f)
+    """Why the attempt has failed so far. Empty means nothing is wrong yet.
+
+    What the agents found comes first and the measured check failures last, because the feedback
+    keeps only the first reasons and repeats each failing check's output anyway."""
+    return (
+        _test_change_problems(f) + _tester_problems(f) + _reviewer_problems(f) + _build_problems(f)
+    )
 
 
 def notes(f: Findings) -> list[str]:
@@ -150,6 +176,9 @@ def decide(f: Findings) -> Decision:
     """The outcome and its reasons. Done needs evidence from every stage, not silence."""
     if f.infrastructure:
         return Decision(NEEDS_REVIEW, list(f.infrastructure), notes(f))
+    if f.blocked_tests:  # a retry cannot settle it, so a person is asked
+        blocked = [f"Blocked test: {entry}" for entry in f.blocked_tests]
+        return Decision(NEEDS_REVIEW, blocked + problems(f), notes(f))
     reasons = problems(f)
     if reasons:
         return Decision(FAILED, reasons, notes(f))
@@ -166,29 +195,47 @@ def decide(f: Findings) -> Decision:
 
 
 def _clip(text: str, limit: int) -> str:
-    text = " ".join(text.split()) if limit == REASON_CHARS else text.strip()
+    text = " ".join(text.split())
     return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
 
 
+def _tail(text: str, limit: int) -> str:
+    text = text.strip()
+    return "…" + text[-(limit - 1) :].lstrip() if len(text) > limit else text or "(no output)"
+
+
+def _reason_lines(reasons: list[str], room: int) -> list[str]:
+    """Each reason as one line. When they do not fit in `room`, each gets an equal share."""
+    lines = [f"- {_clip(reason, REASON_CHARS)}" for reason in reasons]
+    if sum(len(line) + 1 for line in lines) > room:
+        share = room // len(lines) - 3  # "- " and the line break
+        lines = [f"- {_clip(reason, share)}" for reason in reasons]
+    return lines
+
+
 def retry_feedback(attempt: int, f: Findings, decision: Decision) -> str:
-    """What the next Builder is told: the reasons, and the end of each failing check's output."""
-    lines = [f"Attempt {attempt} of this task was built, tested and reviewed, and failed."]
-    lines.append("What was found:")
-    lines += [f"- {_clip(reason, REASON_CHARS)}" for reason in decision.reasons[:MAX_REASONS]]
-    if len(decision.reasons) > MAX_REASONS:
-        lines.append(f"- ... and {len(decision.reasons) - MAX_REASONS} more")
+    """What the next Builder and Tester are told: the reasons, then the end of each failing
+    check's output in the room that is left. Never longer than FEEDBACK_CHARS."""
+    first = (
+        f"Attempt {attempt} of this task needs a person's review and was not accepted."
+        if decision.status == NEEDS_REVIEW
+        else f"Attempt {attempt} of this task was built, tested and reviewed, and failed."
+    )
+    head = [first, "What was found:"]
+    hidden = len(decision.reasons) - MAX_REASONS
+    more = [f"- ... and {hidden} more"] if hidden > 0 else []
+    closing = ["", CLOSING]
+    room = FEEDBACK_CHARS - len("\n".join([*head, *more, *closing]))
+    lines = [*head, *_reason_lines(decision.reasons[:MAX_REASONS], room), *more]
+    room = FEEDBACK_CHARS - len("\n".join([*lines, *closing]))
     for result in f.verify:
-        if result.defect:
-            tail = result.output_tail.strip()
-            lines += ["", f"The end of the output of `{result.line}`:"]
-            lines.append(
-                ("…" + tail[-(OUTPUT_CHARS - 1) :].lstrip())
-                if len(tail) > OUTPUT_CHARS
-                else tail or "(no output)"
-            )
-    lines += [
-        "",
-        "This is a new attempt on a clean checkout: the earlier attempt's changes are not here. "
-        "Make the change again, and make sure these problems do not occur.",
-    ]
-    return "\n".join(lines)
+        if not result.defect:
+            continue
+        title = f"The end of the output of `{result.line}`:"
+        left = room - len(title) - 3  # the empty line before it, and two line breaks
+        if left < MIN_OUTPUT_ROOM:
+            continue
+        block = ["", title, _tail(result.output_tail, min(OUTPUT_CHARS, left))]
+        lines += block
+        room -= len("\n".join(block)) + 1
+    return "\n".join([*lines, *closing])

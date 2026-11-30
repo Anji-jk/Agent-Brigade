@@ -1,8 +1,9 @@
 """What the Tester stage found: a record, as text and as ``test/<KEY>-<n>.json``.
 
 The record holds what the Tester said (its report) and what code measured about it: the files
-it wrote, those that are not tests, the tests it weakened, the tests it named that cannot be
-used, and the task's Verify lines run again with its tests in place. ``judge`` reads this file.
+it wrote, those that are not tests, the existing tests it changed and what is not allowed about
+that, the tests it named that cannot be used, and the task's Verify lines run again with its
+tests in place. ``judge`` reads this file.
 """
 
 from dataclasses import asdict, dataclass, field
@@ -32,7 +33,10 @@ class TesterResult:
     notes: list[str] = field(default_factory=list)
     wrote: list[str] = field(default_factory=list)  # every path it created, changed or deleted
     outside: list[str] = field(default_factory=list)  # of those, not in a test location
-    weakened: list[str] = field(default_factory=list)  # test files that lost a test or assertion
+    weakened: list[str] = field(default_factory=list)  # changes to existing tests not allowed
+    updated_tests: list[dict[str, Any]] = field(default_factory=list)  # test, kind, criterion, why
+    blocked_tests: list[dict[str, Any]] = field(default_factory=list)  # test, reason
+    reviewed_tests: list[str] = field(default_factory=list)  # existing test files that changed
     invalid: list[str] = field(default_factory=list)  # named tests that cannot be used, and why
     unnamed: list[int] = field(default_factory=list)  # criteria with no test and no reason
     no_tests: bool = False
@@ -47,7 +51,10 @@ class TesterResult:
 
     @property
     def problems(self) -> bool:
-        return bool(self.outside or self.weakened or self.invalid or self.unnamed or self.no_tests)
+        return bool(
+            self.outside or self.weakened or self.blocked_tests or self.invalid
+            or self.unnamed or self.no_tests
+        )  # fmt: skip
 
 
 def write_tester_result(root: Path, result: TesterResult) -> Path:
@@ -81,9 +88,13 @@ def format_tester(result: TesterResult, path: Path | None = None) -> str:
     lines += [f"  criterion {n} not tested: {why}" for n, why in result.uncovered.items()]
     if result.wrote:
         lines.append(f"Wrote ({len(result.wrote)}): {_names(result.wrote)}")
+    lines += [
+        f"Updated test {t['test']} ({t['kind']}): {t['reason']}" for t in result.updated_tests
+    ]
+    lines += [f"BLOCKED test {t['test']}: {t['reason']}" for t in result.blocked_tests]
     flags = [
         ("NOT TESTS, written by the Tester", result.outside),
-        ("Existing tests that lost a test or assertion", result.weakened),
+        ("Changes to existing tests that are not allowed", result.weakened),
         ("Named tests that cannot be used", result.invalid),
         ("Suspected defects", result.suspected_defects),
     ]

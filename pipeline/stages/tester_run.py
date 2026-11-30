@@ -1,12 +1,15 @@
 """The Tester stage of one attempt: unit tests for the criteria, then the Verify lines again.
 
 run_tester   start the Tester in the attempt worktree (skipped, with the reason, when there is
-             no place for tests), measure what it wrote and which tests it named, then run
-             the task's Verify lines again so that they run its tests
+             no place for tests), measure what it wrote, what it changed in existing tests and
+             which tests it named, then run the task's Verify lines again so that they run its
+             tests
 
 The Tester is told to write only test files, but cannot be stopped, so what it wrote is measured
-by fingerprinting the worktree before and after. A failing Verify line afterwards is a fact for
-decide(), not an error here. Nothing is committed.
+by fingerprinting the worktree before and after. The "before" of the first session is kept in the
+attempt's folder, so that a continued Tester is measured over all its sessions. Existing tests
+are compared with the starting commit. A failing Verify line afterwards is a fact for decide(),
+not an error here. Nothing is committed.
 """
 
 import uuid
@@ -18,27 +21,29 @@ from sqlalchemy import Engine
 from core.db import get_session, init_db
 from core.db.models import AgentRun
 from core.db.repositories import attempt_rows, judge_rows
+from core.files.atomic import write_json_atomic
 from core.settings import Settings
 from pipeline.checks.agent_reports import parse_tester
 from pipeline.checks.measure import verify_lines
 from pipeline.checks.testfiles import (
-    files_that_lost_tests,
     listed_test_paths,
     named_test_problems,
+    test_file_of,
     writes_outside_tests,
 )
 from pipeline.runner.claude_runner import AgentRunner
 from pipeline.stages.agent_ask import Asked, ask_for_report, usage_of
 from pipeline.stages.agent_requests import limits, tester_request
-from pipeline.stages.attempt_log import AttemptLog, agent_events_path
+from pipeline.stages.attempt_log import AttemptLog, agent_events_path, tester_snapshot_path
 from pipeline.stages.builder_run import BuildError
-from pipeline.stages.stage_inputs import Inputs, load_inputs
+from pipeline.stages.changed_tests import changed_existing_tests, tester_changes
+from pipeline.stages.retry import previous_feedback
+from pipeline.stages.stage_inputs import Inputs, load_inputs, read_report
 from pipeline.stages.tester_place import find_place
 from pipeline.stages.tester_prompt import tester_prompt
 from pipeline.stages.tester_report import TesterResult
 from pipeline.workspace.commands import run_command
-from pipeline.workspace.commit import stage_paths, staged_diff
-from pipeline.workspace.git import changed_paths, repository_state, run_git
+from pipeline.workspace.git import repository_state, run_git
 from pipeline.workspace.snapshot import fingerprints, written_between
 
 
@@ -46,7 +51,10 @@ def _skip_reason(inputs: Inputs) -> str | None:
     if inputs.check is None:
         raise BuildError(f"There is no check report for {inputs.key}: run check first.")
     if not inputs.check.get("passed"):
-        return "a blocking check failed (nothing changed, or a protected path changed)."
+        return (
+            "a blocking check failed (nothing changed, a protected path changed, "
+            "or a test changed)."
+        )
     tracked = run_git(inputs.worktree, "ls-files").splitlines()
     place = find_place(
         inputs.worktree, inputs.task.get("files", []), [*tracked, *inputs.check["changed"]]
@@ -54,13 +62,27 @@ def _skip_reason(inputs: Inputs) -> str | None:
     return None if place.found else place.reason()
 
 
+def _before(inputs: Inputs) -> dict[str, str]:
+    """The worktree before the attempt's first Tester session: saved once, then read back."""
+    path = tester_snapshot_path(inputs.root, inputs.run_id, inputs.key, inputs.number)
+    saved = read_report(path)
+    if saved is not None:
+        return {str(name): str(mark) for name, mark in saved.items()}
+    taken = fingerprints(inputs.worktree)
+    write_json_atomic(path, taken)
+    return taken
+
+
 def _ask(inputs: Inputs, runner: AgentRunner, session_id: str) -> tuple[Asked, list[str]]:
     """Run the Tester. (its answer, the paths it wrote). An error also when the project changed."""
-    before, project = fingerprints(inputs.worktree), repository_state(inputs.root)
+    before, project = _before(inputs), repository_state(inputs.root)
     changed = (inputs.check or {}).get("changed", [])
+    earlier = set(written_between(before, fingerprints(inputs.worktree)))  # of earlier sessions
     prompt = tester_prompt(
-        inputs.task, inputs.plan["commands"], changed, (inputs.build or {}).get("report", "")
-    )
+        inputs.task, inputs.plan["commands"], changed, (inputs.build or {}).get("report", ""),
+        previous_feedback(inputs.root, inputs.run_id, inputs.key, inputs.number),
+        [path for path in changed_existing_tests(inputs.worktree) if path in earlier],
+    )  # fmt: skip
     events = agent_events_path(inputs.root, inputs.run_id, inputs.key, inputs.number, "tester")
     request = tester_request(
         inputs.task, inputs.plan["commands"], prompt, inputs.worktree, inputs.root, session_id,
@@ -79,12 +101,16 @@ def _measure(result: TesterResult, inputs: Inputs, asked: Asked, wrote: list[str
     """Fill the result with the Tester's report and what code measured about it."""
     result.wrote = wrote
     result.outside = writes_outside_tests(wrote)
-    mine = {*(inputs.check or {}).get("changed", []), *wrote}
-    stage_paths(inputs.worktree, [p for p in changed_paths(inputs.worktree) if p in mine])
-    result.weakened = files_that_lost_tests(staged_diff(inputs.worktree, context=0))
     report = asked.report
+    declared = report.updated_tests if report else []
+    # The check stage fails a Builder that changes a test, so these changes are the Tester's.
+    result.weakened, result.reviewed_tests = tester_changes(
+        inputs.worktree, [test_file_of(entry.test) for entry in declared], wrote
+    )
     if report is None:
         return
+    result.updated_tests = [asdict(entry) for entry in report.updated_tests]
+    result.blocked_tests = [asdict(entry) for entry in report.blocked_tests]
     result.summary, result.suspected_defects, result.notes = (
         report.summary, report.suspected_defects, report.notes,
     )  # fmt: skip
@@ -127,13 +153,7 @@ def run_tester(
     asked, wrote = _ask(inputs, runner, session_id)
     _measure(result, inputs, asked, wrote)
     result.error, result.usage = asked.error, usage_of(asked.reply)
-    if result.error is None:  # run the Verify lines again, now that the Tester's tests exist
-        lines = verify_lines(inputs.task)
-        result.verify = [
-            asdict(run_command(line, inputs.worktree, timeout=settings.test_timeout))
-            for line in lines
-        ]
-    with get_session(engine) as session:
+    with get_session(engine) as session:  # the agent's work ends here, before any check runs
         row = session.get(AgentRun, row_id)
         if row is not None:
             attempt_rows.finish_agent_run(
@@ -142,4 +162,23 @@ def run_tester(
     log.emit(
         "tester_finished", ran=True, error=result.error, wrote=len(wrote), **(result.usage or {})
     )
+    if result.error is None:  # run the Verify lines again, now that the Tester's tests exist
+        _run_checks(settings, engine, inputs, result, log)
     return result
+
+
+def _run_checks(
+    settings: Settings, engine: Engine, inputs: Inputs, result: TesterResult, log: AttemptLog
+) -> None:
+    """Brigade's own checks after the Tester: shown as the checks stage, not as the Tester."""
+    with get_session(engine) as session:
+        sub, _ = judge_rows.rows_of_attempt(session, inputs.run_id, inputs.key, inputs.number)
+        judge_rows.set_stage(session, sub, "checks")
+    log.emit("checks_started", after="tester")
+    results = [
+        run_command(line, inputs.worktree, timeout=settings.test_timeout)
+        for line in verify_lines(inputs.task)
+    ]
+    result.verify = [asdict(one) for one in results]
+    failed = [one.command for one in results if not one.passed]
+    log.emit("checks_finished", passed=not failed, failures=[], failed_commands=failed)

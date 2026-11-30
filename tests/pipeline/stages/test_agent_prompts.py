@@ -27,6 +27,13 @@ def test_the_tester_message_survives_missing_pieces():
     assert "(no report)" in text and "(none listed)" in text and "- (none)" in text
 
 
+def test_the_tester_message_shows_feedback_and_changed_tests_only_when_there_are_any():
+    plain = tp.tester_prompt(TASK, COMMANDS, [], "")
+    assert "Feedback from the earlier attempt" not in plain and "already changed" not in plain
+    text = tp.tester_prompt(TASK, COMMANDS, [], "", "fix X", ["tests/a.py"])
+    assert "## Feedback from the earlier attempt\nfix X" in text and "- tests/a.py" in text
+
+
 def verify(**kw):
     return VerifyResult(**{"line": "npm run lint", "passed": False, "exit_code": 1, **kw})
 

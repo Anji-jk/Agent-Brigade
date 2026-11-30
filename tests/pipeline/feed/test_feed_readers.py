@@ -1,4 +1,16 @@
+from core.files.atomic import write_json_atomic
+from pipeline.feed import reports
 from pipeline.feed.readers import json_lines, read_lines
+from pipeline.stages.stage_inputs import report_path
+
+RUN = "SMT-61-20261113-6b1a"
+
+
+def test_the_reports_carry_the_test_changes(tmp_path):
+    for stage, name in (("test", "updated_tests"), ("test", "blocked_tests"),
+                        ("judge", "test_changes")):  # fmt: skip
+        write_json_atomic(report_path(tmp_path, RUN, stage, "SMT-62", 1), {name: [{"a": "b"}]})
+        assert reports.stage_report(tmp_path, RUN, "SMT-62", 1, stage)[name] == [{"a": "b"}]
 
 
 def test_a_missing_file_has_no_lines(tmp_path):

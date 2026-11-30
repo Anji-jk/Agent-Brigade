@@ -102,55 +102,90 @@ def test_a_name_must_be_a_test_file_that_the_tester_wrote():
     ]
 
 
-DIFF = """\
-diff --git a/tests/test_a.py b/tests/test_a.py
-index 1..2 100644
---- a/tests/test_a.py
-+++ b/tests/test_a.py
-@@ -3,2 +3,1 @@
--import os
--def test_one():
--    assert f() == 1
-+def test_one():
-diff --git a/src/app.py b/src/app.py
---- a/src/app.py
-+++ b/src/app.py
-@@ -1 +1 @@
--def test_helper():
-+def test_helper2():
-diff --git a/web/a.test.js b/web/a.test.js
---- a/web/a.test.js
-+++ b/web/a.test.js
-@@ -1 +1 @@
--import x from "x";
-+import y from "y";
-diff --git a/web/b.test.js b/web/b.test.js
---- a/web/b.test.js
-+++ b/web/b.test.js
-@@ -1 +1 @@
--  expect(a).toBe(1);
-+  expect(a).toBe(2);
-"""
-
-
-def test_a_test_file_that_lost_a_test_or_an_assertion_is_reported():
-    # tests/test_a.py lost a def and an assert; b.test.js had an expect rewritten;
-    # an import change (a.test.js) and a non-test file (src/app.py) are not reported.
-    assert t.files_that_lost_tests(DIFF) == ["tests/test_a.py", "web/b.test.js"]
+ONE = "def test_a():\n    assert 1\n"
 
 
 @pytest.mark.parametrize(
-    "line",
+    "command",
     [
-        "-    it('does a thing', () => {",
-        "-    test.each([1, 2])('x', () => {})",
-        "-describe('group', () => {",
-        "-    @Test",
-        "-    assertEquals(1, f());",
-        "-func TestUser(t *testing.T) {",
-        '-    t.Run("case", func(t *testing.T) {',
+        ".venv\\Scripts\\python.exe -m pytest -q", "pytest tests/test_a.py", "npm test",
+        "cd frontend && npm run test:unit", "yarn test", "npx vitest run", "npx jest",
+        "python -m unittest", "go test ./...", "cargo test", "./gradlew test",
+        "mvn -q verify", "dotnet test", "make lint test",
     ],
-)
-def test_the_declarations_of_the_common_test_tools_are_known(line):
-    diff = f"diff --git a/x/a.test.js b/x/a.test.js\n--- a/x/a.test.js\n@@ -1 +0,0 @@\n{line}\n"
-    assert t.files_that_lost_tests(diff) == ["x/a.test.js"]
+)  # fmt: skip
+def test_a_command_that_runs_tests_is_known(command):
+    assert t.runs_tests(command)
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "cd frontend && npm run build", "cd frontend && npx eslint .", "ruff check .",
+        "ruff check tests", "go vet ./test", "npm ci", "tsc --noEmit",
+        "cargo build && ls test",
+    ],
+)  # fmt: skip
+def test_a_build_or_lint_command_does_not_run_tests(command):
+    assert not t.runs_tests(command)
+
+
+def test_documentation_in_a_test_folder_is_not_a_guarded_test():
+    assert t.is_guarded_test("tests/test_a.py") and t.is_guarded_test("tests/data/golden.txt")
+    assert not t.is_guarded_test("docs/specs/design.md")
+    assert not t.is_guarded_test("src/app.py")
+
+
+def test_changed_lines_are_seen_in_hunks_and_binary_files():
+    head = "diff --git a/t b/t\n--- a/t\n+++ b/t\n"
+    assert t.changes_lines(head + "@@ -1 +1 @@\n-old\n+new\n")
+    assert t.changes_lines(head + "@@ -1,0 +2 @@\n+new\n")
+    assert not t.changes_lines(head) and not t.changes_lines("")
+    assert t.changes_lines("diff --git a/s b/s\nBinary files a/s and b/s differ\n")
+
+
+def problems(after, declared=False, before=ONE):
+    return t.change_problems("tests/a.py", before, after, declared=declared)
+
+
+def test_a_declared_rewrite_and_a_declared_addition_pass():
+    assert problems(ONE.replace("1", "2"), declared=True) == []
+    assert problems(ONE + "def test_b():\n    assert 2\n", declared=True) == []
+
+
+def test_each_violation_names_the_file():
+    assert problems(None, declared=True) == ["tests/a.py: an existing test file was deleted"]
+    assert problems(ONE + "    return\n") == ["tests/a.py: it was changed without a declaration"]
+    assert problems("x = 1\n", declared=True) == [
+        "tests/a.py: it declares fewer tests than before (1 before, 0 now)"
+    ]
+
+
+@pytest.mark.parametrize(
+    "added",
+    [
+        "@pytest.mark.skip\n", "@pytest.mark.skipif(True, reason='x')\n",
+        "@pytest.mark.xfail\n", "    pytest.skip('x')\n", "@unittest.skip('x')\n",
+        "it.skip('a', () => {})\n", "describe.only('a', () => {})\n", "xit('a', () => {})\n",
+        "xdescribe('a', () => {})\n", "it.todo('a')\n", "@Disabled\n", "@Ignore\n",
+        "    t.Skip()\n", "#[ignore]\n",
+    ],
+)  # fmt: skip
+def test_an_added_skip_or_focus_marker_is_a_violation(added):
+    assert problems(ONE + added, declared=True) == ["tests/a.py: a skip or focus marker was added"]
+
+
+def test_a_method_called_fit_and_an_old_skip_are_not_new_markers():
+    assert problems(ONE + "    model.fit(x)\n", declared=True) == []
+    skipped = "@pytest.mark.skip\n" + ONE
+    assert problems(skipped.replace("1", "2"), declared=True, before=skipped) == []
+
+
+def test_the_builder_may_not_change_a_test_or_create_one():
+    texts = {"tests/test_new.py": "def test_x():\n    pass\n", "tests/out.log": "ran\n"}
+    changed = ["src/a.py", "tests/test_old.py", "tests/test_new.py", "tests/out.log",
+               "docs/specs/a.md"]  # fmt: skip
+    existed = {"tests/test_old.py", "docs/specs/a.md"}
+    assert t.builder_test_edits(changed, existed, lambda p: texts.get(p, "")) == [
+        "tests/test_new.py", "tests/test_old.py"
+    ]  # fmt: skip

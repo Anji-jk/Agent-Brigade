@@ -5,6 +5,7 @@ import pytest
 from core.db import get_session
 from core.db.models import Check, SubTask
 from core.files.atomic import write_json_atomic
+from pipeline.checks import measure
 from pipeline.planning.plan_file import load_plan, plan_path
 from pipeline.stages import __main__ as cli
 from pipeline.stages import builder_run as b
@@ -40,11 +41,28 @@ def test_a_good_attempt_passes_and_its_checks_are_recorded(tmp_path):
     assert report.passed and report.extra == ["made.txt"]
     rows = checks(engine)
     assert [(kind, passed) for kind, passed, _ in rows] == [
-        ("changes", True), ("protected", True), ("scope", False), ("verify", True),
+        ("changes", True), ("protected", True), ("tests", True), ("scope", False),
+        ("verify", True),
     ]  # fmt: skip
-    assert "outside the task's Files: made.txt" in rows[2][2] and rows[3][2].startswith("$ ")
+    assert "outside the task's Files: made.txt" in rows[3][2] and rows[4][2].startswith("$ ")
     with get_session(engine) as session:
         assert session.query(SubTask).one().current_stage == "checks"
+
+
+def test_the_task_shows_the_checks_stage_while_the_commands_run(tmp_path, monkeypatch):
+    _, config, engine = project(tmp_path)
+    build(config, engine, {"made.txt": "x"})
+    seen = []
+    real = measure.run_command
+
+    def looking(command, folder, *, timeout):
+        with get_session(engine) as session:
+            seen.append(session.query(SubTask).one().current_stage)
+        return real(command, folder, timeout=timeout)
+
+    monkeypatch.setattr(measure, "run_command", looking)
+    c.check_attempt(config, RUN, "SMT-62", engine=engine)
+    assert seen == ["checks"]
 
 
 def test_a_failing_verify_line_is_recorded_for_the_reviewer_not_blocking(tmp_path):
@@ -68,7 +86,7 @@ def test_checking_again_replaces_the_earlier_rows(tmp_path):
     build(config, engine, {"made.txt": "x"})
     c.check_attempt(config, RUN, "SMT-62", engine=engine)
     c.check_attempt(config, RUN, "SMT-62", engine=engine)
-    assert len(checks(engine)) == 4
+    assert len(checks(engine)) == 5
 
 
 def test_nothing_built_is_refused(tmp_path):

@@ -24,7 +24,7 @@ from core.db.repositories.projects import sync_env_project
 from core.settings import Settings
 from pipeline.planning.profiles import profile_for, role_settings
 from pipeline.runner.claude_runner import AgentError, AgentLimit, AgentReply, AgentRunner
-from pipeline.stages.attempt_log import AttemptLog, agent_events_path
+from pipeline.stages.attempt_log import AttemptLog, agent_events_path, tester_snapshot_path
 from pipeline.stages.attempt_resume import reopen_rows, resume_note, resume_ready
 from pipeline.stages.builder_prompt import builder_prompt
 from pipeline.stages.builder_report import BuildResult
@@ -167,6 +167,8 @@ def build_attempt(
     engine = init_db(engine)
     sub_task_id = _sub_task_id(engine, settings, plan, task, run_id)
     log = AttemptLog(root, run_id, key, number)
+    # A new Builder session changes what the Tester starts from.
+    tester_snapshot_path(root, run_id, key, number).unlink(missing_ok=True)
     if resume:
         ready = resume_ready(settings, run_id, key, number)
         attempt_id = reopen_rows(engine, run_id, key, number, "builder")

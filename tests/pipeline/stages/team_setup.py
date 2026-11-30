@@ -16,9 +16,17 @@ from tests.pipeline.workspace.repo import git
 OLD_TEST = "def test_old():\n    assert 1 == 1\n"
 BUILDER_REPORT = "**Changed:** src/a.py\n**Checked:** none run\n**Not done:** nothing"
 NEW_TEST = "def test_new():\n    assert 2 == 2\n"
+REWRITTEN = "def test_old():\n    assert 2 == 2\n"  # OLD_TEST with another expectation
 
 
-def answer_of_tester(coverage=None, uncovered=None, defects=(), notes=()):
+def declared(test="tests/test_old.py::test_old"):
+    """A declaration that a Tester changed an existing test."""
+    return {"test": test, "kind": "broken_test", "reason": "wrong expectation"}
+
+
+def answer_of_tester(
+    coverage=None, uncovered=None, defects=(), notes=(), updated=(), blocked=()
+):  # fmt: skip
     cover = coverage if coverage is not None else {1: ["tests/test_new.py::test_new"]}
     return json.dumps(
         {
@@ -27,11 +35,13 @@ def answer_of_tester(coverage=None, uncovered=None, defects=(), notes=()):
             "uncovered": [{"criterion": n, "reason": r} for n, r in (uncovered or {}).items()],
             "suspected_defects": list(defects),
             "notes": list(notes),
+            "updated_tests": list(updated),
+            "blocked_tests": list(blocked),
         }
     )
 
 
-def answer_of_reviewer(met=(True,), verdict=None, problems=(), notes=()):
+def answer_of_reviewer(met=(True,), verdict=None, problems=(), notes=(), test_changes=()):
     return json.dumps(
         {
             "verdict": verdict or ("pass" if all(met) and not problems else "fail"),
@@ -41,6 +51,7 @@ def answer_of_reviewer(met=(True,), verdict=None, problems=(), notes=()):
             ],
             "problems": list(problems),
             "notes": list(notes),
+            "test_changes": list(test_changes),
         }
     )
 

@@ -6,8 +6,10 @@ judge_attempt   refuse an attempt that is already committed; else build the Find
                 Done, and record the outcome
 
 The Reviewer is paid even when a check failed, so that the retry is told every problem in one go.
-It is not paid when nothing changed, a protected path changed or the Tester did not finish: the
-outcome does not depend on what it would say. A claim never beats a measured fact (decide.py).
+It is not paid when a blocking check failed (nothing changed, a protected path or a test the
+Builder changed), the Tester did not finish or blocked a test, or the changed tests are too large
+to show whole: the outcome does not depend on what it would say. A claim never beats a measured
+fact (decide.py).
 """
 
 from datetime import UTC, datetime
@@ -33,19 +35,22 @@ from pipeline.stages.judge_findings import (
     verify_source,
 )
 from pipeline.stages.judge_report import JudgeResult
-from pipeline.stages.reviewer_prompt import reviewer_prompt
+from pipeline.stages.reviewer_prompt import MAX_TEST_DIFF, changed_tests_text, reviewer_prompt
 from pipeline.stages.reviewer_run import run_reviewer
 from pipeline.stages.stage_inputs import Inputs, load_inputs
 from pipeline.workspace.git import GitError
+from pipeline.workspace.head import diff_against_head
 
 REASON_COLUMN_CHARS = 1000
 
 
 def _skip_reason(findings: Findings) -> str | None:
-    if findings.nothing_changed or findings.protected:
+    if findings.nothing_changed or findings.protected or findings.builder_tests:
         return "the attempt has already failed a blocking check; the Reviewer cannot change that."
     if findings.infrastructure:
         return "the Tester did not finish, so a person decides and the Reviewer is not paid."
+    if findings.blocked_tests:
+        return "a test is blocked, so a person decides and the Reviewer is not paid."
     return None
 
 
@@ -56,9 +61,28 @@ def _committed(engine: Engine, run_id: str, key: str, number: int) -> str | None
         return attempt.commit_sha
 
 
+def _changed_tests(inputs: Inputs) -> str:
+    """The Reviewer's section on changed existing tests, empty when none changed."""
+    test = inputs.test or {}
+    files = list(test.get("reviewed_tests", []))
+    if not files:
+        return ""
+    return changed_tests_text(
+        files, list(test.get("updated_tests", [])), diff_against_head(inputs.worktree, files)
+    )
+
+
 def _review(
     engine: Engine, inputs: Inputs, findings: Findings, runner: AgentRunner, result: JudgeResult
 ) -> None:
+    changes = _changed_tests(inputs)
+    if len(changes) > MAX_TEST_DIFF:
+        findings.infrastructure.append(
+            "The changes to existing tests are too large to review whole "
+            f"({len(changes)} characters, limit {MAX_TEST_DIFF})."
+        )
+        result.reviewer_skipped = "the changed tests are too large, so a person reviews them."
+        return
     baseline = read_baseline(inputs.root, inputs.run_id)
     prompt = reviewer_prompt(
         inputs.task,
@@ -69,6 +93,7 @@ def _review(
         tester_lines=tester_lines(inputs.test),
         diff=diff_for_review(inputs),
         builder_report=(inputs.build or {}).get("report", ""),
+        test_changes=changes,
     )
     asked = run_reviewer(engine, inputs, runner, prompt)
     result.usage = usage_of(asked.reply)
@@ -83,6 +108,10 @@ def _review(
          "evidence": asked.report.evidence[n]}
         for n, text in enumerate(inputs.criteria, start=1)
     ]  # fmt: skip
+    result.test_changes = [
+        {"file": name, "accepted": judged.accepted, "why": judged.why}
+        for name, judged in asked.report.test_changes.items()
+    ]
 
 
 def _commit(inputs: Inputs, decision: Decision, result: JudgeResult) -> Decision:
@@ -124,7 +153,7 @@ def judge_attempt(
     if decision.status == DONE:
         decision = _commit(inputs, decision, result)
     result.outcome, result.reasons, result.notes = decision.status, decision.reasons, decision.notes
-    if decision.status == "failed":
+    if decision.status != DONE:  # a retry after a person's review needs it too
         result.feedback = retry_feedback(number, findings, decision)
     result.verify = [
         {"line": v.line, "passed": v.passed,

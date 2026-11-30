@@ -32,6 +32,11 @@ def agent_events_path(root: Path, run_id: str, key: str, number: int, role: str)
     return attempt_dir(root, run_id, key, number) / f"{role}.events.jsonl"
 
 
+def tester_snapshot_path(root: Path, run_id: str, key: str, number: int) -> Path:
+    """The fingerprints of the worktree before the attempt's first Tester session."""
+    return attempt_dir(root, run_id, key, number) / "tester.before.json"
+
+
 class AttemptLog:
     def __init__(self, root: Path, run_id: str, key: str, number: int):
         self.path = attempt_dir(root, run_id, key, number) / FILE

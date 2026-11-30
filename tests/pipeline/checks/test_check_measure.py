@@ -1,6 +1,6 @@
 from pipeline.checks import measure as m
 from tests.pipeline.stages.stage_setup import FAIL, OK, line
-from tests.pipeline.workspace.repo import make_repo
+from tests.pipeline.workspace.repo import git, make_repo
 
 
 def task(**fields):
@@ -47,6 +47,19 @@ def test_files_outside_the_task_files_do_not_fail_it(tmp_path):
     (repo / "other.py").write_text("x", encoding="utf-8")
     report = m.measure_attempt(repo, task(verification=[OK]), "SMT-62", 1, timeout=60)
     assert report.extra == ["other.py"] and report.passed
+
+
+def test_a_builder_that_changed_a_test_fails_the_blocking_check(tmp_path):
+    repo = make_repo(tmp_path / "r")
+    (repo / "tests").mkdir()
+    (repo / "tests" / "test_a.py").write_text("def test_a():\n    assert 1\n", encoding="utf-8")
+    git(repo, "add", "tests/test_a.py")
+    git(repo, "commit", "-q", "-m", "a test")
+    (repo / "tests" / "test_a.py").write_text("def test_a():\n    assert 2\n", encoding="utf-8")
+    report = m.measure_attempt(repo, task(verification=[OK]), "SMT-62", 1, timeout=60)
+    assert report.test_edits == ["tests/test_a.py"] and not report.passed
+    assert "The Builder changed tests: tests/test_a.py" in report.failures()
+    assert report.verify[0].passed  # the check commands still run, for the feedback
 
 
 def test_a_task_without_verify_lines_passes_with_nothing_measured(tmp_path):

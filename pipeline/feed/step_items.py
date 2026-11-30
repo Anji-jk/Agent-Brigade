@@ -20,8 +20,10 @@ STARTS = {
     "tester_started": "tester",
     "judge_started": "judge",
     "merge_started": "merge into the story branch",
+    "checks_started": "Brigade checks",
 }
 ENDINGS = {
+    "checks_finished": "checks_started",
     "builder_finished": "builder_started",
     "tester_finished": "tester_started",
     "judge_finished": "judge_started",
@@ -84,7 +86,19 @@ def _merge_outcome(entry: dict[str, Any]) -> dict[str, Any]:
     return {"status": "error", "summary": "not merged", "detail": error}
 
 
+def _checks_outcome(entry: dict[str, Any]) -> dict[str, Any]:
+    commands = entry.get("failed_commands") or []
+    failed = [*(entry.get("failures") or []), *(f"command failed: {line}" for line in commands)]
+    ok = bool(entry.get("passed")) and not failed
+    return {
+        "status": "ok" if ok else "error",
+        "summary": "passed" if ok else "failed",
+        "detail": _lines(failed),
+    }
+
+
 OUTCOMES: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
+    "checks_finished": _checks_outcome,
     "builder_finished": _builder_outcome,
     "tester_finished": _tester_outcome,
     "judge_finished": _judge_outcome,
@@ -144,6 +158,16 @@ def _skipped(name: str, entry: dict[str, Any]) -> bool:
     return name == "tester_finished" and entry.get("ran") is False
 
 
+def _written_once(name: str, entry: dict[str, Any], waiting: dict[str, Item]) -> bool:
+    """An ending that is an item of its own: a skipped Tester, or checks logged with no start."""
+    return _skipped(name, entry) or (name == "checks_finished" and "checks_started" not in waiting)
+
+
+def _title(name: str, entry: dict[str, Any]) -> str:
+    after = {"builder": " after the Builder", "tester": " after the Tester"}
+    return STARTS[name] + (after.get(str(entry.get("after")), "") if name in STARTS else "")
+
+
 def orchestrator_items(path: Path) -> list[Item]:
     """The readable story of one attempt's steps."""
     items: list[Item] = []
@@ -152,7 +176,7 @@ def orchestrator_items(path: Path) -> list[Item]:
         name = entry.get("step")
         if not isinstance(name, str):
             continue
-        if name in ENDINGS and not _skipped(name, entry):
+        if name in ENDINGS and not _written_once(name, entry, waiting):
             started = waiting.pop(ENDINGS[name], None)
             if started is not None:
                 started.result = {**OUTCOMES[name](entry), "at": entry.get("at")}
@@ -167,7 +191,7 @@ def orchestrator_items(path: Path) -> list[Item]:
                 len(items),
                 entry,
                 kind="step",
-                title=STARTS[name],
+                title=_title(name, entry),
                 detail=_start_detail(entry),
                 awaits_result=True,
             )
