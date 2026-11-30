@@ -86,6 +86,11 @@ def test_the_message_has_the_task_the_files_and_the_facts(world):
     assert f"Run {RUN}" in text and "Merged files:" in text
     assert "Feedback" not in text
     assert "Feedback from the Documentation Reviewer" in documenter_prompt(task, facts, "x")
+    noted = {**task, "context": {"notes": "The old export button was removed."}}
+    assert "## The plan's notes\nThe old export button was removed." in documenter_prompt(
+        noted, facts
+    )
+    assert "## The plan's notes" not in documenter_prompt({**task, "context": {}}, facts)
 
 
 def test_a_task_that_lists_no_file_allows_no_write():

@@ -1,0 +1,200 @@
+/* Frame: top bar over a sidebar and the content */
+.app {
+  display: grid;
+  grid-template: 66px 1fr / 250px 1fr;
+  height: 100vh;
+}
+
+.topbar {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 22px 0 14px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: inherit;
+}
+
+.brand-logo {
+  height: 48px;
+  width: auto;
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+  gap: 3px;
+}
+
+.brand-name {
+  font-size: 21px;
+  font-weight: 700;
+  color: var(--heading);
+}
+
+.brand-name i {
+  font-style: normal;
+  color: var(--accent);
+}
+
+.brand-tag {
+  font-size: 8px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.icon-btn:disabled {
+  color: #a3a3ae;
+  cursor: default;
+}
+
+.icon-btn.small {
+  width: 26px;
+  height: 26px;
+}
+
+.icon-btn.small .icon {
+  width: 17px;
+  height: 17px;
+}
+
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #2c10c8, #7a22e6 55%, #d322c0);
+  color: #fff;
+  font-weight: 700;
+}
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 18px;
+  border-right: 1px solid var(--line);
+}
+
+.sidebar a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  color: var(--text);
+  text-decoration: none;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.nav-fold {
+  align-self: flex-end;
+  margin-bottom: 4px;
+  color: var(--muted);
+}
+
+.nav-fold .icon {
+  transition: transform 0.15s;
+  transform: rotate(180deg);
+}
+
+.app.nav-collapsed {
+  grid-template-columns: 76px 1fr;
+}
+
+.app.nav-collapsed .nav-fold {
+  align-self: center;
+}
+
+.app.nav-collapsed .nav-fold .icon {
+  transform: none;
+}
+
+.app.nav-collapsed .sidebar {
+  padding: 14px 10px;
+}
+
+.app.nav-collapsed .sidebar a {
+  justify-content: center;
+  gap: 0;
+  padding: 12px 0;
+}
+
+.app.nav-collapsed .nav-label {
+  display: none;
+}
+
+.sidebar a.active {
+  font-weight: 700;
+}
+
+.content {
+  min-width: 0;
+  min-height: 0;
+}
+
+/* A page anchors its own absolutely placed parts, such as hidden headings, so none of them
+   can stretch the document and scroll the whole frame away. */
+.panel {
+  position: relative;
+  height: 100%;
+}
+
+.page {
+  padding: 20px 26px;
+}
+
+.page-head h1,
+.chat-head h1 {
+  font-size: 21px;
+  font-weight: 700;
+}
+
+.page-head p {
+  color: var(--muted);
+}
+
+.empty {
+  color: var(--muted);
+}
+
+.notice {
+  margin: 10px 20px 0;
+  padding: 10px 14px;
+  border: 1px solid var(--warn-line);
+  background: var(--warn-bg);
+  color: var(--warn-text);
+  border-radius: 8px;
+}

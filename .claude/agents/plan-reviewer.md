@@ -27,6 +27,7 @@ The plan's context report is what the Planner says it found. It is a claim, not 
 5. Open the cited evidence and check that it shows what the plan says.
 6. Check that every acceptance criterion is really covered by the plan's work, and that the plan follows the project's rules.
 7. When there are earlier objections, check each of the Planner's responses against the project. Raise again only what is still wrong.
+8. For everything the plan adds, changes or removes, search the project's existing tests for it: the route and its method, the function, field, limit, status code, message or file name. Look also for tests that expect it to be absent or refused, such as a list of paths that must not accept a request. Open each match and see whether it will still pass.
 
 Open every search match that is cut short or left out.
 
@@ -36,6 +37,7 @@ Object only to what would change what gets built:
 - existing work the plan missed;
 - a claim that is false;
 - an acceptance criterion the plan does not cover;
+- an existing test the plan will break, when the sub-task's `files` and `context.notes` do not name it, or when a case of it would have to be removed, renamed, split or skipped and the plan's `summary` does not say so;
 - a wrong choice between reuse, extend and new;
 - a broken project rule, or data or behaviour destroyed without saying so.
 

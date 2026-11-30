@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 647" width="742" height="240" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="far" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d9cdfd" stop-opacity="0.34"/>
+      <stop offset="0.62" stop-color="#e6defd" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="big" gradientUnits="userSpaceOnUse" x1="0" y1="30" x2="0" y2="470">
+      <stop offset="0" stop-color="#d9cdfd" stop-opacity="0.68"/>
+      <stop offset="0.55" stop-color="#e0d6fd" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#ede8fe" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="near" gradientUnits="userSpaceOnUse" x1="0" y1="135" x2="0" y2="480">
+      <stop offset="0" stop-color="#dbd0fd" stop-opacity="0.48"/>
+      <stop offset="1" stop-color="#ede8fe" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <path d="M900 440 C1040 330 1170 242 1320 240 C1450 238 1560 290 1660 360 L1660 647 L900 647 Z" fill="url(#far)"/>
+  <path d="M1120 470 C1320 360 1480 220 1620 130 C1720 68 1800 33 1900 33 C1950 33 1980 38 2000 42 L2000 647 L1120 647 Z" fill="url(#big)"/>
+  <path d="M1390 480 C1560 380 1690 240 1850 170 C1900 148 1950 137 2000 135 L2000 647 L1390 647 Z" fill="url(#near)"/>
+</svg>

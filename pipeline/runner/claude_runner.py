@@ -31,6 +31,7 @@ from typing import Any, NoReturn, Protocol
 from core.runs import utc_now
 from pipeline.runner.agent_file import AgentFileError, agent_definitions
 from pipeline.runner.agent_record import recorded
+from pipeline.runner.session_cost import earlier_result, run_cost
 from pipeline.runner.stop_watch import DONE, STOPPED, wait_for
 from pipeline.workspace.commands import kill_tree
 
@@ -195,14 +196,16 @@ def _table(value: Any) -> dict[str, Any]:
     return value if isinstance(value, dict) else {}
 
 
-def _reply(result: dict[str, Any], request: AgentRequest) -> AgentReply:
+def _reply(
+    result: dict[str, Any], request: AgentRequest, earlier: dict[str, Any] | None = None
+) -> AgentReply:
     usage = _table(result.get("usage"))
     models = _table(result.get("modelUsage"))
     cached = [usage.get("cache_read_input_tokens"), usage.get("cache_creation_input_tokens")]
     return AgentReply(
         text=str(result.get("result") or ""),
         session_id=str(result.get("session_id") or request.session_id),
-        cost_usd=result.get("total_cost_usd"),
+        cost_usd=run_cost(result, earlier or {}),
         turns=result.get("num_turns"),
         duration_ms=result.get("duration_ms"),
         input_tokens=usage.get("input_tokens"),
@@ -212,8 +215,16 @@ def _reply(result: dict[str, Any], request: AgentRequest) -> AgentReply:
     )
 
 
-def parse_reply(stdout: str, stderr: str, returncode: int, request: AgentRequest) -> AgentReply:
-    """The agent's final answer from `claude -p --output-format json`."""
+def parse_reply(
+    stdout: str,
+    stderr: str,
+    returncode: int,
+    request: AgentRequest,
+    earlier: dict[str, Any] | None = None,
+) -> AgentReply:
+    """The agent's final answer from `claude -p --output-format json`.
+
+    `earlier` is the previous result event of a resumed session, whose cost is not this run's."""
     try:
         result = json.loads(stdout)
     except ValueError:
@@ -226,9 +237,9 @@ def parse_reply(stdout: str, stderr: str, returncode: int, request: AgentRequest
         message = f"The {request.agent} agent stopped: {reason[:MAX_ERROR_CHARS]}"
         limit = LIMITS.get(str(result.get("subtype")))
         if limit:
-            raise AgentLimit(message, limit, _reply(result, request))
+            raise AgentLimit(message, limit, _reply(result, request, earlier))
         raise AgentError(message)
-    return _reply(result, request)
+    return _reply(result, request, earlier)
 
 
 def _text(output: bytes | str | None) -> str:
@@ -345,8 +356,14 @@ class ClaudeCliRunner:
                 agents_file.write_text(json.dumps(definitions), "utf-8")
             command = claude_command(executable, request, settings_file, agents_file)
             if request.events_file is not None:
+                # read before the run appends its own result to the same file
+                earlier = (
+                    earlier_result(request.events_file, request.session_id)
+                    if request.resume
+                    else {}
+                )
                 line, error, code = self._stream(command, request)
-                return parse_reply(line, error, code, request)
+                return parse_reply(line, error, code, request, earlier)
             try:
                 # Bytes, not text mode: text mode on Windows turns every \n of the prompt into
                 # \r\n, which Claude Code then stores in the transcript.

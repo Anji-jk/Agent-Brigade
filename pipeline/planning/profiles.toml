@@ -46,7 +46,7 @@ budget = 0.15
 # stops with a message that names it. Raise a number here when a big story needs more.
 [planner]
 max_turns = 100
-max_budget_usd = 5.0     # a story budget set at Plan lowers this for that run, never raises it
+max_budget_usd = 20.0     # a story budget set at Plan lowers this for that run, never raises it
 timeout_seconds = 1800
 
 # The Plan Reviewer challenges each plan. It spends what the [planner] limit has left, so the

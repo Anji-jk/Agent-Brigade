@@ -1,0 +1,152 @@
+.pl-main {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+}
+
+.pl-epic-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 16px;
+    border: 1px solid var(--line-strong);
+    border-radius: 12px;
+    background: var(--glass);
+    box-shadow: var(--shadow);
+}
+
+.pl-epic-title {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.pl-epic-title h2 {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--heading);
+    overflow-wrap: anywhere;
+}
+
+.pl-chips {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.pl-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+    font-size: 11.5px;
+}
+
+.pl-chip b {
+    font-weight: 600;
+}
+
+.pl-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.pl-card {
+    border: 1px solid var(--line-strong);
+    border-radius: 12px;
+    background: var(--glass);
+    box-shadow: var(--shadow);
+}
+
+.pl-card-row {
+    display: flex;
+    align-items: center;
+    gap: 8px 12px;
+    flex-wrap: wrap;
+    padding: 12px 14px;
+}
+
+.pl-card-title {
+    flex: 1 1 170px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    overflow-wrap: anywhere;
+}
+
+.pl-toggle .icon {
+    transition: transform 0.15s;
+    transform: rotate(90deg);
+}
+
+.pl-card.open .pl-toggle .icon {
+    transform: rotate(-90deg);
+}
+
+.pl-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0 14px 14px;
+}
+
+.pl-runline {
+    overflow-wrap: anywhere;
+}
+
+.pl-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-size: 11.5px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.pl-badge .icon {
+    width: 16px;
+    height: 16px;
+}
+
+.pl-badge .dots.small {
+    width: 22px;
+}
+
+.pl-ok {
+    background: var(--ok-bg);
+    border-color: var(--ok-line);
+    color: var(--ok-text);
+}
+
+.pl-warn {
+    background: var(--warn-bg);
+    border-color: var(--warn-line);
+    color: var(--warn-text);
+}
+
+.pl-bad {
+    background: var(--bad-bg);
+    border-color: var(--bad-line);
+    color: var(--bad-text);
+}
+
+.pl-busy {
+    background: var(--busy-bg);
+    border-color: var(--accent-line);
+    color: var(--accent-text);
+}
+
+.pl-idle {
+    background: var(--idle-bg);
+    color: var(--idle-text);
+}

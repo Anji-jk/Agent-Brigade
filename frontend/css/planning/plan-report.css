@@ -1,0 +1,49 @@
+/* The Planner's evidence and the Plan Reviewer's result in the plan view. */
+
+.pl-banner {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow-wrap: anywhere;
+}
+
+.pl-banner.pl-attention,
+.pl-task.pl-objected {
+    border: 2px solid var(--bad);
+}
+
+.pl-context {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+}
+
+.pl-item {
+    padding-bottom: 4px;
+}
+
+.pl-tag {
+    display: inline-block;
+    padding: 0 8px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--accent-strong);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.pl-tag.pl-bad-tag {
+    border-color: var(--bad);
+    color: var(--bad);
+}
+
+.pl-details summary {
+    cursor: pointer;
+    color: var(--heading);
+}

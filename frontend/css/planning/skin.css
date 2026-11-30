@@ -1,0 +1,77 @@
+/* The Planning page's look. main.css, sidebar.css and plan.css place its parts. */
+#planning.page { gap: 0; padding: 0 25px 14px 28px; background: #faf9fd; }
+
+/* Header: the title, the sync key, a divider, the filter and the search. */
+#planning .pl-head { min-height: 93px; gap: 20px; }
+#planning .pl-head .page-head { padding: 17px 0 0; }
+#planning .pl-head .page-head p { max-width: 345px; margin-top: 2px; color: #35384c; line-height: 1.6; }
+#planning .pl-tools { gap: 13px; margin-top: 18px; }
+#planning .pl-sync { position: relative; align-items: center; gap: 8px; margin-right: 25px; }
+#planning .pl-sync::after { content: ""; position: absolute; top: 3px; right: -23px; width: 1px; height: 36px; background: #ddd9e8; }
+#planning #plan-sync { min-width: 163px; height: 40px; gap: 10px; border: 1.5px solid #e23cf2; border-radius: 12px; background: #fff; color: #b311d8; font-weight: 700; box-shadow: 0 0 10px rgba(214, 40, 240, 0.22); }
+#planning #plan-synced { display: inline-flex; align-items: center; gap: 7px; color: #1c1e2c; white-space: nowrap; }
+#planning #plan-synced.synced::before { content: ""; width: 14px; height: 14px; flex: none; background: #0cab10; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 1a11 11 0 1 1 0 22 11 11 0 0 1 0-22zm5.600 8.200-1.700-1.700-5.400 5.400-2.400-2.4-1.7 1.7 4.100 4.100z'/%3E%3C/svg%3E") center / contain no-repeat; }
+#planning .pl-pill { height: 39px; gap: 12px; padding: 0 15px; border-color: #f1eff7; border-radius: 13px; background: #fff; box-shadow: 0 4px 12px rgba(60, 40, 110, 0.1); }
+#planning .pl-pill .icon { color: var(--ink); stroke-width: 2.3; }
+#planning .pl-pill:has(select) { min-width: 162px; font-weight: 700; }
+#planning .pl-pill:has(input) { width: 197px; }
+#planning .pl-pill input { width: 100%; }
+
+/* The project and its epics. */
+#planning .pl-body { --pl-left: 278px; gap: 25px; padding-top: 20px; }
+#planning .pl-body.left-closed { --pl-left: 56px; }
+#planning .pl-left { padding: 11px 12px 12px; border-color: #f1eff7; border-radius: 15px; background: #fbfaff; box-shadow: 0 4px 18px rgba(60, 40, 110, 0.09); }
+#planning .pl-left-inner { gap: 10px; }
+#planning .pl-left-head { gap: 10px; }
+#planning .pl-mark.blue { background: #e3eefe; color: #1368e8; }
+#planning .pl-left-head .icon-btn { color: var(--ink); }
+#planning .pl-left-head .icon-btn .icon { stroke-width: 2.6; }
+#planning .pl-project { min-height: 45px; gap: 11px; padding: 6px 11px 6px 8px; border-color: #f3f1f9; border-radius: 13px; background: #fff; box-shadow: 0 3px 10px rgba(60, 40, 110, 0.09); }
+#planning .pl-project > .icon { box-sizing: content-box; width: 18px; height: 18px; padding: 5px; border-radius: 9px; background: #efe5fd; color: #a315e8; }
+#planning .pl-count { background: #e9ddfc; color: #3d0a86; font-weight: 700; }
+#planning .pl-subhead { margin: 6px 0 0; color: var(--heading); }
+#planning .pl-epic { min-height: 80px; gap: 13px; padding: 10px 11px 10px 10px; border: 1.5px solid #f3f1f9; border-radius: 14px; background: #fefefe; color: var(--heading); box-shadow: 0 3px 10px rgba(60, 40, 110, 0.09); }
+#planning .pl-epic.current { border: 1.5px solid transparent; background: linear-gradient(180deg, #f3e8fd, #efe2fd) padding-box, linear-gradient(100deg, #e43cf2, #7c34e8 70%, #3a1fd8) border-box; box-shadow: 0 0 11px rgba(180, 50, 244, 0.32); }
+
+/* A violet sign in a pale square. */
+#planning .pl-mark { width: 38px; height: 38px; border-radius: 11px; }
+#planning .pl-mark.purple,
+#planning .pl-card .pl-mark { background: #eee2fd; color: #9412e6; }
+#planning .pl-card .pl-mark { width: 42px; height: 42px; }
+#planning .pl-mark .icon { width: 21px; height: 21px; stroke-width: 2; }
+
+/* The chosen epic: a lavender banner with soft hills at its right. */
+#planning .pl-main { gap: 15px; }
+#planning .pl-epic-head { min-height: 91px; gap: 16px; padding: 14px 15px 14px 13px; border: 1px solid #e6d8fb; border-radius: 15px; background: url("../../assets/hills.svg") right bottom / 560px 150% no-repeat, url("../../assets/hills.svg") right 40px bottom / 460px 120% no-repeat, linear-gradient(100deg, #f5effe 0, #f6f2fd 50%, #ecdffd 100%); box-shadow: 0 4px 14px rgba(90, 50, 160, 0.1); }
+#planning .pl-mark.big { width: 54px; height: 54px; border-radius: 50%; background: #e7d4fc; }
+#planning .pl-mark.big .icon { width: 30px; height: 30px; }
+#planning .pl-epic-title { gap: 9px; }
+#planning .pl-epic-title h2 { color: var(--heading); font-weight: 800; }
+#planning .pl-chips .pl-chip { min-height: 27px; padding: 3px 13px; border-color: #f4f1fa; border-radius: 10px; background: #fff; box-shadow: 0 2px 7px rgba(60, 40, 110, 0.08); }
+#planning .pl-epic-head > .pl-count { display: inline-flex; align-items: center; gap: 8px; margin-right: 1px; padding: 5px 18px 5px 10px; background: #e5d0fb; }
+#planning .pl-epic-head > .pl-count::before { content: ""; width: 12px; height: 12px; flex: none; border: 3px solid #fff; border-right-color: #b020ee; border-radius: 50%; }
+#planning .pl-main > .pl-subhead { margin: 0; }
+
+/* The stories. */
+#planning .pl-cards { gap: 15px; }
+#planning .pl-card { border-color: #f2f0f8; border-radius: 15px; background: #fefefe; box-shadow: 0 4px 14px rgba(60, 40, 110, 0.09); }
+#planning .pl-card-row { min-height: 78px; gap: 12px 14px; padding: 11px 15px 11px 12px; }
+#planning .pl-card-title { gap: 3px; color: var(--heading); }
+#planning .pl-card-title .muted { color: #3d4058; }
+#planning .pl-badge { min-width: 109px; min-height: 29px; justify-content: center; gap: 8px; border-radius: 999px; font-weight: 700; }
+#planning .pl-badge.pl-ok { border-color: transparent; background: #d8fbd6; color: #075f0e; }
+#planning .pl-badge.pl-ok .icon { color: #0a8f12; stroke-width: 2.3; }
+#planning .pl-card-row .btn { min-width: 94px; min-height: 34px; border: 1.5px solid transparent; border-radius: 999px; background: linear-gradient(#fff, #fff) padding-box, linear-gradient(100deg, #e43cf2, #8a34ee 65%, #3a1fd8) border-box; color: var(--heading); font-weight: 700; box-shadow: 0 0 9px rgba(180, 50, 244, 0.2); }
+#planning .pl-card-row .btn-primary { background: var(--grad-primary); border-color: #1c1d20; color: #fff; box-shadow: var(--glow-primary); }
+#planning .pl-card-row .pl-toggle { color: var(--ink); }
+#planning .pl-card-row .pl-toggle .icon { width: 20px; height: 20px; stroke-width: 2.8; }
+
+@media (max-width: 1100px) {
+  #planning .pl-head { flex-wrap: wrap; }
+  #planning .pl-tools { flex-wrap: wrap; margin-top: 0; }
+  #planning .pl-pill:has(input) { width: auto; }
+}
+
+@media (max-width: 1000px) {
+  #planning .pl-body { grid-template-columns: 1fr; }
+}

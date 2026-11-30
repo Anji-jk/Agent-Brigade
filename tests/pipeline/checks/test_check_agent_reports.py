@@ -150,6 +150,33 @@ def test_declarations_are_refused_rather_than_cut():
         r.parse_tester(declaring(updated_tests=many), 2)
 
 
+def removal(**extra):
+    return {"test": "tests/a.py::t", "kind": "removed", "reason": "planned", **extra}
+
+
+def test_a_removal_names_its_replacement_or_says_the_feature_is_gone():
+    one = r.parse_tester(declaring(updated_tests=[removal(replaced_by="tests/b.py::u")]), 2)
+    assert one.updated_tests[0].replaced_by == "tests/b.py::u"
+    assert one.updated_tests[0].feature_removed is False
+    two = r.parse_tester(declaring(updated_tests=[removal(feature_removed=True)]), 2)
+    assert two.updated_tests[0].replaced_by is None and two.updated_tests[0].feature_removed
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        {},
+        {"replaced_by": "  "},
+        {"feature_removed": False},
+        {"feature_removed": "yes"},
+        {"replaced_by": "tests/b.py::u", "feature_removed": True},
+    ],
+)
+def test_a_removal_without_exactly_one_of_them_is_unusable(extra):
+    with pytest.raises(r.ReportError):
+        r.parse_tester(declaring(updated_tests=[removal(**extra)]), 2)
+
+
 def test_the_reviewer_judges_every_reviewed_file_once():
     said = [{"file": "tests/a.py", "accepted": False, "why": "weaker"}]
     report = r.parse_reviewer(good_review(test_changes=said), 2, ("tests/a.py",))

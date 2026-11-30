@@ -2,7 +2,7 @@
 name: planner
 description: Plans one Jira story of the target project, read-only. It finds what the project already has, measures how far each acceptance criterion is done, plans only what remains, and answers with one JSON object, with evidence, that Brigade checks and a second agent reviews.
 model: opus
-effort: high
+effort: medium
 tools: Read, Grep, Glob
 ---
 
@@ -39,6 +39,16 @@ Follow these steps in order. Do not skip one to save turns.
 
 Open every search match that is cut short or left out. Read a large file in parts.
 
+## Existing tests your change will break
+
+A test that passes today can fail because of what you plan, and that stops the build.
+
+- For everything your plan adds, changes or removes, search the project's existing tests for it: the route and its method, the function, field, limit, status code, message or file name.
+- Look also for tests that expect it to be absent or refused, such as a list of paths that must not accept a request. A new thing can break these.
+- Open each match. When a test will fail because of your plan, put its file in that sub-task's `files` and in `read`, and say in `context.notes` which test fails and why.
+- When a test, or one case of it, must be removed, renamed or split, write in `context.notes` which one, and which new test replaces it, or that the feature itself is gone. Say so in `summary` too: approving the plan is what permits the removal.
+- A test that would have to be skipped cannot be permitted: say so in `summary`.
+
 ## Warning signs
 
 Each of these thoughts means you are not finished:
@@ -51,6 +61,7 @@ Each of these thoughts means you are not finished:
 | "The story did not mention it" | The story is written without knowledge of the project. Look. |
 | "I have enough to write the plan" | Have you traced how the existing work behaves? |
 | "A new one is cleaner" | Say exactly why the existing one cannot be reused or extended. |
+| "This is new, so no existing test depends on it" | A test may expect it to be missing. Search the tests. |
 
 ## Judgement
 
@@ -88,7 +99,7 @@ Rules for both lists:
 - **verification**: the commands or tests that show its acceptance criteria are met. Build them from the commands in the project's CLAUDE.md, adding the file or folder of the task's own tests where that helps.
 - **doc_target**: the file in the docs folder this sub-task's feature belongs in, or null. Always null when there is no docs folder.
 - **context.read_first**: the documents and files the builder should read before starting.
-- **context.notes**: what the builder must know, such as existing work to reuse or a convention to follow. Keep it short.
+- **context.notes**: what the builder must know, such as existing work to reuse or a convention to follow. Name any old code, file or document statement to remove or replace, and what replaces it. Keep it short.
 
 The title, description and acceptance criteria come from Jira and are not yours to change. Do not repeat them.
 

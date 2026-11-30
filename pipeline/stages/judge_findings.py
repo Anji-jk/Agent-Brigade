@@ -11,6 +11,7 @@ from pipeline.checks.agent_reports import ReviewerReport
 from pipeline.checks.decide import Findings, VerifyResult
 from pipeline.stages.baseline import Baseline
 from pipeline.stages.stage_inputs import Inputs
+from pipeline.stages.tester_report import removal_note
 
 
 def verify_source(inputs: Inputs) -> list[dict[str, Any]]:
@@ -84,6 +85,13 @@ def add_review(findings: Findings, report: ReviewerReport) -> None:
     ]
 
 
+def _change_line(entry: dict[str, Any]) -> str:
+    note = removal_note(entry)
+    if note:
+        return f"- the Tester removed {entry['test']}, {note}"
+    return f"- the Tester changed {entry['test']}"
+
+
 def tester_lines(test: dict[str, Any] | None) -> list[str]:
     """What the Tester did, for the Reviewer's message. Empty when no Tester ran."""
     if not (test and test.get("ran")) or test.get("error"):
@@ -92,7 +100,7 @@ def tester_lines(test: dict[str, Any] | None) -> list[str]:
     lines += [f"- criterion {n} tested by: {', '.join(t)}" for n, t in test["coverage"].items()]
     lines += [f"- criterion {n} not tested: {why}" for n, why in test["uncovered"].items()]
     lines += [f"- the Tester suspects: {text}" for text in test.get("suspected_defects", [])]
-    lines += [f"- the Tester changed {t['test']}" for t in test.get("updated_tests", [])]
+    lines += [_change_line(entry) for entry in test.get("updated_tests", [])]
     if test.get("wrote"):
         lines.append("Files the Tester wrote: " + ", ".join(test["wrote"]))
     return lines

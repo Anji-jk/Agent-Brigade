@@ -289,14 +289,14 @@ One sub-task through the orchestrator · 4 steps, 1 decision, retry loop
 | 1    | Orchestrator | Creates the working copy from the story branch and checks the project's tests can run | Sub-task description and criteria, CLAUDE.md, relevant docs |
 | 2    | Builder      | Implements the change; never creates or changes a test                                | Nothing it claims is trusted                                |
 | 3    | Orchestrator | Measures changed files and scope, fails a changed test, runs the sub-task's checks    | Measured facts only                                         |
-| 4    | Tester       | Writes tests for each criterion; fixes outdated or broken tests and declares each     | Measured facts again                                        |
+| 4    | Tester       | Writes tests for each criterion; fixes, removes or replaces outdated ones and declares each | Measured facts again                                        |
 | 5    | Orchestrator | Measures every changed existing test and runs the sub-task's checks again             | Pass or fail, with the end of the output                    |
 | 6    | Reviewer     | Reads the change and each changed test against the criteria with read-only tools      | Verdict and reasons                                         |
 | 7    | Orchestrator | Decides; commits; merges into the story branch                                        | Database, page and Jira updated                             |
 
 The agents never talk to each other. The orchestrator passes each one its facts: the Tester and the Reviewer get the Builder's report as a claim, and after an attempt that was not Done the next Builder and Tester get its feedback.
 
-**Changes to existing tests.** An existing test file is a file of the attempt's starting commit that lies in a test place; documentation files do not count. Only the Tester may change one. It declares every changed file, added lines included. The orchestrator fails an undeclared change, a deleted file, fewer tests in a file and an added skip or focus marker. The Reviewer accepts or rejects each changed file, and one rejection fails the attempt. A test the Tester cannot decide about is reported as blocked, and a person decides. A change of line endings alone is not a change.
+**Changes to existing tests.** An existing test file is a file of the attempt's starting commit that lies in a test place; documentation files do not count. Only the Tester may change one. It declares every changed file, added lines included. The orchestrator fails an undeclared change and an added skip or focus marker. It fails a deleted file or fewer tests in a file unless the task lists the file and the Tester declared a removal with a replacement test it wrote, or declared that the feature is gone. The plan's notes must call for the removal, which the Reviewer judges. Removing one case from a parameter list does not change the count, so only the declaration and the Reviewer guard it. The Reviewer accepts or rejects each changed file, and one rejection fails the attempt. A test the Tester cannot decide about is reported as blocked, and a person decides. A change of line endings alone is not a change.
 
 ### 8.4 Sub-task outcomes
 

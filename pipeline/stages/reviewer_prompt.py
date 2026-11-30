@@ -1,4 +1,5 @@
-"""The message the Reviewer receives: the criteria and everything code measured, then the diff.
+"""The message the Reviewer receives: the criteria, the plan's notes and everything code
+measured, then the diff.
 
 Every rule the Reviewer follows is in .claude/agents/reviewer.md. Here the facts are put into one
 message: the numbered criteria, the files that changed, each check command with the end of its
@@ -10,10 +11,12 @@ what was measured, and it is told the diff may be cut.
 from typing import Any
 
 from pipeline.checks.decide import OUTPUT_CHARS, VerifyResult
+from pipeline.stages.tester_report import removal_note
 
 MAX_DIFF = 40_000
 MAX_TEST_DIFF = 20_000  # of the changed existing tests; over it a person reviews, nothing is cut
 MAX_REPORT = 4_000
+MAX_NOTES = 4_000
 SHOWN_FILES = 60
 
 
@@ -50,6 +53,8 @@ def changed_tests_text(files: list[str], declarations: list[dict[str, Any]], dif
     for entry in declarations:
         criterion = entry.get("criterion")
         about = entry["kind"] + (f", criterion {criterion}" if criterion else "")
+        note = removal_note(entry)
+        about += f", {note}" if note else ""
         lines.append(f"- {entry['test']} ({about}): {entry['reason']}")
     if not declarations:
         lines.append("- (nothing)")
@@ -69,6 +74,10 @@ def reviewer_prompt(
     )
     report = (builder_report or "").strip()[:MAX_REPORT] or "(no report)"
     files = [f"- {name}" for name in changed[:SHOWN_FILES]] or ["- (none)"]
+    notes = ((task.get("context") or {}).get("notes") or "").strip()
+    if len(notes) > MAX_NOTES:
+        notes = notes[:MAX_NOTES] + "\n... (cut short)"
+    planned = ["## The plan's notes", notes, ""] if notes else []
     if len(changed) > SHOWN_FILES:
         files.append(f"- ... and {len(changed) - SHOWN_FILES} more")
     return "\n".join(
@@ -81,6 +90,7 @@ def reviewer_prompt(
             "## Outcome",
             (task.get("expected_outcome") or "").strip() or "(none)",
             "",
+            *planned,
             "## Files changed (measured by Git)",
             *files,
             *(

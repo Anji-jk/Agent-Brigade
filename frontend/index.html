@@ -5,13 +5,31 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Agent Brigade</title>
     <link rel="icon" type="image/png" href="assets/favicon.png" />
-    <link rel="stylesheet" href="css/app.css" />
-    <link rel="stylesheet" href="css/planning.css" />
-    <link rel="stylesheet" href="css/popup.css" />
-    <link rel="stylesheet" href="css/plan.css" />
-    <link rel="stylesheet" href="css/orchestrator.css" />
-    <link rel="stylesheet" href="css/orch-feed.css" />
-    <link rel="stylesheet" href="css/orch-overview.css" />
+    <link rel="stylesheet" href="css/base/theme.css" />
+    <link rel="stylesheet" href="css/base/base.css" />
+    <link rel="stylesheet" href="css/layout/layout.css" />
+    <link rel="stylesheet" href="css/layout/chrome.css" />
+    <link rel="stylesheet" href="css/publisher/rail.css" />
+    <link rel="stylesheet" href="css/publisher/chat.css" />
+    <link rel="stylesheet" href="css/shared/messages.css" />
+    <link rel="stylesheet" href="css/shared/plan-tree.css" />
+    <link rel="stylesheet" href="css/shared/status.css" />
+    <link rel="stylesheet" href="css/shared/buttons.css" />
+    <link rel="stylesheet" href="css/planning/sidebar.css" />
+    <link rel="stylesheet" href="css/planning/main.css" />
+    <link rel="stylesheet" href="css/planning/checks.css" />
+    <link rel="stylesheet" href="css/shared/popup.css" />
+    <link rel="stylesheet" href="css/planning/plan.css" />
+    <link rel="stylesheet" href="css/planning/plan-report.css" />
+    <link rel="stylesheet" href="css/orchestrator/orchestrator.css" />
+    <link rel="stylesheet" href="css/orchestrator/feed.css" />
+    <link rel="stylesheet" href="css/orchestrator/overview.css" />
+    <link rel="stylesheet" href="css/orchestrator/skin.css" />
+    <link rel="stylesheet" href="css/orchestrator/agent.css" />
+    <link rel="stylesheet" href="css/layout/bar-frame.css" />
+    <link rel="stylesheet" href="css/publisher/skin.css" />
+    <link rel="stylesheet" href="css/shared/picker.css" />
+    <link rel="stylesheet" href="css/planning/skin.css" />
   </head>
   <body>
     <svg width="0" height="0" style="position: absolute" aria-hidden="true">
@@ -43,6 +61,12 @@
         <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></symbol>
         <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
         <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+        <symbol id="i-grid" viewBox="0 0 24 24"><rect width="7.5" height="7.5" x="3" y="3" rx="2"/><rect width="7.5" height="7.5" x="13.5" y="3" rx="2"/><rect width="7.5" height="7.5" x="3" y="13.5" rx="2"/><rect width="7.5" height="7.5" x="13.5" y="13.5" rx="2"/></symbol>
+        <symbol id="i-clipboard" viewBox="0 0 24 24"><rect width="16" height="17" x="4" y="4" rx="2.5"/><path d="M9 2.500v3M15 2.500v3M8 10h8M8 13.500h8M8 17h4"/></symbol>
+        <symbol id="i-code" viewBox="0 0 24 24"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6M14.5 4l-5 16"/></symbol>
+        <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3M7.5 15h9"/></symbol>
+        <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 12 0v1M16 4.2a4 4 0 0 1 0 7.6M18 14.5a6 6 0 0 1 4 5.5v1"/></symbol>
+        <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5zM3 12.5l9 5 9-5M3 16.5l9 5 9-5"/></symbol>
       </defs>
     </svg>
 
@@ -68,9 +92,9 @@
 
       <nav class="sidebar" id="tabs" aria-label="Main">
         <button type="button" class="icon-btn nav-fold" id="nav-fold" aria-expanded="true" aria-label="Collapse the menu" title="Collapse the menu"><svg class="icon"><use href="#i-chevron" /></svg></button>
-        <a href="#publisher" data-tab="publisher" title="Publisher"><svg class="icon"><use href="#i-megaphone" /></svg><span class="nav-label">Publisher</span></a>
-        <a href="#planning" data-tab="planning" title="Planning"><svg class="icon"><use href="#i-calendar" /></svg><span class="nav-label">Planning</span></a>
-        <a href="#orchestrator" data-tab="orchestrator" title="Orchestrator"><svg class="icon"><use href="#i-network" /></svg><span class="nav-label">Orchestrator</span></a>
+        <a href="#publisher" data-tab="publisher" title="Publisher"><svg class="icon"><use href="#i-grid" /></svg><span class="nav-label">Publisher</span></a>
+        <a href="#planning" data-tab="planning" title="Planning"><svg class="icon"><use href="#i-clipboard" /></svg><span class="nav-label">Planning</span></a>
+        <a href="#orchestrator" data-tab="orchestrator" title="Orchestrator"><svg class="icon"><use href="#i-layers" /></svg><span class="nav-label">Orchestrator</span></a>
       </nav>
 
       <main class="content">
@@ -193,12 +217,14 @@
                     <div id="orch-tabs" class="orch-tabs"></div>
                     <select id="orch-attempt" class="orch-select" aria-label="Attempt" hidden></select>
                   </div>
+                  <div class="orch-agentpanel">
                   <div class="orch-agentline">
                     <div id="orch-usage" class="orch-usage"></div>
                     <label class="orch-follow"><input type="checkbox" id="orch-follow" checked /> Follow Live</label>
                   </div>
                   <div id="orch-report" class="orch-report"></div>
                   <div id="orch-feed" class="orch-feed"></div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -208,44 +234,46 @@
       </main>
     </div>
 
-    <script src="js/components/markdown.js"></script>
-    <script src="js/components/plan-tree.js"></script>
-    <script src="js/components/dom.js"></script>
-    <script src="js/components/thread.js"></script>
-    <script src="js/components/attachments.js"></script>
-    <script src="js/components/popup.js"></script>
-    <script src="js/components/budget-popup.js"></script>
-    <script src="js/components/story-state.js"></script>
-    <script src="js/components/check-panel.js"></script>
-    <script src="js/components/story-card.js"></script>
-    <script src="js/components/epic-list.js"></script>
-    <script src="js/components/replan-popup.js"></script>
-    <script src="js/components/plan-task.js"></script>
-    <script src="js/components/plan-report.js"></script>
-    <script src="js/components/plan-view.js"></script>
-    <script src="js/components/plan-side.js"></script>
-    <script src="js/components/orch-model.js"></script>
-    <script src="js/components/orch-api.js"></script>
-    <script src="js/components/orch-stories.js"></script>
-    <script src="js/components/orch-strip.js"></script>
-    <script src="js/components/orch-taskbar.js"></script>
-    <script src="js/components/orch-report.js"></script>
-    <script src="js/components/orch-diff.js"></script>
-    <script src="js/components/orch-markdown.js"></script>
-    <script src="js/components/orch-feed.js"></script>
-    <script src="js/components/orch-agent.js"></script>
-    <script src="js/components/orch-run.js"></script>
-    <script src="js/components/orch-overview-model.js"></script>
-    <script src="js/components/orch-cards.js"></script>
-    <script src="js/components/orch-pager.js"></script>
-    <script src="js/components/orch-chart.js"></script>
-    <script src="js/components/orch-runs-table.js"></script>
-    <script src="js/components/orch-views.js"></script>
-    <script src="js/tabs/publisher.js"></script>
-    <script src="js/tabs/plan-panel.js"></script>
-    <script src="js/tabs/planning.js"></script>
-    <script src="js/tabs/orch-overview.js"></script>
-    <script src="js/tabs/orchestrator.js"></script>
+    <script src="js/components/shared/markdown.js"></script>
+    <script src="js/components/shared/plan-tree.js"></script>
+    <script src="js/components/shared/dom.js"></script>
+    <script src="js/components/publisher/thread.js"></script>
+    <script src="js/components/publisher/attachments.js"></script>
+    <script src="js/components/shared/popup.js"></script>
+    <script src="js/components/planning/budget-popup.js"></script>
+    <script src="js/components/planning/story-state.js"></script>
+    <script src="js/components/planning/check-panel.js"></script>
+    <script src="js/components/planning/story-card.js"></script>
+    <script src="js/components/planning/epic-list.js"></script>
+    <script src="js/components/planning/replan-popup.js"></script>
+    <script src="js/components/planning/plan-task.js"></script>
+    <script src="js/components/planning/plan-report.js"></script>
+    <script src="js/components/planning/plan-view.js"></script>
+    <script src="js/components/planning/plan-side.js"></script>
+    <script src="js/components/orchestrator/orch-model.js"></script>
+    <script src="js/components/orchestrator/orch-api.js"></script>
+    <script src="js/components/orchestrator/orch-stories.js"></script>
+    <script src="js/components/orchestrator/orch-strip.js"></script>
+    <script src="js/components/orchestrator/orch-taskbar.js"></script>
+    <script src="js/components/orchestrator/orch-report.js"></script>
+    <script src="js/components/orchestrator/feed/orch-diff.js"></script>
+    <script src="js/components/orchestrator/feed/orch-markdown.js"></script>
+    <script src="js/components/orchestrator/feed/orch-feed.js"></script>
+    <script src="js/components/orchestrator/orch-agent.js"></script>
+    <script src="js/components/orchestrator/orch-run.js"></script>
+    <script src="js/components/overview/overview-model.js"></script>
+    <script src="js/components/overview/overview-cards.js"></script>
+    <script src="js/components/overview/overview-pager.js"></script>
+    <script src="js/components/overview/overview-chart.js"></script>
+    <script src="js/components/overview/overview-runs-table.js"></script>
+    <script src="js/components/orchestrator/orch-views.js"></script>
+    <script src="js/components/orchestrator/orch-fold.js"></script>
+    <script src="js/components/orchestrator/orch-counts.js"></script>
+    <script src="js/tabs/publisher/publisher.js"></script>
+    <script src="js/tabs/planning/plan-panel.js"></script>
+    <script src="js/tabs/planning/planning.js"></script>
+    <script src="js/tabs/orchestrator/orch-overview.js"></script>
+    <script src="js/tabs/orchestrator/orchestrator.js"></script>
     <script src="js/app.js"></script>
   </body>
 </html>

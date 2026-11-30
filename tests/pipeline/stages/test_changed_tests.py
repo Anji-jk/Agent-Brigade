@@ -73,3 +73,23 @@ def test_a_file_someone_else_rewrote_is_not_the_testers_change(tmp_path):
     repo = repo_with(tmp_path, {"tests/test_a.py": OLD})
     write(repo, "tests/test_a.py", OLD.replace("1", "2"))
     assert c.tester_changes(repo, [], []) == ([], [])
+
+
+def test_a_planned_removal_passes_and_an_unlisted_one_does_not(tmp_path):
+    repo = repo_with(tmp_path, {"tests/test_a.py": OLD})
+    (repo / "tests/test_a.py").unlink()
+    write(repo, "tests/test_new.py", "def test_b():\n    assert 2\n")
+    removals = [("tests/test_a.py::test_a", "tests/test_new.py::test_b")]
+
+    def run(task_files):
+        return c.tester_changes(
+            repo, ["tests/test_a.py"], changed_paths(repo),
+            removals=removals, task_files=task_files,
+        )  # fmt: skip
+
+    assert run(["tests/test_a.py"]) == ([], ["tests/test_a.py"])
+    violations, _ = run([])
+    assert violations == [
+        "tests/test_a.py: a removal is declared, but the task does not list this file",
+        "tests/test_a.py: an existing test file was deleted",
+    ]

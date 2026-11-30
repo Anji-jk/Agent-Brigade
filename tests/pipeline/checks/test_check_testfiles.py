@@ -189,3 +189,55 @@ def test_the_builder_may_not_change_a_test_or_create_one():
     assert t.builder_test_edits(changed, existed, lambda p: texts.get(p, "")) == [
         "tests/test_new.py", "tests/test_old.py"
     ]  # fmt: skip
+
+
+NEW = "def test_b():\n    assert 2\n"
+
+
+def why(test="tests/a.py::t", by="tests/b.py::test_b", listed=("tests/a.py",),
+        written=("tests/b.py",), text=NEW):  # fmt: skip
+    return t.removal_problem(test, by, listed, written, lambda _path: text)
+
+
+def test_a_planned_removal_with_a_written_replacement_is_allowed():
+    assert why() is None
+    assert why(by=None, written=()) is None  # the feature is gone
+    assert why(test=".\\tests\\a.py::t") is None
+    assert why(listed=("tests",)) is None
+    assert why(by="tests/b.py::test_b[x]") is None
+
+
+def test_a_removal_from_an_unlisted_file_is_refused():
+    assert why(listed=("src/a.py",)) == (
+        "tests/a.py: a removal is declared, but the task does not list this file"
+    )
+    assert why(listed=()) is not None
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"by": "tests/b.py"},  # no test named
+        {"by": "tests/a.py::t", "written": ("tests/a.py",), "text": "def t():\n    pass\n"},
+        {"written": ()},  # the Tester did not write it
+        {"by": "src/b.py::test_b", "written": ("src/b.py",)},  # not a test place
+        {"text": None},  # the file is gone
+        {"text": "x = 1\n"},  # holds no test
+        {"by": "tests/b.py::test_missing"},
+    ],
+)
+def test_a_replacement_that_is_not_a_written_test_is_refused(change):
+    assert "replacement" in why(**change)
+
+
+def test_only_an_allowed_removal_may_lose_tests_and_a_skip_never_passes():
+    two = "def test_a():\n    pass\n\ndef test_b():\n    pass\n"
+    one = "def test_a():\n    pass\n"
+    skipped = "@pytest.mark.skip\ndef test_a():\n    pass\n"
+
+    def check(after, allowed):
+        return t.change_problems("tests/a.py", two, after, declared=True, removal_allowed=allowed)
+
+    assert check(one, True) == [] and check(None, True) == []
+    assert check(one, False) and check(None, False)
+    assert check(skipped, True) == ["tests/a.py: a skip or focus marker was added"]

@@ -70,6 +70,20 @@ def _names(paths: list[str]) -> str:
     return ", ".join(paths[:SHOWN]) + more
 
 
+def removal_note(entry: dict[str, Any]) -> str:
+    """What stands in for a removed test, in words; empty for any other kind of change."""
+    if entry.get("kind") != "removed":
+        return ""
+    replaced_by = entry.get("replaced_by")
+    return f"replaced by {replaced_by}" if replaced_by else "the feature was removed"
+
+
+def _updated(entry: dict[str, Any]) -> str:
+    note = removal_note(entry)
+    how = f"{entry['kind']}, {note}" if note else entry["kind"]
+    return f"Updated test {entry['test']} ({how}): {entry['reason']}"
+
+
 def format_tester(result: TesterResult, path: Path | None = None) -> str:
     use = result.usage
     lines = [f"Tester of attempt {result.number} of {result.key} in run {result.run_id}"]
@@ -88,9 +102,7 @@ def format_tester(result: TesterResult, path: Path | None = None) -> str:
     lines += [f"  criterion {n} not tested: {why}" for n, why in result.uncovered.items()]
     if result.wrote:
         lines.append(f"Wrote ({len(result.wrote)}): {_names(result.wrote)}")
-    lines += [
-        f"Updated test {t['test']} ({t['kind']}): {t['reason']}" for t in result.updated_tests
-    ]
+    lines += [_updated(entry) for entry in result.updated_tests]
     lines += [f"BLOCKED test {t['test']}: {t['reason']}" for t in result.blocked_tests]
     flags = [
         ("NOT TESTS, written by the Tester", result.outside),

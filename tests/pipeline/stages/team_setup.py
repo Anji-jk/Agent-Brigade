@@ -89,6 +89,9 @@ class TeamRunner:
             raise AgentError(self.errors[role])
         for name, content in self.writes[role].items():
             path = request.cwd / name
+            if content is None:  # the agent deletes the file
+                path.unlink()
+                continue
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(content, encoding="utf-8")
         texts = self.answers[role]
@@ -100,7 +103,7 @@ class TeamRunner:
 
 
 def team_project(tmp_path, *, files=("src/a.py",), verify=(OK,), checks=(), criteria=("It works.",),
-                 old_test=True, extra=None):  # fmt: skip
+                 old_test=True, extra=None, notes=""):  # fmt: skip
     """(repo, settings, engine): a prepared run whose story branch has a tests/ folder."""
     repo, config, engine = build_project(tmp_path, checks=checks, prepared=False)
     if old_test:
@@ -118,6 +121,8 @@ def team_project(tmp_path, *, files=("src/a.py",), verify=(OK,), checks=(), crit
     plan["tasks"][0].update(
         files=list(files), verification=list(verify), acceptance_criteria=list(criteria)
     )
+    if notes:
+        plan["tasks"][0].setdefault("context", {})["notes"] = notes
     write_json_atomic(plan_path(repo, RUN), plan)
     prepare_story(config, RUN)
     return repo, config, engine

@@ -228,6 +228,40 @@ def test_a_test_change_too_large_to_review_needs_a_person(tmp_path):
     assert "too large to review" in result.reasons[0]
 
 
+@pytest.mark.parametrize("content", ["# removed\n", None])
+def test_a_planned_removal_with_a_replacement_ends_done(tmp_path, content):
+    repo, config, engine = team_project(
+        tmp_path, files=("src/a.py", "tests/test_old.py"), notes="Remove test_old."
+    )
+    removed = {"test": "tests/test_old.py::test_old", "kind": "removed", "reason": "planned",
+               "replaced_by": "tests/test_new.py::test_new"}  # fmt: skip
+    accepted = {"file": "tests/test_old.py", "accepted": True, "why": "planned"}
+    runner = TeamRunner(
+        tester={"tests/test_old.py": content, "tests/test_new.py": NEW_TEST},
+        tester_text=answer_of_tester(updated=[removed]),
+        reviewer_text=answer_of_reviewer(test_changes=[accepted]),
+    )
+    result = judge(repo, config, engine, runner)
+    assert result.outcome == "done" and result.left_over == []
+    (request,) = runner.of("reviewer")
+    assert "Remove test_old." in request.prompt
+    assert git(worktree(tmp_path), "status", "--porcelain") == ""
+
+
+def test_a_removed_test_file_too_large_to_review_needs_a_person(tmp_path):
+    big = "def test_big():\n" + "    assert 1 == 1\n" * 2000
+    repo, config, engine = team_project(
+        tmp_path, files=("src/a.py", "tests/test_big.py"), extra={"tests/test_big.py": big}
+    )
+    removed = {"test": "tests/test_big.py::test_big", "kind": "removed", "reason": "planned",
+               "feature_removed": True}  # fmt: skip
+    runner = TeamRunner(
+        tester={"tests/test_big.py": None, "tests/test_new.py": NEW_TEST},
+        tester_text=answer_of_tester(updated=[removed]),
+    )
+    assert judge(repo, config, engine, runner).outcome == "needs_review"
+
+
 def test_a_builder_test_edit_fails_without_a_tester_or_a_reviewer(tmp_path):
     repo, config, engine = team_project(tmp_path)
     runner = TeamRunner(builder={"src/a.py": "x = 1\n", "tests/test_old.py": "x = 1\n"})

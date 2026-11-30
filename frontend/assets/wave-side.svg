@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 293 441" width="293" height="441" preserveAspectRatio="none">
+  <defs>
+    <!-- the two sheets of silk -->
+    <linearGradient id="sheetTop" gradientUnits="userSpaceOnUse" x1="0" y1="25" x2="45" y2="238">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#b9a8c4" stop-opacity="0.125"/>
+    </linearGradient>
+    <linearGradient id="sheetMid" gradientUnits="userSpaceOnUse" x1="120" y1="185" x2="180" y2="270">
+      <stop offset="0" stop-color="#cfc4da" stop-opacity="0.01"/>
+      <stop offset="1" stop-color="#cfc4da" stop-opacity="0.14"/>
+    </linearGradient>
+    <linearGradient id="fan" gradientUnits="userSpaceOnUse" x1="0" y1="330" x2="150" y2="260">
+      <stop offset="0" stop-color="#bdb6c8" stop-opacity="0.1"/>
+      <stop offset="0.6" stop-color="#8d4f90" stop-opacity="0.26"/>
+      <stop offset="1" stop-color="#ff22e0" stop-opacity="0.5"/>
+    </linearGradient>
+    <!-- the lit edges -->
+    <linearGradient id="edgeTop" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="293" y2="0">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.08"/>
+      <stop offset="0.28" stop-color="#f0c4ee"/>
+      <stop offset="0.44" stop-color="#ffffff" stop-opacity="0.75"/>
+      <stop offset="0.75" stop-color="#d8d8de" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.08"/>
+    </linearGradient>
+    <linearGradient id="edgeMain" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="293" y2="0">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.14"/>
+      <stop offset="0.2" stop-color="#e8e8ee" stop-opacity="0.8"/>
+      <stop offset="0.38" stop-color="#ffffff"/>
+      <stop offset="0.47" stop-color="#ffffff"/>
+      <stop offset="0.55" stop-color="#ff3cea"/>
+      <stop offset="0.66" stop-color="#e078ff"/>
+      <stop offset="0.82" stop-color="#9a68f4" stop-opacity="0.85"/>
+      <stop offset="1" stop-color="#b9b4d0" stop-opacity="0.3"/>
+    </linearGradient>
+    <linearGradient id="core" gradientUnits="userSpaceOnUse" x1="92" y1="0" x2="188" y2="0">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="0.36" stop-color="#ffffff"/>
+      <stop offset="0.54" stop-color="#ffe1fd"/>
+      <stop offset="0.72" stop-color="#ff3ce8"/>
+      <stop offset="1" stop-color="#b050ff" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="flare">
+      <stop offset="0" stop-color="#ff9cf6" stop-opacity="0.9"/>
+      <stop offset="0.25" stop-color="#ff12e0" stop-opacity="0.68"/>
+      <stop offset="0.6" stop-color="#a010b8" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#6a1090" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="mist">
+      <stop offset="0" stop-color="#b9b2c4" stop-opacity="0.36"/>
+      <stop offset="1" stop-color="#b9b2c4" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="violet">
+      <stop offset="0" stop-color="#7a1fd8" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#4a10a0" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="bloom">
+      <stop offset="0" stop-color="#a85aa8" stop-opacity="0.34"/>
+      <stop offset="1" stop-color="#7a3a80" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="soft" x="-30%" y="-60%" width="160%" height="220%">
+      <feGaussianBlur stdDeviation="3"/>
+    </filter>
+  </defs>
+
+  <path d="M0 251 C26 253 50 244 74 224 C106 196 130 165 160 138 C200 104 238 74 293 52 L293 0 L0 0 Z" fill="url(#sheetTop)"/>
+  <path d="M0 251 C26 253 50 244 74 224 C106 196 130 165 160 138 C200 104 238 74 293 52 L293 200 C214 209 175 240 133 265 C82 295 34 314 0 312 Z" fill="url(#sheetMid)"/>
+  <path d="M0 312 C34 314 82 295 133 265 C110 297 92 321 70 345 C46 370 26 382 0 387 Z" fill="url(#fan)"/>
+
+  <ellipse cx="72" cy="208" rx="82" ry="44" transform="rotate(-40 72 208)" fill="url(#bloom)" opacity="0.8"/>
+  <ellipse cx="102" cy="271" rx="82" ry="40" transform="rotate(-30 102 271)" fill="url(#mist)"/>
+  <ellipse cx="46" cy="335" rx="70" ry="30" transform="rotate(-24 46 335)" fill="url(#mist)" opacity="0.4"/>
+  <ellipse cx="176" cy="245" rx="72" ry="22" transform="rotate(-29 176 245)" fill="url(#violet)"/>
+  <ellipse cx="142" cy="262" rx="70" ry="23" transform="rotate(-33 142 262)" fill="url(#flare)"/>
+
+  <path d="M0 251 C26 253 50 244 74 224 C106 196 130 165 160 138 C200 104 238 74 293 52" fill="none" stroke="url(#edgeTop)" stroke-width="1"/>
+  <path d="M0 387 C26 382 46 370 70 345 C92 321 110 297 133 265" fill="none" stroke="url(#fan)" stroke-width="0.9"/>
+  <path d="M0 312 C34 314 82 295 133 265 C175 240 214 209 293 200" fill="none" stroke="url(#edgeMain)" stroke-width="4" opacity="0.65" filter="url(#soft)"/>
+  <path d="M0 312 C34 314 82 295 133 265 C175 240 214 209 293 200" fill="none" stroke="url(#edgeMain)" stroke-width="1.35"/>
+  <path d="M96 287 C109 280 121 272 133 265 C149 255 165 245 184 235" fill="none" stroke="url(#core)" stroke-width="6" stroke-linecap="round" filter="url(#soft)"/>
+  <path d="M96 287 C109 280 121 272 133 265 C149 255 165 245 184 235" fill="none" stroke="url(#core)" stroke-width="2.4" stroke-linecap="round"/>
+</svg>

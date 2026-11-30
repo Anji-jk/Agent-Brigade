@@ -143,6 +143,31 @@ def test_blocked_tests_are_kept(tmp_path):
     assert result.blocked_tests == blocked and result.problems
 
 
+REMOVED = {"test": "tests/test_old.py::test_old", "kind": "removed", "reason": "planned",
+           "replaced_by": "tests/test_new.py::test_new"}  # fmt: skip
+
+
+def removing(content):
+    return TeamRunner(
+        tester={"tests/test_old.py": content, "tests/test_new.py": NEW_TEST},
+        tester_text=answer_of_tester(updated=[REMOVED]),
+    )
+
+
+@pytest.mark.parametrize("content", ["# removed\n", None])
+def test_a_removal_in_a_listed_file_is_allowed_and_reviewed(tmp_path, content):
+    repo, config, engine = team_project(tmp_path, files=("src/a.py", "tests/test_old.py"))
+    result = run(repo, config, engine, removing(content))
+    assert result.weakened == [] and result.reviewed_tests == ["tests/test_old.py"]
+    assert "(removed, replaced by tests/test_new.py::test_new)" in tr.format_tester(result)
+
+
+def test_a_removal_in_an_unlisted_file_is_a_violation(tmp_path):
+    repo, config, engine = team_project(tmp_path)
+    result = run(repo, config, engine, removing(None))
+    assert any("does not list this file" in line for line in result.weakened)
+
+
 def test_a_second_session_keeps_the_files_of_the_first(tmp_path):
     repo, config, engine = team_project(tmp_path)
     run(repo, config, engine, TeamRunner())

@@ -4,14 +4,14 @@ Pure: no Git, no files, nothing is run. Brigade does not know a project's langua
 file is recognised by habit, which Python, Node, Java, Go and most others share: a folder called
 tests, test, __tests__ or spec, or a file name such as test_x.py, x_test.go, x.test.js,
 x.spec.ts or XTest.java. A task lists the Builder's files too, so what a task lists never makes
-a file a test: only habit does.
+a file a test: only habit does. What it lists does decide where a declared removal is allowed.
 """
 
 import re
 from collections.abc import Callable, Collection, Iterable
 from pathlib import PurePosixPath
 
-from pipeline.checks.paths import normalize
+from pipeline.checks.paths import normalize, under
 
 TEST_FOLDER_NAMES = frozenset({"tests", "test", "__tests__", "spec", "specs"})
 _TEST_NAME = re.compile(
@@ -121,15 +121,52 @@ def changes_lines(diff: str) -> bool:
     return False
 
 
-def change_problems(path: str, before: str, after: str | None, *, declared: bool) -> list[str]:
-    """Why the change to an existing test file is not allowed. `after` is None when deleted."""
+def removal_problem(
+    test: str,
+    replaced_by: str | None,
+    task_files: Iterable[str],
+    written: Collection[str],
+    text_of: Callable[[str], str | None],
+) -> str | None:
+    """Why a declared removal of `test` is not allowed, or None.
+
+    The task must list the test's file. `replaced_by` is None when the feature itself is gone;
+    otherwise it names another test (file::name) in a test file the Tester wrote.
+    """
+    path = test_file_of(test)
+    if not under(path, [place for place in task_files if place.strip()]):
+        return f"{path}: a removal is declared, but the task does not list this file"
+    if replaced_by is None:
+        return None
+    file, separator, name = replaced_by.partition("::")
+    file = normalize(file.strip())
+    name = name.rsplit("::", 1)[-1].split("[", 1)[0].strip()
+    usable = (
+        bool(separator and name)
+        and replaced_by != test
+        and file in {normalize(entry) for entry in written}
+        and is_test_path(file)
+    )
+    text = text_of(file) if usable else None
+    if text is None or not holds_a_test(text) or name not in text:
+        return f"{test}: its replacement {replaced_by} is not a test the Tester wrote"
+    return None
+
+
+def change_problems(
+    path: str, before: str, after: str | None, *, declared: bool, removal_allowed: bool = False
+) -> list[str]:
+    """Why the change to an existing test file is not allowed. `after` is None when deleted.
+
+    `removal_allowed` lets the file lose tests or be deleted; nothing else is waived.
+    """
     if after is None:
-        return [f"{path}: an existing test file was deleted"]
+        return [] if removal_allowed else [f"{path}: an existing test file was deleted"]
     problems = []
     if not declared:
         problems.append(f"{path}: it was changed without a declaration")
     had, has = len(_HOLDS_A_TEST.findall(before)), len(_HOLDS_A_TEST.findall(after))
-    if has < had:
+    if has < had and not removal_allowed:
         problems.append(f"{path}: it declares fewer tests than before ({had} before, {has} now)")
     if len(_SKIP.findall(after)) > len(_SKIP.findall(before)):
         problems.append(f"{path}: a skip or focus marker was added")

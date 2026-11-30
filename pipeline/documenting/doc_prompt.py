@@ -1,4 +1,5 @@
-"""The message the Documenter receives: its task, the files it may write, and the facts.
+"""The message the Documenter receives: its task, the plan's notes, the files it may write, and
+the facts.
 
 Every rule is in .claude/agents/documenter.md. This module only puts the task and the measured
 facts of the run into one message, and the Reviewer's list when the Documenter is asked again.
@@ -32,6 +33,8 @@ def documenter_prompt(task: dict[str, Any], facts: StoryFacts, feedback: str = "
             _cut(feedback, MAX_FEEDBACK),
             "",
         ]
+    notes = _cut((task.get("context") or {}).get("notes") or "", MAX_TEXT)
+    planned = ["## The plan's notes", notes, ""] if notes else []
     lines += [
         f"# {task.get('jira_key') or task['id']}: {task['title']}",
         "",
@@ -44,6 +47,7 @@ def documenter_prompt(task: dict[str, Any], facts: StoryFacts, feedback: str = "
         "## Outcome",
         _cut(task["expected_outcome"], MAX_TEXT),
         "",
+        *planned,
         "## Files you may write (no others)",
         *_list(task["files"], "- (none: write nothing and say so in your report)"),
         "",
