@@ -14,7 +14,7 @@ from pipeline.checks.decide import OUTPUT_CHARS, VerifyResult
 from pipeline.stages.tester_report import removal_note
 
 MAX_DIFF = 40_000
-MAX_TEST_DIFF = 20_000  # of the changed existing tests; over it a person reviews, nothing is cut
+MAX_TEST_DIFF = 20_000  # of the test changes in one review; over it they are split, never cut
 MAX_REPORT = 4_000
 MAX_NOTES = 4_000
 SHOWN_FILES = 60
@@ -47,18 +47,74 @@ def _verify_lines(results: list[VerifyResult], baseline_tails: dict[str, str]) -
     return out
 
 
-def changed_tests_text(files: list[str], declarations: list[dict[str, Any]], diff: str) -> str:
-    """The changed existing tests: the files to judge, what the Tester declared, and their diff."""
+def _declared(entry: dict[str, Any]) -> str:
+    """One declaration of the Tester, without its reason."""
+    criterion = entry.get("criterion")
+    about = entry["kind"] + (f", criterion {criterion}" if criterion else "")
+    note = removal_note(entry)
+    about += f", {note}" if note else ""
+    return f"- {entry['test']} ({about})"
+
+
+def changed_tests_text(
+    files: list[str],
+    declarations: list[dict[str, Any]],
+    diff: str,
+    elsewhere: list[dict[str, Any]] | None = None,
+) -> str:
+    """The changed existing tests: the files to judge, what the Tester declared, and their diff.
+
+    `elsewhere` holds the declarations of files another review judges: they are named only."""
     lines = [f"Judge each file: {', '.join(files)}", "", "Declared by the Tester:"]
-    for entry in declarations:
-        criterion = entry.get("criterion")
-        about = entry["kind"] + (f", criterion {criterion}" if criterion else "")
-        note = removal_note(entry)
-        about += f", {note}" if note else ""
-        lines.append(f"- {entry['test']} ({about}): {entry['reason']}")
+    lines += [f"{_declared(entry)}: {entry['reason']}" for entry in declarations]
     if not declarations:
         lines.append("- (nothing)")
+    if elsewhere:
+        lines += ["", "Changed in other test files, judged in another review (do not judge them):"]
+        lines += [_declared(entry) for entry in elsewhere]
     return "\n".join([*lines, "", "```diff", diff or "(empty)", "```"])
+
+
+def _criteria_lines(task: dict[str, Any]) -> list[str]:
+    criteria = [f"{n}. {text}" for n, text in enumerate(task["acceptance_criteria"], start=1)]
+    return criteria or ["(none)"]
+
+
+def _planned_lines(task: dict[str, Any]) -> list[str]:
+    """The plan's notes as a section, empty when there are none."""
+    notes = ((task.get("context") or {}).get("notes") or "").strip()
+    if len(notes) > MAX_NOTES:
+        notes = notes[:MAX_NOTES] + "\n... (cut short)"
+    return ["## The plan's notes", notes, ""] if notes else []
+
+
+def _file_lines(changed: list[str]) -> list[str]:
+    files = [f"- {name}" for name in changed[:SHOWN_FILES]] or ["- (none)"]
+    if len(changed) > SHOWN_FILES:
+        files.append(f"- ... and {len(changed) - SHOWN_FILES} more")
+    return files
+
+
+def only_tests_prompt(task: dict[str, Any], *, changed: list[str], test_changes: str) -> str:
+    """The message of a later review of one task: only changes to existing tests are judged."""
+    return "\n".join(
+        [
+            f"# {task.get('jira_key') or task['id']}: {task['title']}",
+            "",
+            "## Test-only review",
+            "Judge only the changes to existing tests listed below.",
+            "",
+            "## Acceptance criteria (for context; do not judge them)",
+            *_criteria_lines(task),
+            "",
+            *_planned_lines(task),
+            "## Files changed (measured by Git)",
+            *_file_lines(changed),
+            "",
+            "## Changes to existing tests (judge each file)",
+            test_changes,
+        ]
+    )
 
 
 def reviewer_prompt(
@@ -67,32 +123,24 @@ def reviewer_prompt(
     test_changes: str = "",
 ) -> str:  # fmt: skip
     """The first message of a Reviewer session for `task` (an entry of the plan)."""
-    criteria = [f"{n}. {text}" for n, text in enumerate(task["acceptance_criteria"], start=1)]
     cut = len(diff) > MAX_DIFF
     shown = diff[:MAX_DIFF] + (
         f"\n... (diff cut at {MAX_DIFF} characters; Read the files)" if cut else ""
     )
     report = (builder_report or "").strip()[:MAX_REPORT] or "(no report)"
-    files = [f"- {name}" for name in changed[:SHOWN_FILES]] or ["- (none)"]
-    notes = ((task.get("context") or {}).get("notes") or "").strip()
-    if len(notes) > MAX_NOTES:
-        notes = notes[:MAX_NOTES] + "\n... (cut short)"
-    planned = ["## The plan's notes", notes, ""] if notes else []
-    if len(changed) > SHOWN_FILES:
-        files.append(f"- ... and {len(changed) - SHOWN_FILES} more")
     return "\n".join(
         [
             f"# {task.get('jira_key') or task['id']}: {task['title']}",
             "",
             "## Acceptance criteria (judge each one, by number)",
-            *(criteria or ["(none)"]),
+            *_criteria_lines(task),
             "",
             "## Outcome",
             (task.get("expected_outcome") or "").strip() or "(none)",
             "",
-            *planned,
+            *_planned_lines(task),
             "## Files changed (measured by Git)",
-            *files,
+            *_file_lines(changed),
             *(
                 ["", "Not in the task's Files list: " + ", ".join(extra[:SHOWN_FILES])]
                 if extra

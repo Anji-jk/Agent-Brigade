@@ -73,12 +73,17 @@ def build_findings(inputs: Inputs, verify: list[VerifyResult]) -> Findings:
 
 
 def add_review(findings: Findings, report: ReviewerReport) -> None:
+    """Add one Reviewer answer. An attempt may have several: nothing an earlier one found is
+    replaced, and one "fail" makes the verdict "fail"."""
     findings.reviewer_ok = True
-    findings.reviewer_verdict = report.verdict
-    findings.unmet = {n: report.evidence.get(n, "") for n, met in report.met.items() if not met}
-    findings.reviewer_problems = list(report.problems)
-    findings.reviewer_notes = list(report.notes)
-    findings.rejected_tests = [
+    if findings.reviewer_verdict != "fail":
+        findings.reviewer_verdict = report.verdict
+    findings.unmet.update(
+        {n: report.evidence.get(n, "") for n, met in report.met.items() if not met}
+    )
+    findings.reviewer_problems += report.problems
+    findings.reviewer_notes += report.notes
+    findings.rejected_tests += [
         f"{name}: {judged.why or '(no reason given)'}"
         for name, judged in report.test_changes.items()
         if not judged.accepted

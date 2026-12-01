@@ -52,7 +52,7 @@ def _sum(first: float | int | None, second: float | int | None) -> float | int |
     return second if first is None else first if second is None else first + second
 
 
-def _added(first: AgentReply, second: AgentReply) -> AgentReply:
+def added_usage(first: AgentReply, second: AgentReply) -> AgentReply:
     return replace(
         second,
         cost_usd=_sum(first.cost_usd, second.cost_usd),
@@ -91,8 +91,8 @@ def ask_for_report(
         second = runner.run(retry)
     except AgentError as exc:
         spent = _spent(exc)
-        return Asked(None, _added(reply, spent) if spent else reply, str(exc))
-    reply = _added(reply, second)
+        return Asked(None, added_usage(reply, spent) if spent else reply, str(exc))
+    reply = added_usage(reply, second)
     try:
         return Asked(parse(second.text), reply, None)
     except ReportError as exc:

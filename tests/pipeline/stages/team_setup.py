@@ -65,7 +65,7 @@ class TeamRunner:
     """Fake Claude Code: each agent writes its files and answers with its scripted text."""
 
     def __init__(self, *, builder=None, tester=None, reviewer=None, tester_text=None,
-                 reviewer_text=None, errors=None):  # fmt: skip
+                 reviewer_text=None, errors=None, costs=None):  # fmt: skip
         self.writes = {
             "builder": {"src/a.py": "x = 1\n"} if builder is None else builder,
             "tester": {"tests/test_new.py": NEW_TEST} if tester is None else tester,
@@ -77,6 +77,7 @@ class TeamRunner:
             "reviewer": _script(reviewer_text, answer_of_reviewer()),
         }
         self.errors = errors or {}
+        self.costs = costs or {}  # role -> what each of its runs costs
         self.requests = []
 
     def of(self, role):
@@ -97,7 +98,8 @@ class TeamRunner:
         texts = self.answers[role]
         text = texts.pop(0) if len(texts) > 1 else texts[0]
         return AgentReply(
-            text, request.session_id, cost_usd=0.1, turns=3, duration_ms=2000,
+            text, request.session_id, cost_usd=self.costs.get(role, 0.1), turns=3,
+            duration_ms=2000,
             input_tokens=10, output_tokens=5, cache_tokens=1, model_used="claude-sonnet",
         )  # fmt: skip
 

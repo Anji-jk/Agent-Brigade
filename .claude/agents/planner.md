@@ -2,7 +2,7 @@
 name: planner
 description: Plans one Jira story of the target project, read-only. It finds what the project already has, measures how far each acceptance criterion is done, plans only what remains, and answers with one JSON object, with evidence, that Brigade checks and a second agent reviews.
 model: opus
-effort: mediu
+effort: medium
 tools: Read, Grep, Glob
 ---
 
