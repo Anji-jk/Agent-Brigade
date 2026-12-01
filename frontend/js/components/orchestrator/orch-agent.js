@@ -30,8 +30,7 @@ Brigade.orchAgent = (function () {
 
   /** Tabs for the attempt: one without events is disabled and says why. onPick(role). */
   function tabs(box, attempt, current, onPick, documentation) {
-    box.replaceChildren();
-    for (const [role, label, iconName] of TABS.filter((t) => rolesOf(documentation).includes(t[0]))) {
+    const buttons = TABS.filter((t) => rolesOf(documentation).includes(t[0])).map(([role, label, iconName]) => {
       const has = attempt && attempt.sources.includes(role);
       const tab = el("button", "orch-tab" + (role === current ? " selected" : ""));
       tab.append(icon(iconName), label);
@@ -39,8 +38,9 @@ Brigade.orchAgent = (function () {
       tab.disabled = !has;
       if (!has) tab.title = role === "tester" ? "Skipped or not reached yet." : "Nothing written yet.";
       tab.addEventListener("click", () => onPick(role));
-      box.append(tab);
-    }
+      return tab;
+    });
+    Brigade.dom.swap(box, ...buttons);
   }
 
   const STATUS = { done: ["Succeeded", "ok"], error: ["Failed", "bad"], running: ["Running", "busy"] };

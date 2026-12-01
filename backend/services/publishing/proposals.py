@@ -1,8 +1,9 @@
 """A proposal as it is stored, shown and confirmed.
 
-A proposal is the checked plan plus `before` (the existing items it names, as the user must see
-them) and `basis` (the Jira it was made from). After Confirm it also holds `result`, every
-publish step and how it ended. The page never needs `basis`.
+A proposal is the checked plan plus `before` (the existing items it names, as the user must
+see them), `scope` (a large project's Epics read, else None) and `basis` (the Jira it was
+made from). After Confirm it also holds `result`, every publish step and how it ended. The
+page never needs `basis`.
 """
 
 import hashlib
@@ -12,6 +13,7 @@ from pathlib import Path
 
 from core.db.models import PublishRecord
 from pipeline.publisher.agent.chat import Turn
+from pipeline.publisher.jira_copy.history import Seen, before_from
 from pipeline.publisher.plan.guard import Plan, parse_plan
 from pipeline.publisher.plan.publish import PublishResult
 from pipeline.publisher.plan.result import NOTE_START, Step, created_note
@@ -21,17 +23,23 @@ def shown(items: dict | None) -> dict | None:
     return {k: v for k, v in items.items() if k != "basis"} if isinstance(items, dict) else None
 
 
+def shown_with(turn: Turn) -> dict:
+    """What the page shows beside the plan itself."""
+    return {"before": turn.before or {}, "scope": turn.scope}
+
+
 def plan_of(turn: Turn) -> dict | None:
     """The turn's plan as the page draws it."""
-    return {**turn.plan.as_dict(), "before": turn.before} if turn.plan else None
+    return {**turn.plan.as_dict(), **shown_with(turn)} if turn.plan else None
 
 
 def plan_key(plan: Plan) -> str:
     return hashlib.sha256(json.dumps(plan.as_dict(), sort_keys=True).encode("utf-8")).hexdigest()
 
 
-def replayed(raw: str | None, shown_items: dict[str, dict]) -> dict | None:
-    """A plan block from the transcript, with what it showed of existing work at the time."""
+def replayed(raw: str | None, shown_items: dict[str, dict], seen: Seen) -> dict | None:
+    """A plan block from the transcript, with what it showed of existing work at the time:
+    as Brigade saved it, or, for older chats, read back from the Jira copies sent."""
     try:
         data = json.loads(raw) if raw else None
     except ValueError:
@@ -40,14 +48,14 @@ def replayed(raw: str | None, shown_items: dict[str, dict]) -> dict | None:
         return None
     parsed = parse_plan(raw or "").plan
     before = shown_items.get(plan_key(parsed)) if parsed else None
-    return {**data, "before": before} if before is not None else data
+    return {**data, **(before or {"before": before_from(seen, data)})}
 
 
 def to_store(turn: Turn) -> dict | None:
     """What to keep, or None when there is nothing to confirm and nothing waiting."""
     if turn.plan is None or not (turn.plan.has_changes or turn.plan.questions):
         return None
-    return {**turn.plan.as_dict(), "before": turn.before, "basis": turn.basis}
+    return {**turn.plan.as_dict(), **shown_with(turn), "basis": turn.basis}
 
 
 def with_result(items: dict, result: PublishResult) -> dict:

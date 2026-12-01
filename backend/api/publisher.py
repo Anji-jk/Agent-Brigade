@@ -166,7 +166,7 @@ def open_chat(chat_id: int, request: Request) -> ChatOut:
                 role=b.role,
                 text=b.text,
                 timestamp=b.timestamp,
-                plan=replayed(b.plan, view.shown),
+                plan=replayed(b.plan, view.shown, b.seen),
                 files=[file_out(view.chat_id, name) for name in b.files],
             )
             for b in view.bubbles or []

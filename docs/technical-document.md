@@ -362,7 +362,9 @@ A chat turns requirements into changes to existing Jira stories and sub-tasks, a
 
 - One remembered session per chat, so requirements can be refined over several messages.
 
-- Each message carries a copy of every epic, story and sub-task with its whole description (only changes after the first). Over the size limit, or if Jira cannot be read, nothing is sent.
+- Each message carries a copy of every epic, story and sub-task with its whole description (only changes after the first). If Jira cannot be read, nothing is sent.
+
+- Large projects (over the size limit, or by setting): the Publisher gets the Epic list, picks Epics, and is sent those whole; the page names them so a missing one can be asked for. Nothing unread may be named or changed. Stories without an Epic are not read. If the picked Epics are over the limit, the turn stops.
 
 - Shows how each requirement point is handled, with old and new text for every edit; only **Confirm** writes to Jira. An open question blocks it.
 
@@ -686,6 +688,7 @@ All settings come from environment variables, which are read from a .env file lo
 | BRIGADE_MAX_PARALLEL  | Sub-tasks running at once                      | 1 to 8, default 3         | no     |
 | BRIGADE_TEST_TIMEOUT  | Seconds a test run may take (extra)            | 60 to 86400, default 1200 | no     |
 | BRIGADE_PUBLISHER_JIRA_MAX_CHARS | Largest Jira copy the Publisher is sent | from 1000, default 400000 | no |
+| BRIGADE_PUBLISHER_JIRA_READ | How the Publisher reads Jira | auto (default) or matched_epics | no |
 | BRIGADE_TRACKER       | Which tracker to use (optional)                | jira (default) or github  | no     |
 
 **Loading rules**

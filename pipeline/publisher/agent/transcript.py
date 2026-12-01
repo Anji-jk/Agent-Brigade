@@ -18,11 +18,12 @@ agent to fix its plan, the corrected answer replaces the refused one, as in the 
 import json
 import re
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from pipeline.publisher.agent.attachments import split_files
 from pipeline.publisher.agent.chat import REPO_ROOT, SYSTEM_MARKER
+from pipeline.publisher.jira_copy.history import Seen, read_copy
 from pipeline.publisher.jira_copy.snapshot import strip_copy
 from pipeline.publisher.plan.guard import find_plan_block, without_plan_block
 from pipeline.publisher.plan.publish import NOTE_END, NOTE_START
@@ -38,6 +39,7 @@ class Bubble:
     timestamp: str | None = None
     plan: str | None = None  # the raw plan block of this answer, if it had one
     files: tuple[str, ...] = ()  # stored names of documents attached to a user message
+    seen: Seen = field(default_factory=dict, compare=False)  # Jira as sent, for a plan
 
 
 def project_folder_name(cwd: Path | str) -> str:
@@ -113,12 +115,15 @@ class _Builder:
         self._answer: list[str] = []
         self._answer_time: str | None = None
         self._replaces_last = False  # the next answer replaces the last (after a fix request)
+        self._seen: Seen = {}  # what the Jira copies sent so far say
 
     def user(self, record: dict, content: object) -> None:
         if record.get("isMeta") or record.get("isCompactSummary") or _is_tool_result(content):
             return
         self.close_answer()
-        text = strip_copy("\n\n".join(_texts(content)).strip())
+        sent = "\n\n".join(_texts(content)).strip()
+        read_copy(sent, self._seen)
+        text = strip_copy(sent)
         if text.startswith(NOTE_START) and NOTE_END in text:  # what Confirm created: not typed
             text = text.split(NOTE_END, 1)[1].strip()
         if text.startswith(SYSTEM_MARKER):
@@ -140,8 +145,13 @@ class _Builder:
     def close_answer(self) -> None:
         text = "\n\n".join(self._answer).strip()
         if text:
+            plan = find_plan_block(text)
             bubble = Bubble(
-                "publisher", without_plan_block(text), self._answer_time, find_plan_block(text)
+                "publisher",
+                without_plan_block(text),
+                self._answer_time,
+                plan,
+                seen=dict(self._seen) if plan else {},
             )
             if self._replaces_last and self.bubbles and self.bubbles[-1].role == "publisher":
                 self.bubbles[-1] = bubble

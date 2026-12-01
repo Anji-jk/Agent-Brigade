@@ -22,14 +22,15 @@ Brigade.orchStrip = (function () {
   }
 
   function render(box, tasks, selectedKey, onPick) {
-    box.replaceChildren(node("Plan", "planner succeeded", "ok", "", false, null, "The approved plan"));
+    const nodes = [node("Plan", "planner succeeded", "ok", "", false, null, "The approved plan")];
     for (const task of tasks) {
       const word = taskWord(task);
-      box.append(
+      nodes.push(
         el("span", "orch-link"),
         node(task.key, word.text, word.kind, after(task), task.key === selectedKey, () => onPick(task.key), task.title),
       );
     }
+    Brigade.dom.swap(box, ...nodes);
   }
 
   return { render };

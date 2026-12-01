@@ -35,6 +35,20 @@ Brigade.planChanges = (function () {
     return box;
   }
 
+  /** A large project: which Epics were read, so a missing one can be pointed out. */
+  function scope(plan) {
+    if (!plan.scope) return null;
+    const box = section("Epics read in full (" + plan.scope.length + ")", "plan-scope");
+    for (const epic of plan.scope) {
+      const line = el("div", "plan-question");
+      line.append(el("b", "", epic.key + " "), el("span", "", epic.summary));
+      if (epic.reason) line.append(el("div", "muted small", epic.reason));
+      box.append(line);
+    }
+    box.append(el("div", "plan-warning", "Other Epics were not read. If one is missing, tell the Publisher before you press Confirm."));
+    return box;
+  }
+
   function oldAndNew(oldText, newText) {
     const pair = el("div", "plan-edit");
     pair.append(el("pre", "plan-old", oldText), el("pre", "plan-new", newText || "(removed)"));
@@ -98,5 +112,5 @@ Brigade.planChanges = (function () {
     return card;
   }
 
-  return { questions, updateCard };
+  return { questions, scope, updateCard };
 })();

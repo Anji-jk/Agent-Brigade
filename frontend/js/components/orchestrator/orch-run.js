@@ -28,7 +28,6 @@ Brigade.orchRun = (function () {
   }
 
   function render(box, run, summaryText, act) {
-    box.replaceChildren();
     const word = runWord(run.build_state);
     const title = el("div", "orch-run-title");
     title.append(el("b", "", run.story_key + " \u00B7 " + (summaryText || "")), el("span", "orch-chip orch-" + word.kind, word.text));
@@ -47,11 +46,11 @@ Brigade.orchRun = (function () {
     const buttons = el("div", "orch-bar-actions");
     buttons.append(
       button("Start", "btn-primary", startWhy, act.start),
-      button("Stop all", "btn-outline", stopWhy, act.stopAll),
-      button("Continue all", "btn-outline", contWhy, act.continueAll),
+      button("Stop all", "btn-outline run-stop", stopWhy, act.stopAll),
+      button("Continue all", "btn-outline run-go", contWhy, act.continueAll),
     );
     chips.append(buttons);
-    box.append(title, chips, meta);
+    Brigade.dom.swap(box, title, chips, meta);
   }
 
   return { render };

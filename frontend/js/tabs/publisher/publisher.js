@@ -40,7 +40,7 @@ Brigade.publisher = (function () {
 
   function withdrawProposals() {
     for (const bar of document.querySelectorAll(".confirm-bar")) {
-      bar.replaceChildren(el("span", "muted", "Withdrawn: a new message was sent after this proposal."));
+      bar.replaceChildren(el("span", "muted", thread.WITHDRAWN));
     }
   }
 

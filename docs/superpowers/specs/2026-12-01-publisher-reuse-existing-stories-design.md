@@ -259,6 +259,23 @@ Order, so a Story never describes work that has no Sub-task:
 - Warn when an updated Story has a waiting or approved plan: "Made from the old text. Plan
   this Story again before building."
 
+### 6.11 Large projects: matched Epics (added later, decided by the owner)
+
+The owner's Epics are separate features, so reading only the matched Epics is accepted.
+
+- `BRIGADE_PUBLISHER_JIRA_READ=auto` (default): all of Jira while the full copy fits; otherwise
+  matched Epics **(my call)**. `matched_epics` forces it. A chat that switched stays switched.
+- The agent gets every Epic (description shortened to 500 characters) and replies with an
+  ```epics block, each key with a reason. Brigade sends those Epics, Stories and Sub-tasks whole.
+- It may ask again; at most 3 such rounds per message. Read Epics are remembered per chat.
+- Nothing not read whole may be named, covered, edited or used for a new Story. The exact-title
+  backup check still covers all of Jira.
+- The page lists the Epics read and why. The user names a missing one in a new message.
+- Stories without an Epic are not read (owner: a production project has none).
+- Over the limit, the turn stops and names the picked Epics. Reading them in batches: not built,
+  not decided. There is no search across other Epics (owner's decision).
+- Confirm still rereads all of Jira (6.8).
+
 ## 7. Acceptance
 
 Code tests with doubles:

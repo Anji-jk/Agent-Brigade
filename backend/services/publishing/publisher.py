@@ -26,7 +26,7 @@ from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
 from backend.services.publishing import chat_memory
-from backend.services.publishing.proposals import plan_key, to_store, untold_note, with_result
+from backend.services.publishing.proposals import to_store, untold_note, with_result
 from backend.services.publishing.publisher_files import prepare_files, save_files
 from backend.services.publishing.publisher_records import (
     created_from,
@@ -44,6 +44,7 @@ from backend.services.publishing.publisher_types import (
     display_id,
 )
 from backend.services.publishing.publisher_views import PublisherViews
+from backend.services.publishing.turn_memory import after_turn, before_turn
 from backend.services.publishing.work_facts import work_facts
 from core.db import get_session
 from core.db.models import ChatSession, Project, PublishRecord
@@ -54,7 +55,7 @@ from core.trackers.jira.client import JiraClient
 from pipeline.control.process.processes import CommandLine, command_line
 from pipeline.publisher.agent.attachments import message_with_files
 from pipeline.publisher.agent.chat import REPO_ROOT, PublisherChat, Turn
-from pipeline.publisher.agent.transcript import CLAUDE_HOME, compactions, find_transcript
+from pipeline.publisher.agent.transcript import CLAUDE_HOME, find_transcript
 from pipeline.publisher.jira_copy.states import Facts
 from pipeline.publisher.plan.guard import Plan, parse_plan
 from pipeline.publisher.plan.publish import PublishResult, publish
@@ -105,7 +106,7 @@ class PublisherService(PublisherViews):
             session.flush()
             chat_id = row.id
         save_files(self._uploads_dir, chat_id, prepared)
-        self._remember(chat_id, turn, chat_memory.Memory())
+        after_turn(self._settings.data_dir, chat_id, turn, chat_memory.Memory())
         return TurnResult(chat_id, turn, self._keep_proposal(chat_id, turn))
 
     def send(self, chat_id: int, message: str, files: list[Upload] | None = None) -> TurnResult:
@@ -121,12 +122,19 @@ class PublisherService(PublisherViews):
                 note = self._untold_note(session, chat_id, session_id)
             if note and prompt:
                 prompt = f"{note}\n\n{prompt}"
-            memory = self._memory(chat_id, session_id)
+            transcript = find_transcript(session_id, self._cwd, self._claude_home)
+            memory = before_turn(self._settings.data_dir, chat_id, transcript)
             turn = self._chat.send(
-                prompt, session_id, facts=self._facts(), memory=memory.sent, asked=memory.asked
+                prompt,
+                session_id,
+                facts=self._facts(),
+                memory=memory.sent,
+                asked=memory.asked,
+                matched=memory.matched,
+                read_epics=memory.read_epics,
             )
             save_files(self._uploads_dir, chat_id, prepared)
-            self._remember(chat_id, turn, memory)
+            after_turn(self._settings.data_dir, chat_id, turn, memory)
             return TurnResult(chat_id, turn, self._keep_proposal(chat_id, turn))
 
     def file_path(self, chat_id: int, stored_name: str) -> Path:
@@ -201,23 +209,6 @@ class PublisherService(PublisherViews):
         with get_session(self._engine) as session:
             project_id = self._project_id(session)
             return work_facts(session, project_id, self._settings.project_path, self._command_line)
-
-    def _memory(self, chat_id: int, session_id: str) -> chat_memory.Memory:
-        """What the chat has of Jira. Once Claude Code has shortened the chat since it was
-        saved, the copy may be gone, so the memory of what was sent is dropped."""
-        memory = chat_memory.load(self._settings.data_dir, chat_id)
-        path = find_transcript(session_id, self._cwd, self._claude_home)
-        count = compactions(path) if path is not None else 0
-        sent = None if count > memory.compactions else memory.sent
-        return chat_memory.Memory(sent, memory.asked, count)
-
-    def _remember(self, chat_id: int, turn: Turn, before: chat_memory.Memory) -> None:
-        asked = {k for q in turn.plan.questions for k in q.items} if turn.plan else set()
-        memory = chat_memory.Memory(turn.sent, before.asked | asked, before.compactions)
-        chat_memory.save(self._settings.data_dir, chat_id, memory)
-        if turn.plan is not None:
-            key = plan_key(turn.plan)
-            chat_memory.keep_shown(self._settings.data_dir, chat_id, key, turn.before or {})
 
     def _keep_proposal(self, chat_id: int, turn: Turn) -> int | None:
         items = to_store(turn)

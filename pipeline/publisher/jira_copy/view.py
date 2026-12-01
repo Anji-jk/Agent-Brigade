@@ -12,6 +12,7 @@ class JiraView:
     items: tuple[BacklogItem, ...]
     states: Mapping[str, str]
     busy: frozenset[str]
+    readable: frozenset[str] | None = None  # large project: only these were sent whole
 
     @property
     def by_key(self) -> dict[str, BacklogItem]:

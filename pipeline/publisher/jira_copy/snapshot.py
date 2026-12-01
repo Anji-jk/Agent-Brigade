@@ -88,14 +88,16 @@ def render(
     states: Mapping[str, str],
     busy: frozenset[str],
     sent: Mapping[str, str] | None,
+    head: str | None = None,
 ) -> tuple[str, dict[str, str]]:
-    """(the copy, the fingerprints the chat has once it is sent). `sent` None: a full copy."""
+    """(the copy, the fingerprints the chat has once it is sent). `sent` None: a full copy,
+    which opens with `head` when it is not the whole of Jira."""
     ordered = _grouped(items)
     now = {i.key: _full_print(i, states.get(i.key, ""), i.key in busy) for i in ordered}
     wanted = [i for i in ordered if sent is None or sent.get(i.key) != now[i.key]]
     parts = [_block(i, states.get(i.key, ""), i.key in busy) for i in wanted]
     if sent is None:
-        parts.insert(0, _FULL)
+        parts.insert(0, head or _FULL)
     else:
         removed = sorted(set(sent) - set(now), key=_number)
         if removed:

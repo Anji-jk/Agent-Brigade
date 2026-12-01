@@ -1,0 +1,47 @@
+/* One turning ring for everything that is running or loading, and the Refresh arrow while it
+   refreshes. Finished and waiting things stay still. */
+@keyframes brigade-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* A running step of the pipeline: its ring (drawn by orchestrator/skin.css) turns. */
+.orch-node.orch-busy .orch-dot {
+  animation: brigade-spin 0.9s linear infinite;
+}
+
+/* Running chips (story card, run, task, agent) and loading words get the same ring. */
+#orchestrator .orch-chip.orch-busy:not(.ov-table .orch-chip)::before,
+.loading::before {
+  content: "";
+  display: inline-block;
+  flex: none;
+  width: 11px;
+  height: 11px;
+  margin-right: 6px;
+  vertical-align: -1px;
+  border-radius: 50%;
+  background: conic-gradient(from 15deg, #cdb8f6 0 38%, #b62cf5 46%, #4a12e0 100%);
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+  animation: brigade-spin 0.9s linear infinite;
+}
+
+/* The Overview's table already draws a sign in a running chip: that sign turns. */
+#orchestrator .ov-table .orch-chip.orch-busy::before {
+  animation: brigade-spin 0.9s linear infinite;
+}
+
+#orch-refresh.spinning .icon {
+  animation: brigade-spin 0.9s linear infinite;
+}
+
+/* People who ask for less motion get a slow turn: it still says "working". */
+@media (prefers-reduced-motion: reduce) {
+  .orch-node.orch-busy .orch-dot,
+  #orchestrator .orch-chip.orch-busy::before,
+  .loading::before,
+  #orch-refresh.spinning .icon {
+    animation-duration: 2.4s;
+  }
+}

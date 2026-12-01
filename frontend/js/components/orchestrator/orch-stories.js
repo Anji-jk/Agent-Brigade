@@ -30,7 +30,7 @@ Brigade.orchStories = (function () {
     head.append(title);
     node.append(head);
     if (newest.build_state === "not_started") {
-      const start = el("button", "btn btn-small btn-outline orch-start", "\u25B7 Start Story");
+      const start = el("button", "btn btn-small btn-outline orch-start run-go", "\u25B7 Start Story");
       start.type = "button";
       start.addEventListener("click", (event) => {
         event.stopPropagation();
@@ -49,14 +49,11 @@ Brigade.orchStories = (function () {
 
   /** Fills `box`; `needle` filters by key or title. */
   function render(box, stories, selectedKey, counts, on, needle) {
-    box.replaceChildren();
     const q = (needle || "").trim().toLowerCase();
     const shown = stories.filter((s) => s.runs.length && (s.key + " " + (s.summary || "")).toLowerCase().includes(q));
-    if (!shown.length) {
-      box.append(el("p", "empty", stories.length ? "No story matches." : "No approved story yet. Approve a plan in the Planning tab."));
-      return;
-    }
-    for (const story of shown) box.append(card(story, story.key === selectedKey, counts, on));
+    const none = stories.length ? "No story matches." : "No approved story yet. Approve a plan in the Planning tab.";
+    const cards = shown.map((story) => card(story, story.key === selectedKey, counts, on));
+    Brigade.dom.swap(box, ...(cards.length ? cards : [el("p", "empty", none)]));
   }
 
   return { render, money };

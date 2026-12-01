@@ -5,7 +5,6 @@ import json
 import pytest
 
 from core.trackers.errors import TrackerError
-from pipeline.publisher.agent.chat import ChatError
 from pipeline.publisher.agent.transcript import compactions, parse_transcript
 from pipeline.publisher.jira_copy.snapshot import JIRA_END, JIRA_START
 from pipeline.publisher.jira_copy.states import Facts
@@ -56,12 +55,12 @@ def test_a_checked_plan_comes_with_the_jira_it_was_made_from():
     assert "SMT-10" in turn.basis["named"] and "SMT-20" in turn.basis["text"]
 
 
-def test_a_copy_over_the_limit_stops_before_the_agent_runs():
-    fake = jira().add("SMT-50", "story", "Big", "SMT-2", "x" * 2000)
-    runner = FakeRunner()
-    with pytest.raises(ChatError, match="BRIGADE_PUBLISHER_JIRA_MAX_CHARS"):
-        make_chat(fake, runner, publisher_jira_max_chars=1000).send("Add")
-    assert runner.requests == []
+def test_a_copy_over_the_limit_is_never_cut_the_agent_picks_epics_instead():
+    fake = jira().add("SMT-50", "story", "Big", "SMT-2", "x" * 3000)
+    runner = FakeRunner("Which Epic?")
+    turn = make_chat(fake, runner, publisher_jira_max_chars=1500).send("Add")
+    assert turn.matched and "LARGE PROJECT" in runner.requests[0].prompt
+    assert "xxxx" not in runner.requests[0].prompt
 
 
 def test_jira_down_stops_before_the_agent_runs():

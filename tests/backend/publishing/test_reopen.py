@@ -25,7 +25,7 @@ def test_a_plan_with_nothing_to_publish_keeps_its_titles_when_reopened(world):
     assert "SMT-11" in plans[1]["before"] and "SMT-11" not in plans[0]["before"]
 
 
-def test_a_chat_without_saved_views_still_opens(world):
+def test_a_chat_without_saved_views_gets_its_titles_from_the_jira_copies(world):
     client, claude, jira = world
     existing(jira)
     claude.say(covered(["SMT-12"]))
@@ -34,4 +34,6 @@ def test_a_chat_without_saved_views_still_opens(world):
 
     opened = client.get(f"/api/publisher/sessions/{chat}").json()
 
-    assert "before" not in opened["bubbles"][1]["plan"]
+    before = opened["bubbles"][1]["plan"]["before"]  # read back from the Jira copy
+    assert before["SMT-10"]["summary"] == "Course waiting list"
+    assert before["SMT-12"]["parent"] == "SMT-10"

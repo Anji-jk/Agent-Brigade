@@ -59,6 +59,12 @@ class Settings(BaseSettings):
         400_000, ge=1000, validation_alias="BRIGADE_PUBLISHER_JIRA_MAX_CHARS"
     )
 
+    # How the Publisher reads Jira. auto: all of it while it fits, else the Epics it picks.
+    # matched_epics: always the Epics it picks.
+    publisher_jira_read: Literal["auto", "matched_epics"] = Field(
+        "matched_epics", validation_alias="BRIGADE_PUBLISHER_JIRA_READ"
+    )
+
     # Where things live
     data_dir: Path = Field(DEFAULT_DATA_DIR, validation_alias="BRIGADE_DATA_DIR")
     worktree_root: Path | None = Field(None, validation_alias="BRIGADE_WORKTREE_ROOT")

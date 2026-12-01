@@ -102,10 +102,23 @@ def check_against_jira(
 ) -> list[str]:
     """Every key is real, new work is new, and each change to existing work is safe."""
     found = [f"{k} does not exist in Jira." for k in sorted(_named_keys(plan) - set(view.by_key))]
-    found += _new_story_problems(plan, view, space)
+    found += _unread(plan, view) + _new_story_problems(plan, view, space)
     for change in plan.updates:
         found += check_update(change, view, asked)
     return found
+
+
+def _unread(plan: Plan, view: JiraView) -> list[str]:
+    """In a large project nothing may be named, changed or built on that was not read whole."""
+    if view.readable is None:
+        return []
+    named = _named_keys(plan) | {s.epic for s in plan.stories}
+    for change in plan.updates:
+        named |= {change.story, *(e.key for e in change.subtask_edits)}
+    return [
+        f"{key} was not read in full: ask for its Epic with an epics block first, or leave it out."
+        for key in sorted((named & set(view.by_key)) - view.readable)
+    ]
 
 
 def check_plan(

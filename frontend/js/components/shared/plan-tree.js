@@ -69,7 +69,7 @@ Brigade.planTree = (function () {
     const full = plan || {};
     const changes = Brigade.planChanges;
     const points = Brigade.planCoverage.render(full, jiraSite, keyLabel);
-    root.append(...[changes.questions(full), points].filter(Boolean));
+    root.append(...[changes.scope(full), changes.questions(full), points].filter(Boolean));
     for (const update of full.updates || []) {
       const added = (update.new_subtasks || []).map(() => remaining.shift() || null);
       root.append(changes.updateCard(full, update, added, jiraSite, { keyLabel, details, icon }));

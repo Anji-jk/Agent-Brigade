@@ -5,9 +5,10 @@
 
 A chat is one Claude session: the first message starts it, every later message continues it with
 --resume. Every message goes with a copy of Jira: the whole space, or what changed since the
-copy the chat already has (`memory`). The reply may end with a plan block; it is taken out and
-checked by the guard against that same copy. Saving chats, proposals and memory, knowing what
-Brigade planned or is building, and publishing after Confirm belong to the backend service.
+copy the chat already has (`memory`); a large project goes Epic by Epic (reading.py). The
+reply may end with a plan block; it is checked by the guard against what the agent was sent.
+Saving chats, proposals and memory, knowing what Brigade planned or is building, and
+publishing after Confirm belong to the backend service.
 """
 
 import argparse
@@ -21,9 +22,10 @@ from core.settings import Settings, get_settings
 from core.trackers.errors import TrackerError
 from core.trackers.jira.backlog import read_backlog
 from core.trackers.jira.client import JiraClient
-from pipeline.publisher.jira_copy.snapshot import render
+from pipeline.publisher.agent.reading import MAX_EPIC_ROUNDS, SYSTEM_MARKER, ChatError, Reading
 from pipeline.publisher.jira_copy.states import NO_FACTS, Facts
 from pipeline.publisher.jira_copy.view import JiraView, view_of
+from pipeline.publisher.plan.blocks import find_epics_block
 from pipeline.publisher.plan.guard import (
     ALLOWED_COMMANDS,
     Plan,
@@ -40,11 +42,6 @@ REPO_ROOT = Path(__file__).resolve().parents[3]  # the Agent-Brigade folder
 AGENT = "publisher"
 FIX_ROUNDS = 1  # times the agent is asked to correct a plan the guard refused
 MAX_MESSAGE_CHARS = 200_000
-SYSTEM_MARKER = "[Message from the Brigade system, not from the user]"  # hidden in previous chats
-
-
-class ChatError(Exception):
-    """The message cannot be sent (empty, too long, settings missing)."""
 
 
 def fix_prompt(problems: tuple[str, ...]) -> str:
@@ -69,6 +66,9 @@ class Turn:
     sent: dict[str, str] = field(default_factory=dict)  # the chat's memory of the Jira copy
     basis: dict | None = None  # the Jira the plan was made from, for the check at Confirm
     before: dict | None = None  # the existing items the plan names, for the review
+    matched: bool = False  # a large project: only the picked Epics were read
+    read_epics: dict[str, str] = field(default_factory=dict)  # Epic key -> why picked
+    scope: list | None = None  # the Epics read, for the review; None: all of Jira
 
 
 class PublisherChat:
@@ -94,11 +94,14 @@ class PublisherChat:
         facts: Facts = NO_FACTS,
         memory: Mapping[str, str] | None = None,
         asked: frozenset[str] = frozenset(),
+        matched: bool = False,
+        read_epics: Mapping[str, str] | None = None,
     ) -> Turn:
         """Send a message. No session id starts a new chat; a session id continues that one.
 
         `memory`: what the chat already has of Jira; None sends the full copy. `asked`: the
-        Sub-task keys asked about in earlier replies."""
+        Sub-task keys asked about in earlier replies. `matched`, `read_epics`: whether the
+        chat reads Epic by Epic, and the Epics it has read."""
         message = message.strip()
         if not message:
             raise ChatError("The message is empty.")
@@ -109,35 +112,47 @@ class PublisherChat:
             raise ChatError("JIRA_PROJECT_KEY is empty in .env.")
 
         resume = session_id is not None
-        view = self._read_jira(space, facts)
-        copy, sent = self._copy(view, memory if resume else None)
-        reply = self._ask(f"{message}\n\n{copy}", session_id or self._new_session_id(), resume)
-        cost = reply.cost_usd
+        reading = Reading(
+            self._read_jira(space, facts),
+            self._settings.publisher_jira_max_chars,
+            self._settings.publisher_jira_read,
+            matched,
+            read_epics or {},
+            memory if resume else None,
+        )
+        prompt = f"{message}\n\n{reading.copy()}"
+        talk = _Talk(self._ask, reading)
+        reply = talk.say(prompt, session_id or self._new_session_id(), resume)
         check: PlanCheck | None = None
         block = find_plan_block(reply.text)
         if block is not None:
-            check = check_plan(block, view, space, asked)
+            check = check_plan(block, reading.checked_view(), space, asked)
             for _ in range(FIX_ROUNDS):
                 if check.ok or not check.fixable:
                     break
-                reply = self._ask(fix_prompt(check.problems), reply.session_id, True)
-                cost = _add(cost, reply.cost_usd)
+                reply = talk.say(fix_prompt(check.problems), reply.session_id, True)
                 block = find_plan_block(reply.text)
                 if block is None:
                     check = PlanCheck(None, ("The corrected reply has no plan block.",))
                     break
-                check = check_plan(block, view, space, asked)
+                check = check_plan(block, reading.checked_view(), space, asked)
+        if find_epics_block(reply.text) is not None and block is None:
+            check = PlanCheck(None, ("The Publisher kept asking for Epics without a plan.",))
 
         plan = check.plan if check and check.ok else None
+        view = reading.view
         return Turn(
             session_id=reply.session_id,
             reply=without_plan_block(reply.text),
             plan=plan,
             problems=check.problems if check else (),
-            cost_usd=cost,
-            sent=sent,
+            cost_usd=talk.cost,
+            sent=dict(reading.sent or {}),
             basis=basis_of(plan, view) if plan else None,
             before=before_of(plan, view) if plan else None,
+            matched=reading.matched,
+            read_epics=dict(reading.read),
+            scope=reading.scope(),
         )
 
     def _read_jira(self, space: str, facts: Facts) -> JiraView:
@@ -147,18 +162,6 @@ class PublisherChat:
             return view_of(read_backlog(client, space), facts)
         finally:
             client.close()
-
-    def _copy(self, view: JiraView, memory: Mapping[str, str] | None) -> tuple[str, dict[str, str]]:
-        full, sent = render(view.items, view.states, view.busy, None)
-        limit = self._settings.publisher_jira_max_chars
-        if len(full) > limit:
-            raise ChatError(
-                f"The copy of Jira is {len(full)} characters, over the limit of {limit} "
-                "(BRIGADE_PUBLISHER_JIRA_MAX_CHARS in .env). Nothing was sent."
-            )
-        if memory is None:
-            return full, sent
-        return render(view.items, view.states, view.busy, memory)
 
     def _ask(self, prompt: str, session_id: str, resume: bool) -> AgentReply:
         return self._runner.run(
@@ -171,6 +174,30 @@ class PublisherChat:
                 allowed_bash=ALLOWED_COMMANDS,
             )
         )
+
+
+class _Talk:
+    """The agent calls of one turn: sends the Epics it asks for, and adds up the cost."""
+
+    def __init__(self, ask: Callable[[str, str, bool], AgentReply], reading: Reading) -> None:
+        self._ask, self._reading = ask, reading
+        self._rounds = 0
+        self.cost: float | None = None
+
+    def say(self, prompt: str, session_id: str, resume: bool) -> AgentReply:
+        reply = self._call(prompt, session_id, resume)
+        while self._reading.matched and find_plan_block(reply.text) is None:
+            wanted = find_epics_block(reply.text)
+            if wanted is None or self._rounds >= MAX_EPIC_ROUNDS:
+                break
+            self._rounds += 1
+            reply = self._call(self._reading.answer(wanted), reply.session_id, True)
+        return reply
+
+    def _call(self, prompt: str, session_id: str, resume: bool) -> AgentReply:
+        reply = self._ask(prompt, session_id, resume)
+        self.cost = _add(self.cost, reply.cost_usd)
+        return reply
 
 
 def _add(a: float | None, b: float | None) -> float | None:
