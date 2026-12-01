@@ -156,10 +156,18 @@ def removing(content):
 
 @pytest.mark.parametrize("content", ["# removed\n", None])
 def test_a_removal_in_a_listed_file_is_allowed_and_reviewed(tmp_path, content):
-    repo, config, engine = team_project(tmp_path, files=("src/a.py", "tests/test_old.py"))
+    repo, config, engine = team_project(
+        tmp_path, files=("src/a.py", "tests/test_old.py"), notes="Remove test_old."
+    )
     result = run(repo, config, engine, removing(content))
     assert result.weakened == [] and result.reviewed_tests == ["tests/test_old.py"]
     assert "(removed, replaced by tests/test_new.py::test_new)" in tr.format_tester(result)
+
+
+def test_a_removal_in_a_plan_without_notes_is_a_violation(tmp_path):
+    repo, config, engine = team_project(tmp_path, files=("src/a.py", "tests/test_old.py"))
+    result = run(repo, config, engine, removing(None))
+    assert any("has no notes that call for it" in line for line in result.weakened)
 
 
 def test_a_removal_in_an_unlisted_file_is_a_violation(tmp_path):

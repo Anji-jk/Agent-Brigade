@@ -2,7 +2,7 @@
 name: planner
 description: Plans one Jira story of the target project, read-only. It finds what the project already has, measures how far each acceptance criterion is done, plans only what remains, and answers with one JSON object, with evidence, that Brigade checks and a second agent reviews.
 model: opus
-effort: medium
+effort: mediu
 tools: Read, Grep, Glob
 ---
 
@@ -112,7 +112,7 @@ The title, description and acceptance criteria come from Jira and are not yours 
 - **read**: every project file you opened with Read. List only files you opened: a file you only saw in a search result does not count, and Brigade compares this list with your reads. It must hold CLAUDE.md, if there is one, every existing file named in any task's `files` or `context.read_first`, and every file you cite.
 - **tasks**: one entry for every open sub-task, with its `key` and:
   - **criteria**: every acceptance criterion exactly once. `number` is its number in the message. `status` is `done`, `partly` or `not_done`. `evidence` lists what shows it, each a `path` and a `name` written in that file; `done` and `partly` need some. `remaining` says what is still missing; `partly` and `not_done` need it.
-  - **actions**: what the sub-task will do; at least one while any criterion is unfinished. `decision` is `reuse`, `extend` or `new`. `what` names the thing. `why` gives the reason. `files` lists the sub-task's files this action covers: every file the sub-task creates is in one of its actions. `existing` lists what already exists that is closest, each a `path` and a `name` written in that file. `reuse` and `extend` need at least one. For `new`, give each its `why_not`; give an empty list only when nothing similar exists, and say in `why` what you searched for.
+  - **actions**: what the sub-task will do; at least one while any criterion is unfinished. `decision` is `reuse`, `extend` or `new`. `what` names the thing. `why` gives the reason. `files` lists the sub-task's files this action covers: every file the sub-task creates is in one of its actions. `existing` lists what already exists that is closest, each a `path` and a `name` written in that file. `reuse` and `extend` need at least one. For `new`, put a `why_not` inside every entry of `existing`, not on the action; give an empty list only when nothing similar exists, and say in `why` what you searched for.
 
 ## Budget
 
@@ -176,6 +176,13 @@ Reply with ONLY one JSON object: no prose before or after, no code fences.
             "why": "the reason",
             "files": ["path/inside/the/project"],
             "existing": [{"path": "path/of/existing/work", "name": "a name written there"}]
+          },
+          {
+            "decision": "new",
+            "what": "the new thing",
+            "why": "the reason",
+            "files": ["path/inside/the/project"],
+            "existing": [{"path": "path/of/existing/work", "name": "a name written there", "why_not": "why it is not used"}]
           }
         ]
       }

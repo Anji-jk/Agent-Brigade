@@ -110,6 +110,7 @@ def _measure(result: TesterResult, inputs: Inputs, asked: Asked, wrote: list[str
         wrote,
         removals=[(e.test, e.replaced_by) for e in declared if e.kind == "removed"],
         task_files=inputs.task.get("files", []),
+        task_notes=(inputs.task.get("context") or {}).get("notes") or "",
     )
     if report is None:
         return

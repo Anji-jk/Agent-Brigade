@@ -21,7 +21,7 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from core.files.atomic import write_json_atomic
+from core.files.atomic import remove_file, write_json_atomic
 from core.runs import STORY_KEY_PATTERN, utc_now
 
 FOLDER = "control"
@@ -54,7 +54,7 @@ def agent_record_path(run_dir: Path, key: str) -> Path:
 
 def unsettle(run_dir: Path, key: str) -> None:
     """Take back a Stop (Continue): the task is no longer stopped. Used only by Continue."""
-    _path(run_dir, key, "json").unlink(missing_ok=True)
+    remove_file(_path(run_dir, key, "json"))
 
 
 def ask(run_dir: Path, key: str, action: str, reason: str | None = None) -> None:
@@ -93,7 +93,7 @@ def reason_of(run_dir: Path, key: str) -> str | None:
 
 
 def clear_request(run_dir: Path, key: str) -> None:
-    request_path(run_dir, key).unlink(missing_ok=True)
+    remove_file(request_path(run_dir, key))
 
 
 def settle(

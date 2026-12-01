@@ -88,9 +88,9 @@ def test_the_page_and_its_files_are_served(client):
 
 
 SCRIPTS = [
-    "js/components/markdown.js",
-    "js/components/plan-tree.js",
-    "js/tabs/publisher.js",
+    "js/components/shared/markdown.js",
+    "js/components/shared/plan-tree.js",
+    "js/tabs/publisher/publisher.js",
     "js/app.js",
 ]
 

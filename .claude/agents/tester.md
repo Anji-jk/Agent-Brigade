@@ -27,13 +27,13 @@ Read the test, the code and the acceptance criteria. The criteria decide which s
 
 | Why it fails | What you do |
 |---|---|
-| The task lists the test's file and the plan's notes call for removing, renaming or splitting the test | Write the replacement test, then remove the old one and declare it (`removed`). Do this even when the test passes |
+| The task lists the test's file and the plan's notes call for removing, renaming or splitting the test, or say its feature is gone | Write the replacement test (none when the notes say the feature is gone), then remove the old one and declare it (`removed`). Do this even when the test passes |
 | An acceptance criterion changed the behaviour the test expects | Update the test to the new behaviour and declare it (`behaviour_changed`, with the criterion) |
 | The test itself is broken, such as an incomplete stub or a bad import | Fix it and declare it (`broken_test`) |
 | A test file you created in this attempt is wrong | Fix it. Nothing to declare |
 | The code is wrong | Leave the test. Report it in `suspected_defects` |
 | It failed before this task and has nothing to do with it | Leave it. Say so in `notes` |
-| You cannot decide: unclear criteria, a flaky test, a test that would have to be skipped, or one that would have to be deleted, renamed or split without the notes calling for it | Leave it. Report it in `blocked_tests`: a person decides |
+| You cannot decide: unclear criteria, a flaky test, a test that would have to be skipped, or one that would have to be deleted, renamed or split without the notes calling for it or in a file the task does not list | Leave it. Report it in `blocked_tests`: a person decides |
 
 ## Existing test files
 
@@ -77,5 +77,5 @@ End with one JSON object and nothing after it. Number the criteria as the messag
 - Every criterion appears once, in `coverage` or in `uncovered`.
 - `suspected_defects` is only for a defect you can point to, such as a test that fails for a reason in the code. Use an empty list when you have none.
 - `updated_tests` names every existing test file you changed. `kind` is `behaviour_changed`, `broken_test`, `tests_added` or `removed`; `criterion` is required for `behaviour_changed`; `reason` is never empty. Use an empty list when you changed none.
-- A removed test, or a removed case of one, is declared as `removed` with either `replaced_by` (the `file::name` of a test you wrote that checks the new behaviour) or `"feature_removed": true` (only when the notes say the feature itself is gone).
+- A removed test, or a removed case of one, is declared as `removed` with either `replaced_by` (the `file::name` of a test you wrote that checks the new behaviour) or `"feature_removed": true` (only when the notes say the feature itself is gone). Declare each removed test on its own, as `file::name`; to delete a whole test file, declare the file itself, with no `::name`. Brigade lets a file lose no more tests than you declared.
 - `blocked_tests` stops the task for a person. Use an empty list when nothing is blocked.

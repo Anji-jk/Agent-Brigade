@@ -121,21 +121,42 @@ def changes_lines(diff: str) -> bool:
     return False
 
 
+def test_id(name: str) -> str:
+    """A test name with its file written one way, so that two spellings of it compare equal."""
+    _, separator, rest = name.partition("::")
+    return test_file_of(name) + separator + rest.strip()
+
+
+def _names(text: str, name: str) -> bool:
+    """Is `name` written whole on a line of code, not only in a comment or a longer word?"""
+    whole = re.compile(rf"(?<!\w){re.escape(name)}(?!\w)")
+    return any(
+        whole.search(line)
+        for line in text.splitlines()
+        if not line.lstrip().startswith(("#", "//", "/*", "*"))
+    )
+
+
 def removal_problem(
     test: str,
     replaced_by: str | None,
     task_files: Iterable[str],
     written: Collection[str],
     text_of: Callable[[str], str | None],
+    *,
+    notes: str,
 ) -> str | None:
     """Why a declared removal of `test` is not allowed, or None.
 
-    The task must list the test's file. `replaced_by` is None when the feature itself is gone;
-    otherwise it names another test (file::name) in a test file the Tester wrote.
+    The task must list the test's file and have notes (whether they call for this removal is the
+    Reviewer's to judge). `replaced_by` is None when the feature itself is gone; otherwise it
+    names another test (file::name) in a test file the Tester wrote.
     """
     path = test_file_of(test)
     if not under(path, [place for place in task_files if place.strip()]):
         return f"{path}: a removal is declared, but the task does not list this file"
+    if not notes.strip():
+        return f"{path}: a removal is declared, but the plan has no notes that call for it"
     if replaced_by is None:
         return None
     file, separator, name = replaced_by.partition("::")
@@ -143,30 +164,33 @@ def removal_problem(
     name = name.rsplit("::", 1)[-1].split("[", 1)[0].strip()
     usable = (
         bool(separator and name)
-        and replaced_by != test
+        and test_id(replaced_by) != test_id(test)
         and file in {normalize(entry) for entry in written}
         and is_test_path(file)
     )
     text = text_of(file) if usable else None
-    if text is None or not holds_a_test(text) or name not in text:
+    if text is None or not holds_a_test(text) or not _names(text, name):
         return f"{test}: its replacement {replaced_by} is not a test the Tester wrote"
     return None
 
 
 def change_problems(
-    path: str, before: str, after: str | None, *, declared: bool, removal_allowed: bool = False
+    path: str, before: str, after: str | None, *, declared: bool, removable: int | None = 0
 ) -> list[str]:
     """Why the change to an existing test file is not allowed. `after` is None when deleted.
 
-    `removal_allowed` lets the file lose tests or be deleted; nothing else is waived.
+    `removable` is how many tests the file may lose (None: any number, the file itself is
+    declared removed). A deletion needs room for all of them; nothing else is waived.
     """
+    had = len(_HOLDS_A_TEST.findall(before))
     if after is None:
-        return [] if removal_allowed else [f"{path}: an existing test file was deleted"]
+        room = removable is None or (removable > 0 and had <= removable)
+        return [] if room else [f"{path}: an existing test file was deleted"]
     problems = []
     if not declared:
         problems.append(f"{path}: it was changed without a declaration")
-    had, has = len(_HOLDS_A_TEST.findall(before)), len(_HOLDS_A_TEST.findall(after))
-    if has < had and not removal_allowed:
+    has = len(_HOLDS_A_TEST.findall(after))
+    if removable is not None and had - has > removable:
         problems.append(f"{path}: it declares fewer tests than before ({had} before, {has} now)")
     if len(_SKIP.findall(after)) > len(_SKIP.findall(before)):
         problems.append(f"{path}: a skip or focus marker was added")

@@ -84,7 +84,7 @@ def test_a_planned_removal_passes_and_an_unlisted_one_does_not(tmp_path):
     def run(task_files):
         return c.tester_changes(
             repo, ["tests/test_a.py"], changed_paths(repo),
-            removals=removals, task_files=task_files,
+            removals=removals, task_files=task_files, task_notes="Remove test_a.",
         )  # fmt: skip
 
     assert run(["tests/test_a.py"]) == ([], ["tests/test_a.py"])
@@ -93,3 +93,23 @@ def test_a_planned_removal_passes_and_an_unlisted_one_does_not(tmp_path):
         "tests/test_a.py: a removal is declared, but the task does not list this file",
         "tests/test_a.py: an existing test file was deleted",
     ]
+
+
+def test_one_declared_removal_does_not_let_a_file_lose_more_tests(tmp_path):
+    three = "".join(f"def test_{n}():\n    assert 1\n" for n in ("a", "b", "c"))
+    repo = repo_with(tmp_path, {"tests/test_a.py": three})
+    write(repo, "tests/test_a.py", "def test_c():\n    assert 1\n")
+    write(repo, "tests/test_new.py", "def test_new():\n    assert 2\n")
+
+    def run(*names):
+        removals = [(name, "tests/test_new.py::test_new") for name in names]
+        return c.tester_changes(
+            repo, ["tests/test_a.py"], changed_paths(repo),
+            removals=removals, task_files=["tests/test_a.py"], task_notes="Remove them.",
+        )[0]  # fmt: skip
+
+    lost = ["tests/test_a.py: it declares fewer tests than before (3 before, 1 now)"]
+    assert run("tests/test_a.py::test_a") == lost
+    assert run("tests/test_a.py::test_a", "./tests/test_a.py::test_a") == lost
+    assert run("tests/test_a.py::test_a", "tests/test_a.py::test_b") == []
+    assert run("tests/test_a.py") == []  # the file itself is declared
