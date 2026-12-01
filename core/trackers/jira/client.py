@@ -2,7 +2,7 @@
 
 Read: who am I, a project, issue types, search, one issue, epics of a project, and the raw
 JSON of searches and issues (for readers that need fields Issue does not keep, such as links).
-Write: see writes.py (create an issue, move one, change labels, add a comment).
+Write: see writes.py (create or edit an issue, move one, change labels, add a comment).
 """
 
 import time

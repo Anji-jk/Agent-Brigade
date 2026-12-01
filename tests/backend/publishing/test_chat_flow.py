@@ -1,5 +1,6 @@
 """Publisher chats: a proposal, a new message, confirming it and the chats listed."""
 
+from pipeline.publisher.jira_copy.snapshot import strip_copy
 from pipeline.publisher.plan.publish import NOTE_START
 from pipeline.runner.agent_types import AgentError
 from tests.backend.publishing.publisher_setup import proposal, start
@@ -62,11 +63,11 @@ def test_the_agent_is_told_once_what_confirm_created(world):
     client.post(f"/api/publisher/sessions/{chat}/messages", data={"text": "Now the docs"})
     client.post(f"/api/publisher/sessions/{chat}/messages", data={"text": "Thanks"})
 
-    told = claude.requests[1].prompt
+    told = strip_copy(claude.requests[1].prompt)
     assert told.startswith(NOTE_START) and told.endswith("Now the docs")
     assert "- story SMT-100 under SMT-2: Certificate expiry reminder" in told
     assert "- sub-task SMT-102 under SMT-100: Documentation: Docs" in told
-    assert claude.requests[2].prompt == "Thanks"  # already told: not repeated
+    assert strip_copy(claude.requests[2].prompt) == "Thanks"  # already told
 
 
 def test_open_chat_shows_what_the_user_saw_and_what_was_created(world):
@@ -121,7 +122,7 @@ def test_a_confirm_that_creates_nothing_withdraws_the_proposal(world):
 
     body = client.post(f"/api/publisher/sessions/{chat}/confirm").json()
     assert body["ok"] is False and body["created"] == [] and body["record_id"] is None
-    assert "already exists under SMT-2 as SMT-9" in body["error"]
+    assert "Jira changed since this plan (added: SMT-9)" in body["error"]
     assert client.get(f"/api/publisher/sessions/{chat}").json()["records"] == []
 
 

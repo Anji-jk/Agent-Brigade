@@ -65,3 +65,4 @@ class ChatView:
     proposal: dict | None
     records: list[PublishRecord]  # confirmed, oldest first
     files: list[uploads.StoredFile]  # every document attached in this chat
+    shown: dict[str, dict]  # what each plan showed of existing work (chat_memory.py)

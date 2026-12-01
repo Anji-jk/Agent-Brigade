@@ -54,6 +54,11 @@ class Settings(BaseSettings):
     # The project's docs folder, relative to its root (e.g. docs). Empty = it has none.
     docs_dir: str = Field("docs", validation_alias="BRIGADE_DOCS_DIR")
 
+    # The largest copy of Jira the Publisher is sent. Over it, Brigade stops: never a part.
+    publisher_jira_max_chars: int = Field(
+        400_000, ge=1000, validation_alias="BRIGADE_PUBLISHER_JIRA_MAX_CHARS"
+    )
+
     # Where things live
     data_dir: Path = Field(DEFAULT_DATA_DIR, validation_alias="BRIGADE_DATA_DIR")
     worktree_root: Path | None = Field(None, validation_alias="BRIGADE_WORKTREE_ROOT")

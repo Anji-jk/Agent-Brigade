@@ -44,6 +44,20 @@ class JiraWrites:
             raise JiraError(f"Jira did not return a key for '{summary}'.")
         return str(key)
 
+    def edit_issue(
+        self, key: str, summary: str | None = None, description: dict | None = None
+    ) -> None:
+        """Change a title and/or description. `description` is Jira's own document, so the
+        parts the caller did not touch keep their formatting."""
+        fields: dict[str, Any] = {}
+        if summary is not None:
+            fields["summary"] = summary[:MAX_SUMMARY_CHARS]
+        if description is not None:
+            fields["description"] = description
+        if not fields:
+            raise ValueError("edit_issue needs a summary or a description.")
+        self.request("PUT", f"/issue/{key}", {"fields": fields})
+
     def add_blocks_link(self, blocker: str, blocked: str) -> None:
         """Make `blocked` "is blocked by" `blocker`.
 

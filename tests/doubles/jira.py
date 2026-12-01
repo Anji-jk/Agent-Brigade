@@ -22,6 +22,9 @@ class FakeJira:
         self.down = False  # True: every call fails as if Jira were unreachable
         self.fail_create_at: int | None = None  # the n-th create (1-based) answers 400
         self.creates = 0
+        self.edits = 0
+        self.fail_edit_at: int | None = None  # the n-th edit (1-based) answers 400
+        self.drop_connection_at_edit: int | None = None  # the n-th edit loses the connection
         self.comments: list[tuple[str, str]] = []  # (issue key, comment text)
         self.link_posts = 0
         self.fail_link_at: int | None = None  # the n-th link (1-based) answers 400
@@ -161,7 +164,10 @@ class FakeJira:
             self.moves.append((key, target))
             return httpx.Response(204)
         if request.method == "PUT" and "/issue/" in path:
-            fields = self.issues[path.rsplit("/", 1)[1]]["fields"]
+            key = path.rsplit("/", 1)[1]
+            if "fields" in payload:
+                return self._edit(key, payload["fields"])
+            fields = self.issues[key]["fields"]
             for edit in payload["update"]["labels"]:
                 if "add" in edit and edit["add"] not in fields["labels"]:
                     fields["labels"].append(edit["add"])
@@ -169,6 +175,15 @@ class FakeJira:
                     fields["labels"].remove(edit["remove"])
             return httpx.Response(204)
         return None
+
+    def _edit(self, key: str, changes: dict) -> httpx.Response:
+        self.edits += 1
+        if self.edits == self.fail_edit_at:
+            return httpx.Response(400, json={"errorMessages": ["cannot edit"]})
+        if self.edits == self.drop_connection_at_edit:
+            raise httpx.ReadError("connection lost")
+        self.issues[key]["fields"].update(copy.deepcopy(changes))
+        return httpx.Response(204)
 
     def _link(self, body: dict) -> httpx.Response:
         """Jira's names are the wrong way round: the blocker is the inwardIssue."""
@@ -189,6 +204,8 @@ class FakeJira:
         key = f"{fields['project']['key']}-{self.next_number}"
         self.next_number += 1
         self.add(key, kind, fields["summary"], (fields.get("parent") or {}).get("key"))
+        if "description" in fields:
+            self.issues[key]["fields"]["description"] = fields["description"]
         self.issues[key]["fields"]["labels"] = fields.get("labels", [])
         return httpx.Response(201, json={"key": key})
 

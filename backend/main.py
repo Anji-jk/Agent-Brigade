@@ -73,7 +73,9 @@ def create_app(
             sync_env_project(session, settings)
         app.state.engine = engine
         agents = runner or ClaudeCliRunner()
-        app.state.publisher = PublisherService(settings, engine, agents, jira_factory, claude_home)
+        app.state.publisher = PublisherService(
+            settings, engine, agents, jira_factory, claude_home, lines=command_line
+        )
         app.state.planning = PlanningService(
             settings, engine, agents, jira_factory, planning_executor
         )

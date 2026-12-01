@@ -72,9 +72,58 @@
   font-size: 13.5px;
 }
 
-.md ul {
+.md ul,
+.md ol {
   margin: 0 0 8px;
   padding-left: 22px;
+}
+
+.md-table {
+  margin: 4px 0 10px;
+  overflow-x: auto;
+}
+
+.md table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.md th,
+.md td {
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.md th {
+  background: var(--accent-soft);
+  font-weight: 600;
+}
+
+.md pre {
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--code);
+  overflow-x: auto;
+}
+
+.md pre code {
+  padding: 0;
+  background: none;
+}
+
+.md blockquote {
+  margin: 0 0 8px;
+  padding-left: 10px;
+  border-left: 3px solid var(--line-strong);
+}
+
+.md hr {
+  margin: 10px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
 }
 
 .md code {

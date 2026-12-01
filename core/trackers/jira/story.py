@@ -57,7 +57,7 @@ def check_story_key(key: str, space: str | None = None) -> str:
     return key
 
 
-def _links(fields: dict[str, Any]) -> tuple[Link, ...]:
+def item_links(fields: dict[str, Any]) -> tuple[Link, ...]:
     links: list[Link] = []
     for link in fields.get("issuelinks") or []:
         if not isinstance(link, dict):
@@ -96,7 +96,7 @@ def _item(data: dict[str, Any], client: JiraClient) -> WorkItem:
         labels=tuple(str(x) for x in fields.get("labels") or []),
         priority=(fields.get("priority") or {}).get("name"),
         url=client.browse_url(key),
-        links=_links(fields),
+        links=item_links(fields),
         acceptance_criteria=acceptance_criteria(description),
     )
 

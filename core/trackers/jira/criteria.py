@@ -42,7 +42,7 @@ def acceptance_criteria(description: str) -> str | None:
     found: list[str] = []
     inside = False
     for line in description.splitlines():
-        label, rest = _label(line)
+        label, rest = line_label(line)
         if label == "acceptance criteria":
             inside = True
             if rest:
@@ -59,7 +59,7 @@ def acceptance_criteria(description: str) -> str | None:
     return "\n".join(line[indent:] for line in lines).strip() or None
 
 
-def _label(line: str) -> tuple[str | None, str]:
+def line_label(line: str) -> tuple[str | None, str]:
     """(the known label this line starts with, the text after it), or (None, "")."""
     for pattern in (_HEADING_LINE, _LABEL_LINE):
         match = pattern.match(line)

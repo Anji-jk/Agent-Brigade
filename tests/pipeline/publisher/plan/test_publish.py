@@ -1,14 +1,18 @@
 import json
-from pathlib import Path
 
 import pytest
 
 from pipeline.publisher.agent import transcript
 from pipeline.publisher.agent.transcript import parse_transcript
+from pipeline.publisher.jira_copy.states import Facts
 from pipeline.publisher.plan import publish as publish_module
 from pipeline.publisher.plan.guard import Plan, PlannedStory, PlannedSubtask
-from pipeline.publisher.plan.publish import created_note, publish, work_types
+from pipeline.publisher.plan.publish import created_note, work_types
+from pipeline.publisher.plan.publish import publish as publish_plan
+from pipeline.publisher.plan.stale import basis_of
 from tests.doubles.jira import FakeJira
+from tests.pipeline.publisher.plan.plan_setup import plan as plan_json
+from tests.pipeline.publisher.plan.plan_setup import story, view
 
 CRITERIA = "Acceptance criteria:\n- done"
 
@@ -40,6 +44,12 @@ def jira():
     )
 
 
+def publish(made, jira, basis=None):
+    """Publish `made` as proposed from the Jira there is now (or from `basis`)."""
+    basis = basis or basis_of(made, view(jira, Facts()))
+    return publish_plan(made, jira.client(), "SMT", basis)
+
+
 def created_requests(jira):
     return [
         body["fields"]
@@ -49,7 +59,7 @@ def created_requests(jira):
 
 
 def test_stories_then_their_subtasks_are_created_and_read_back(jira):
-    result = publish(plan(stories=2, subtasks=2), jira.client(), "SMT")
+    result = publish(plan(stories=2, subtasks=2), jira)
 
     assert result.ok and result.keys == [
         "SMT-100",
@@ -84,7 +94,7 @@ def test_the_space_names_for_sub_tasks_are_used(jira):
 
 def test_a_space_without_sub_tasks_creates_nothing(jira):
     jira.issue_types.pop()
-    result = publish(plan(), jira.client(), "SMT")
+    result = publish(plan(), jira)
     assert (
         result.created == []
         and result.error is not None
@@ -93,30 +103,32 @@ def test_a_space_without_sub_tasks_creates_nothing(jira):
 
 
 def test_jira_is_checked_again_before_anything_is_created(jira):
+    before = basis_of(plan(), view(jira))
     jira.add("SMT-50", "story", "Story 1", "SMT-2")  # someone created it after the proposal
-    result = publish(plan(), jira.client(), "SMT")
+    result = publish(plan(), jira, before)
     assert result.created == [] and created_requests(jira) == []
     assert result.error is not None
-    assert result.error.startswith("Nothing was created.") and "SMT-50" in result.error
+    assert result.error.startswith("Nothing was published.") and "SMT-50" in result.error
 
 
 def test_a_failure_part_way_stops_and_says_what_exists(jira):
     jira.fail_create_at = 3  # story, sub-task 1, then sub-task 2 fails
-    result = publish(plan(stories=2, subtasks=2), jira.client(), "SMT")
+    result = publish(plan(stories=2, subtasks=2), jira)
 
     assert not result.ok and result.keys == ["SMT-100", "SMT-101"]
     assert len(created_requests(jira)) == 3  # nothing after the failure
     assert result.error is not None
-    assert "Stopped while creating sub-task 'Story 1 task 2' under SMT-100" in result.error
-    assert "Created before the stop: SMT-100, SMT-101. Nothing was deleted." in result.error
+    assert "Stopped at create 'Story 1 task 2' (not done)" in result.error
+    assert "Done before the stop: SMT-100, SMT-101. Nothing was deleted" in result.error
     assert not any(method == "DELETE" for method, _, _ in jira.requests)
 
 
 def test_jira_down_creates_nothing(jira):
+    before = basis_of(plan(), view(jira))
     jira.down = True
-    result = publish(plan(), jira.client(), "SMT")
+    result = publish(plan(), jira, before)
     assert result.created == [] and result.error is not None
-    assert result.error.startswith("Nothing was created.")
+    assert result.error.startswith("Nothing was published.")
 
 
 def test_an_item_read_back_differently_is_reported(jira, monkeypatch):
@@ -130,13 +142,13 @@ def test_an_item_read_back_differently_is_reported(jira, monkeypatch):
         return response
 
     monkeypatch.setattr(jira, "_create", wrong_parent)
-    result = publish(plan(subtasks=1), jira.client(), "SMT")
+    result = publish(plan(subtasks=1), jira)
     assert result.mismatches == ["SMT-101 has parent SMT-20, planned SMT-100."]
     assert not result.ok
 
 
 def test_the_note_for_the_agent_lists_what_was_created_and_is_hidden_in_previous_chats(jira):
-    result = publish(plan(subtasks=1), jira.client(), "SMT")
+    result = publish(plan(subtasks=1), jira)
     note = created_note(result)
     assert note.splitlines() == [
         publish_module.NOTE_START,
@@ -152,17 +164,20 @@ def test_the_note_for_the_agent_lists_what_was_created_and_is_hidden_in_previous
 
 def test_the_note_after_a_failure_says_so(jira):
     jira.fail_create_at = 1
-    note = created_note(publish(plan(), jira.client(), "SMT"))
+    note = created_note(publish(plan(), jira))
     assert "- nothing was created" in note and "Stopped:" in note
 
 
-SAMPLE = Path(__file__).parents[1] / "fixtures" / "transcript_sample.jsonl"
+TITLE = "Email employees 30 days before a certificate expires"
 
 
 @pytest.fixture
 def command(jira, monkeypatch):
-    """The command, reading the real sample chat and talking to the fake Jira."""
-    bubbles = parse_transcript(SAMPLE.read_text(encoding="utf-8").splitlines())
+    """The command, reading a chat with a plan and talking to the fake Jira."""
+    block = plan_json(story(TITLE, closest=None))
+    said = [{"type": "text", "text": f"```plan\n{block}\n```"}]
+    answer = {"role": "assistant", "id": "m1", "content": said}
+    bubbles = parse_transcript([json.dumps({"type": "assistant", "message": answer})])
     monkeypatch.setattr(transcript, "read_chat", lambda _session: bubbles)
     monkeypatch.setattr(
         publish_module, "get_settings", lambda: type("S", (), {"jira_project_key": "SMT"})()
@@ -175,13 +190,13 @@ def command(jira, monkeypatch):
 def test_the_command_is_a_dry_run_without_yes(command, capsys):
     assert publish_module.main(["--session", "36849025-aeb6-40c9-8d9d-c6ed4d200016"]) == 0
     out = capsys.readouterr().out
-    assert "Story under SMT-2: Email employees 30 days before a certificate expires" in out
-    assert out.count("  Sub-task:") == 3 and "Dry run: nothing created" in out
+    assert f"Story under SMT-2: {TITLE}" in out
+    assert out.count("  Sub-task:") == 2 and "Dry run: nothing created" in out
     assert command.creates == 0
 
 
 def test_the_command_creates_the_last_plan_of_the_chat_under_a_test_epic(command, capsys):
     code = publish_module.main(["--session", "x", "--epic", "smt-7", "--yes"])
     out = capsys.readouterr().out
-    assert code == 0 and command.creates == 4
+    assert code == 0 and command.creates == 3
     assert "Created story SMT-100 under SMT-7" in out and "read back from Jira as planned" in out

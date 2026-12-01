@@ -23,6 +23,7 @@ from pathlib import Path
 
 from pipeline.publisher.agent.attachments import split_files
 from pipeline.publisher.agent.chat import REPO_ROOT, SYSTEM_MARKER
+from pipeline.publisher.jira_copy.snapshot import strip_copy
 from pipeline.publisher.plan.guard import find_plan_block, without_plan_block
 from pipeline.publisher.plan.publish import NOTE_END, NOTE_START
 
@@ -114,10 +115,10 @@ class _Builder:
         self._replaces_last = False  # the next answer replaces the last (after a fix request)
 
     def user(self, record: dict, content: object) -> None:
-        if record.get("isMeta") or _is_tool_result(content):
+        if record.get("isMeta") or record.get("isCompactSummary") or _is_tool_result(content):
             return
         self.close_answer()
-        text = "\n\n".join(_texts(content)).strip()
+        text = strip_copy("\n\n".join(_texts(content)).strip())
         if text.startswith(NOTE_START) and NOTE_END in text:  # what Confirm created: not typed
             text = text.split(NOTE_END, 1)[1].strip()
         if text.startswith(SYSTEM_MARKER):
@@ -163,6 +164,16 @@ def parse_transcript(lines: list[str]) -> list[Bubble]:
             builder.assistant(record, message)
     builder.close_answer()
     return builder.bubbles
+
+
+def compactions(path: Path) -> int:
+    """How often Claude Code has shortened this chat. After each time, the copy of Jira the
+    chat held may be gone, so a full one is sent again."""
+    lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    return sum(
+        r.get("type") == "system" and r.get("subtype") == "compact_boundary"
+        for r in _records(lines)
+    )
 
 
 def read_chat(

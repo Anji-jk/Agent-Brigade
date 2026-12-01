@@ -26,7 +26,9 @@ Brigade.publisher = (function () {
     $("send").disabled = busy;
     $("attach").disabled = busy;
     $("message").disabled = busy;
-    for (const button of document.querySelectorAll(".confirm")) button.disabled = busy;
+    for (const button of document.querySelectorAll(".confirm")) {
+      button.disabled = busy || button.classList.contains("blocked");
+    }
   }
 
   function setChat(chatId, displayId) {
@@ -85,17 +87,13 @@ Brigade.publisher = (function () {
   async function confirm(bubble, time, plan, bar, tree) {
     if (state.busy) return;
     setBusy(true);
-    bar.replaceChildren(el("span", "dots"), el("span", "muted", "Creating in Jira..."));
+    bar.replaceChildren(el("span", "dots"), el("span", "muted", "Publishing to Jira..."));
     try {
       const result = await api("POST", API + "/" + state.chatId + "/confirm");
       bar.remove();
-      if (result.created.length) {
-        const keys = result.created.map((c) => c.key);
-        tree.replaceWith(Brigade.planTree.render(plan, keys, state.jiraSite));
-        thread.notice(bubble, result.ok ? "ok" : "error", [thread.createdLinks(result.created)], time);
-      }
-      if (result.error) thread.notice(bubble, "error", [result.error], time);
-      if (result.mismatches.length) thread.notice(bubble, "error", result.mismatches, time);
+      const keys = result.created.map((c) => c.key);
+      if (keys.length) tree.replaceWith(Brigade.planTree.render(plan, keys, state.jiraSite));
+      thread.outcome(bubble, time, keys, result, result.ok);
       loadChats();
     } catch (error) {
       bar.replaceChildren(el("span", "muted", error.message));

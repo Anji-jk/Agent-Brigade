@@ -31,6 +31,14 @@ class CreatedOut(BaseModel):
     url: str
 
 
+class StepOut(BaseModel):
+    action: str  # create | edit | comment
+    summary: str
+    key: str
+    parent: str
+    status: str  # done | not done | unknown
+
+
 class ConfirmOut(BaseModel):
     chat_id: int
     record_id: int | None
@@ -38,6 +46,7 @@ class ConfirmOut(BaseModel):
     created: list[CreatedOut]
     error: str | None
     mismatches: list[str]
+    steps: list[StepOut]
 
 
 class ChatSummaryOut(BaseModel):

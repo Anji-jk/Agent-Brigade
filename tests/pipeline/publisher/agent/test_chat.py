@@ -16,8 +16,12 @@ CRITERIA = "Acceptance criteria:\n- done"
 
 def plan_reply(summary="Certificate expiry reminder", description=CRITERIA):
     block = {
+        "points": [{"id": "R1", "text": "a reminder"}],
+        "coverage": [{"point": "R1", "outcome": "new", "reason": "nothing has it"}],
         "stories": [
             {
+                "points": ["R1"],
+                "why_not": "Nothing is close.",
                 "epic": "SMT-2",
                 "summary": summary,
                 "description": description,
@@ -30,7 +34,7 @@ def plan_reply(summary="Certificate expiry reminder", description=CRITERIA):
                     },
                 ],
             }
-        ]
+        ],
     }
     return f"Story: {summary}\n  Sub-task: API\n\n```plan\n{json.dumps(block)}\n```"
 
@@ -55,8 +59,9 @@ def jira():
     return FakeJira().add("SMT-2", "epic", "Employee Profile")
 
 
-def make_chat(jira, runner):
+def make_chat(jira, runner, **extra):
     settings = Settings.model_construct(
+        **extra,
         jira_site_url=SITE,
         jira_email="a@b.c",
         jira_api_token=SecretStr("t"),
@@ -72,7 +77,7 @@ def test_a_new_chat_starts_a_claude_session(jira):
     request = runner.requests[0]
     assert request.agent == "publisher" and request.resume is False
     assert request.session_id == SESSION and request.allowed_bash == ALLOWED_COMMANDS
-    assert request.prompt == "Remind people before certificates expire"
+    assert request.prompt.startswith("Remind people before certificates expire\n\n")
     assert request.cwd == chat_module.REPO_ROOT
     assert turn.session_id == SESSION and turn.reply == "Which epic should this go under?"
     assert turn.plan is None and turn.problems == ()
@@ -123,14 +128,6 @@ def test_a_plan_for_an_epic_that_does_not_exist_is_refused(jira):
     wrong = plan_reply().replace("SMT-2", "SMT-99")
     turn = make_chat(jira, FakeRunner(wrong, wrong)).send("Add a reminder")
     assert turn.plan is None and turn.problems == ("Epic SMT-99 does not exist in space SMT.",)
-
-
-def test_jira_down_is_not_sent_to_the_agent_to_fix(jira):
-    jira.down = True
-    runner = FakeRunner(plan_reply())
-    turn = make_chat(jira, runner).send("Add a reminder")
-    assert len(runner.requests) == 1
-    assert turn.problems[0].startswith("Jira could not be checked")
 
 
 def test_a_failed_run_is_raised(jira):

@@ -1,0 +1,101 @@
+/* The requirement's points, grouped under their Story */
+.plan-coverage {
+  margin-bottom: 10px;
+}
+
+.plan-headline {
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.plan-outcome-group {
+  margin-top: 12px;
+}
+
+.plan-outcome-group > summary {
+  display: list-item;
+  cursor: pointer;
+}
+
+.plan-group {
+  margin-top: 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.plan-group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  background: var(--accent-soft);
+}
+
+.plan-group-title {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.plan-status {
+  padding: 1px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 11.5px;
+}
+
+.plan-status.finished {
+  border-color: var(--accent);
+  font-weight: 600;
+}
+
+.plan-point {
+  padding: 6px 14px;
+}
+
+.plan-point + .plan-point {
+  border-top: 1px solid var(--line);
+}
+
+.plan-point-text {
+  display: flex;
+  gap: 10px;
+  line-height: 1.5;
+}
+
+summary.plan-point-text {
+  cursor: pointer;
+  list-style: none;
+}
+
+summary.plan-point-text::after {
+  content: "+";
+  margin-left: auto;
+  opacity: 0.6;
+}
+
+details[open] > summary.plan-point-text::after {
+  content: "\2212";
+}
+
+.plan-point-id {
+  flex: none;
+  min-width: 28px;
+  opacity: 0.6;
+  font-size: 11.5px;
+}
+
+.plan-why,
+.plan-related {
+  margin: 4px 0 0 38px;
+  font-size: 12.5px;
+  opacity: 0.8;
+}
+
+.plan-related {
+  padding-left: 16px;
+}

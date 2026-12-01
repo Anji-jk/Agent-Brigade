@@ -2,7 +2,8 @@
 /*
 * The "JIRA Plan" tree of a proposal: Epic > Story > Sub-task, with type badges.
 * Before Confirm every Story and Sub-task carries a "New" badge; after Confirm the real Jira keys
-* replace them, as links. Keys come in creation order: each Story, then its Sub-tasks.
+* replace them, as links. Keys come in creation order: the new Sub-tasks of each update,
+* then each new Story and its Sub-tasks. Changes to existing work are drawn by plan-changes.js.
 */
 window.Brigade = window.Brigade || {};
  
@@ -65,6 +66,14 @@ Brigade.planTree = (function () {
     root.append(head);
  
     const remaining = (keys || []).slice();
+    const full = plan || {};
+    const changes = Brigade.planChanges;
+    const points = Brigade.planCoverage.render(full, jiraSite, keyLabel);
+    root.append(...[changes.questions(full), points].filter(Boolean));
+    for (const update of full.updates || []) {
+      const added = (update.new_subtasks || []).map(() => remaining.shift() || null);
+      root.append(changes.updateCard(full, update, added, jiraSite, { keyLabel, details, icon }));
+    }
     const byEpic = new Map();
     for (const story of (plan && plan.stories) || []) {
       const epic = String(story.epic || "").toUpperCase();
@@ -86,13 +95,17 @@ Brigade.planTree = (function () {
       for (const { story, storyKey, subKeys } of items) {
         const box = el("div", "plan-story");
         const row = el("div", "plan-story-row");
-        row.append(badge("story", "Story", "book"));
+        row.append(badge("story", storyKey ? "Story" : "New Story", "book"));
         const text = el("div", "plan-title");
         const name = el("b");
         name.append(keyLabel(storyKey, jiraSite), " " + (story.summary || ""));
         text.append(name, el("div", "muted", gist(story.description)));
         row.append(text);
         box.append(row, details(story.description));
+        if (story.why_not) {
+          const closest = story.closest ? " Closest: " + story.closest + "." : "";
+          box.append(el("div", "muted small", "Why not existing work: " + story.why_not + closest));
+        }
  
         const list = el("ul", "plan-subtasks");
         (story.subtasks || []).forEach((subtask, n) => {
@@ -114,18 +127,33 @@ Brigade.planTree = (function () {
     const stories = (plan && plan.stories) || [];
     const subtasks = stories.reduce((n, s) => n + (s.subtasks || []).length, 0);
     const word = (n, one, many) => n + " " + (n === 1 ? one : many);
-    return word(stories.length, "Story", "Stories") + ", " + word(subtasks, "Sub-task", "Sub-tasks");
+    const text = word(stories.length, "new Story", "new Stories") + ", " + word(subtasks, "Sub-task", "Sub-tasks");
+    const updates = (plan && plan.updates) || [];
+    if (!updates.length) return text;
+    const added = updates.reduce((n, u) => n + (u.new_subtasks || []).length, 0);
+    const edited = updates.reduce((n, u) => n + (u.subtask_edits || []).length, 0);
+    return word(updates.length, "updated Story", "updated Stories") + " (" + added + " added, " + edited + " edited), " + text;
   }
  
   /** The same plan, whatever extra fields or casing it was stored with. */
   function signature(plan) {
-    return JSON.stringify(
-      ((plan && plan.stories) || []).map((s) => [
+    const full = plan || {};
+    return JSON.stringify([
+      (full.stories || []).map((s) => [
         String(s.epic || "").toUpperCase(),
         s.summary,
         (s.subtasks || []).map((t) => t.summary),
       ]),
-    );
+      (full.updates || []).map((u) => [
+        String(u.story || "").toUpperCase(),
+        (u.edits || []).map((e) => e.replace),
+        u.add_criteria || [],
+        (u.subtask_edits || []).map((e) => String(e.key).toUpperCase()),
+        (u.new_subtasks || []).map((t) => t.summary),
+      ]),
+      (full.points || []).map((p) => p.text),
+      (full.questions || []).map((q) => q.text),
+    ]);
   }
  
   return { render, counts, signature, icon };

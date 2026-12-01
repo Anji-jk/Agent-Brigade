@@ -123,7 +123,7 @@ Three kinds of people use Agent Brigade. Each needs one part of it.
 
 ### 4.1 Main use cases
 
-1.  **Publish requirements.** Upload a transcript or paste text, review the proposed stories and sub-tasks, then confirm to create them in Jira.
+1.  **Publish requirements.** Upload a transcript or paste text, review the proposed changes and new items, then confirm to publish them to Jira.
 
 2.  **Plan a story.** Sync from Jira, check the story is ready, set an optional budget and get a plan. Approve it, or ask for a re-plan.
 
@@ -356,19 +356,27 @@ Ten core features make up the first release. Each is described with its key poin
 
 ### 10.1 Requirements to Jira (Publisher)
 
-A chat turns requirements into Jira stories and sub-tasks under existing epics.
+A chat turns requirements into changes to existing Jira stories and sub-tasks, and new stories under existing epics only for unrelated work.
 
 - Accepts typed text and uploaded transcripts or documents.
 
 - One remembered session per chat, so requirements can be refined over several messages.
 
-- Shows the full proposal before writing anything; only **Confirm** creates items in Jira.
+- Each message carries a copy of every epic, story and sub-task with its whole description (only changes after the first). Over the size limit, or if Jira cannot be read, nothing is sent.
+
+- Shows how each requirement point is handled, with old and new text for every edit; only **Confirm** writes to Jira. An open question blocks it.
+
+- Sub-tasks: unstarted ones may be edited; planned or started ones only after asking; Done ones never.
+
+- Confirm reads Jira again and publishes nothing if work was added, removed or reworded. A failure part-way stops and reports each step; nothing is deleted or undone.
 
 - A publish guard refuses:
 
   - unknown epics;
 
-  - duplicates;
+  - new stories or sub-tasks whose title already exists;
+
+  - unsafe edits: lost criteria, rewritten formatting, a story being planned or built;
 
   - sub-tasks without a description or acceptance criteria.
 
@@ -677,6 +685,7 @@ All settings come from environment variables, which are read from a .env file lo
 | BRIGADE_MAX_RETRIES   | Retries after a failed attempt                 | 0 to 5                    | no     |
 | BRIGADE_MAX_PARALLEL  | Sub-tasks running at once                      | 1 to 8, default 3         | no     |
 | BRIGADE_TEST_TIMEOUT  | Seconds a test run may take (extra)            | 60 to 86400, default 1200 | no     |
+| BRIGADE_PUBLISHER_JIRA_MAX_CHARS | Largest Jira copy the Publisher is sent | from 1000, default 400000 | no |
 | BRIGADE_TRACKER       | Which tracker to use (optional)                | jira (default) or github  | no     |
 
 **Loading rules**

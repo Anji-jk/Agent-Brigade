@@ -2,6 +2,7 @@
 
 import pytest
 
+from pipeline.publisher.jira_copy.snapshot import strip_copy
 from pipeline.publisher.plan.publish import NOTE_START
 from pipeline.runner.agent_types import AgentError
 from tests.backend.publishing.publisher_setup import docx_bytes, proposal  # noqa: F401
@@ -17,7 +18,7 @@ def test_an_attached_document_reaches_the_agent_and_is_kept(world, tmp_path):
     prompt = claude.requests[0].prompt
     assert prompt.startswith("Use this\n\n[Attached file: 01-Renewal Rules.docx]\n")
     assert "Send a reminder 30 days before expiry." in prompt
-    assert prompt.endswith("[End of attached file: 01-Renewal Rules.docx]")
+    assert strip_copy(prompt).endswith("[End of attached file: 01-Renewal Rules.docx]")
     stored = tmp_path / "data" / "uploads" / "PUB-000001" / "01-Renewal Rules.docx"
     assert stored.read_bytes() == data
 

@@ -5,8 +5,8 @@ Messages are sent as a form (multipart), so files can come with them: a `text` f
 number of `files` (at most 5, each .txt, .md, .docx or .pdf up to 10 MB).
 """
 
-import json
 from collections.abc import Callable
+from dataclasses import asdict
 from typing import Annotated, TypeVar
 
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
@@ -20,8 +20,10 @@ from backend.schemas.publisher import (
     CreatedOut,
     FileOut,
     RecordOut,
+    StepOut,
     TurnOut,
 )
+from backend.services.publishing.proposals import plan_of, replayed, shown
 from backend.services.publishing.publisher import (
     PublisherError,
     PublisherService,
@@ -62,19 +64,12 @@ def turn_out(result: TurnResult) -> TurnOut:
         chat_id=result.chat_id,
         display_id=display_id(result.chat_id),
         reply=turn.reply,
-        plan=turn.plan.as_dict() if turn.plan else None,
+        plan=plan_of(turn),
         counts=turn.plan.counts() if turn.plan else None,
         problems=list(turn.problems),
         proposal_id=result.proposal_id,
         cost_usd=turn.cost_usd,
     )
-
-
-def _plan(raw: str | None) -> dict | None:
-    try:
-        return json.loads(raw) if raw else None
-    except ValueError:
-        return None
 
 
 Text = Annotated[str, Form()]
@@ -140,6 +135,7 @@ def confirm(chat_id: int, request: Request) -> ConfirmOut:
         ],
         error=done.result.error,
         mismatches=done.result.mismatches,
+        steps=[StepOut(**asdict(step)) for step in done.result.steps],
     )
 
 
@@ -170,7 +166,7 @@ def open_chat(chat_id: int, request: Request) -> ChatOut:
                 role=b.role,
                 text=b.text,
                 timestamp=b.timestamp,
-                plan=_plan(b.plan),
+                plan=replayed(b.plan, view.shown),
                 files=[file_out(view.chat_id, name) for name in b.files],
             )
             for b in view.bubbles or []
@@ -181,7 +177,7 @@ def open_chat(chat_id: int, request: Request) -> ChatOut:
             RecordOut(
                 record_id=r.id,
                 confirmed_at=r.confirmed_at,
-                plan=r.proposed_items if isinstance(r.proposed_items, dict) else None,
+                plan=shown(r.proposed_items),
                 created_keys=[k for k in (r.created_keys or "").split(",") if k],
             )
             for r in view.records

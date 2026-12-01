@@ -79,9 +79,9 @@ Brigade.thread = (function () {
     return box;
   }
 
-  function createdLinks(created) {
+  function createdLinks(created, label) {
     const line = el("div");
-    line.append("Created in Jira: ");
+    line.append(label || "Created in Jira: ");
     created.forEach((item, n) => {
       if (n) line.append(", ");
       const link = el("a", "", item.key);
@@ -97,19 +97,41 @@ Brigade.thread = (function () {
     return { key, url: context.jiraSite ? context.jiraSite + "/browse/" + key : "#" };
   }
 
+  /** What publishing did: links to what was written; every step too if it did not all work. */
+  function outcome(bubble, time, createdKeys, result, ok) {
+    const steps = (result && result.steps) || [];
+    const edited = steps.filter((s) => s.action === "edit" && s.status === "done").map((s) => s.key);
+    const lines = [];
+    if (createdKeys.length) lines.push(createdLinks(createdKeys.map((key) => linkItem(key))));
+    if (edited.length) lines.push(createdLinks(edited.map((key) => linkItem(key)), "Edited in Jira: "));
+    if (lines.length) notice(bubble, ok ? "ok" : "error", lines, time);
+    if (!result || (!result.error && !(result.mismatches || []).length)) return;
+    const report = steps.map((s) => s.status + ": " + s.action + " " + (s.key || s.parent) + " " + s.summary);
+    notice(bubble, "error", [result.error, ...(result.mismatches || []), ...report].filter(Boolean), time);
+  }
+
   /** A plan inside a Publisher bubble, with Confirm while it is the open proposal. */
   function showPlan(bubble, time, plan, options, onConfirm) {
     const tree = Brigade.planTree.render(plan, options.keys || null, context.jiraSite);
     bubble.insertBefore(tree, time);
     if (options.keys) {
-      notice(bubble, "ok", [createdLinks(options.keys.map((key) => linkItem(key)))], time);
+      const result = plan && plan.result;
+      outcome(bubble, time, options.keys, result, !result || (!result.error && !result.mismatches.length));
       return;
     }
     if (!options.open) return;
+    const asking = ((plan && plan.questions) || []).length > 0;
+    const changing = ((plan && plan.stories) || []).length + ((plan && plan.updates) || []).length > 0;
+    if (!asking && !changing) {
+      bubble.insertBefore(el("div", "muted", "Nothing to publish: Jira already covers this."), time);
+      return;
+    }
     const bar = el("div", "confirm-bar");
-    const button = el("button", "confirm", "Confirm and create in Jira");
+    const button = el("button", "confirm" + (asking ? " blocked" : ""), "Confirm and publish to Jira");
     button.type = "button";
-    bar.append(el("span", "muted", Brigade.planTree.counts(plan)), button);
+    button.disabled = asking;
+    const summary = asking ? "Answer the open questions first." : Brigade.planTree.counts(plan);
+    bar.append(el("span", "muted", summary), button);
     bubble.insertBefore(bar, time);
     button.addEventListener("click", () => onConfirm(bubble, time, plan, bar, tree));
   }
@@ -150,7 +172,8 @@ Brigade.thread = (function () {
     }
     if (lastPlanBubble) {
       const { shown, plan, sig } = lastPlanBubble;
-      showPlan(shown.bubble, shown.time, plan, { open: sig === openSig }, onConfirm);
+      const open = sig === openSig; // the stored proposal also has the old text to show
+      showPlan(shown.bubble, shown.time, open ? chat.proposal : plan, { open }, onConfirm);
     }
     if (!chat.transcript_available) {
       const { bubble, time } = publisherBubble(
@@ -182,6 +205,7 @@ Brigade.thread = (function () {
     publisherBubble,
     notice,
     createdLinks,
+    outcome,
     showPlan,
     working,
     fileChip,

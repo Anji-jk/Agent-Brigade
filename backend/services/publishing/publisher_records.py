@@ -61,6 +61,12 @@ def created_from(record: PublishRecord, keys: list[str]) -> list[Created]:
         return items
     stories = plan.get("stories") or []
     remaining = iter(keys)
+    for update in plan.get("updates") or []:
+        for subtask in update.get("new_subtasks") or []:
+            key = next(remaining, None)
+            if key is None:
+                return items
+            items.append(Created("sub-task", key, subtask["summary"], update["story"]))
     for story in stories:
         story_key = next(remaining, None)
         if story_key is None:
