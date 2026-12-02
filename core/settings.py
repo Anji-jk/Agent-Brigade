@@ -62,7 +62,7 @@ class Settings(BaseSettings):
     # How the Publisher reads Jira. auto: all of it while it fits, else the Epics it picks.
     # matched_epics: always the Epics it picks.
     publisher_jira_read: Literal["auto", "matched_epics"] = Field(
-        "matched_epics", validation_alias="BRIGADE_PUBLISHER_JIRA_READ"
+        "auto", validation_alias="BRIGADE_PUBLISHER_JIRA_READ"
     )
 
     # Where things live
