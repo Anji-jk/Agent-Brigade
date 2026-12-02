@@ -3,7 +3,7 @@
 prepare_story   the story branch at the plan's base commit, the story worktree, the plan's setup
                 lines, then the project's own checks once on the untouched branch (the baseline)
 prepare_attempt a fresh worktree for one attempt of one sub-task, from the story branch tip, with
-                the setup lines run in it
+                the setup lines run in it (an empty leftover branch of that name is replaced)
 clean_run       remove the run's worktrees; branches stay
 
 The project's folder, checked-out branch and files are never touched. The commands are the
@@ -102,6 +102,8 @@ def prepare_attempt(settings: Settings, run_id: str, key: str, number: int = 1) 
     branch = layout.attempt_branch(run_id, key, number)
     path = layout.attempt_worktree(settings.worktrees_dir, run_id, key, number)
     try:
+        if worktrees.reclaimable_branch(root, branch, start):  # an empty leftover of a clean
+            worktrees.delete_branch(root, branch)
         worktrees.add_attempt_worktree(root, path, branch, start)
     except GitError as exc:
         raise PrepareError(str(exc)) from None

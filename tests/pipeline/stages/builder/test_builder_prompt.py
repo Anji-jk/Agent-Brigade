@@ -42,6 +42,14 @@ def test_the_prompt_holds_only_this_task_in_the_right_order():
     assert "Feedback" not in text
 
 
+def test_the_builder_is_given_no_command_that_runs_tests():
+    one = task("T1", verification=["python -m pytest -q tests/test_a.py", "npm run build"])
+    text = builder_prompt(one)
+    assert "- npm run build" in text and "pytest" not in text
+    only_tests = builder_prompt(task("T2", verification=["pytest -q"]))
+    assert "(none listed)" in only_tests and "pytest" not in only_tests
+
+
 def test_feedback_comes_first_and_missing_parts_are_said_so():
     bare = task("T2", files=[], verification=[])
     text = builder_prompt(bare, feedback="The button has no label.")

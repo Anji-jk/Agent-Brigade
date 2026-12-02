@@ -46,7 +46,7 @@ def check_attempt(
         if sub is None or attempt is None:
             raise BuildError(f"Attempt {number} of {key} has no database row: build it first.")
         attempt_id, sub_id = attempt.id, sub.id
-        judge_rows.set_stage(session, sub, "checks")  # shown while the Verify lines run
+        judge_rows.set_stage(session, sub, "checks")  # before the commands run, which take long
     report = measure_attempt(Path(worktree), task, key, number, timeout=settings.test_timeout)
     with get_session(engine) as session:
         sub, attempt = session.get(SubTask, sub_id), session.get(Attempt, attempt_id)

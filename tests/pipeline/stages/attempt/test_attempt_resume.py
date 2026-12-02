@@ -50,11 +50,15 @@ def test_reopening_puts_the_attempt_and_its_task_back_to_running(tmp_path):
     repo, config, engine = team_project(tmp_path)
     build_attempt(config, RUN, KEY, TeamRunner(), 1, engine)
     with get_session(engine) as session:
-        sub, attempt = merge_rows.newest_attempt(session, RUN, KEY)
+        found = merge_rows.newest_attempt(session, RUN, KEY)
+        assert found is not None
+        sub, attempt = found
         attempt.outcome, attempt.reason, sub.status = "stopped", "Stopped by request", "stopped"
     attempt_id = reopen_rows(engine, RUN, KEY, 1, "tester")
     with get_session(engine) as session:
-        sub, attempt = merge_rows.newest_attempt(session, RUN, KEY)
+        found = merge_rows.newest_attempt(session, RUN, KEY)
+        assert found is not None
+        sub, attempt = found
         assert attempt.id == attempt_id
         assert (attempt.outcome, attempt.reason, attempt.ended_at) == (None, None, None)
         assert (sub.status, sub.current_stage) == ("running", "tester")
@@ -67,3 +71,11 @@ def test_reopening_an_attempt_that_is_not_the_newest_is_refused(tmp_path):
         reopen_rows(engine, RUN, KEY, 2, "builder")
     with pytest.raises(BuildError):
         reopen_rows(engine, RUN, "SMT-63", 1, "builder")
+
+
+def test_a_persons_instruction_comes_after_the_note_and_before_the_old_feedback():
+    text = resume_note(2, "Fix the edge case.", "Reject empty emails.")
+    assert text.index(RESUME_NOTE) < text.index("Reject empty emails.")
+    assert text.index("Reject empty emails.") < text.index("Fix the edge case.")
+    assert "person" in text.split("Reject empty emails.")[0].lower()
+    assert "Reject empty emails." not in resume_note(2, "Fix the edge case.")

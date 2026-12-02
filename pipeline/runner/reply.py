@@ -4,6 +4,7 @@ import json
 from typing import Any
 
 from pipeline.runner.agent_types import AgentError, AgentLimit, AgentReply, AgentRequest
+from pipeline.runner.session_cost import run_cost
 
 MAX_ERROR_CHARS = 500
 LIMITS = {"error_max_turns": "turns", "error_max_budget_usd": "budget"}  # Claude Code's words
@@ -24,14 +25,16 @@ def _table(value: Any) -> dict[str, Any]:
     return value if isinstance(value, dict) else {}
 
 
-def _reply(result: dict[str, Any], request: AgentRequest) -> AgentReply:
+def _reply(
+    result: dict[str, Any], request: AgentRequest, earlier: dict[str, Any] | None = None
+) -> AgentReply:
     usage = _table(result.get("usage"))
     models = _table(result.get("modelUsage"))
     cached = [usage.get("cache_read_input_tokens"), usage.get("cache_creation_input_tokens")]
     return AgentReply(
         text=str(result.get("result") or ""),
         session_id=str(result.get("session_id") or request.session_id),
-        cost_usd=result.get("total_cost_usd"),
+        cost_usd=run_cost(result, earlier or {}),
         turns=result.get("num_turns"),
         duration_ms=result.get("duration_ms"),
         input_tokens=usage.get("input_tokens"),
@@ -41,8 +44,16 @@ def _reply(result: dict[str, Any], request: AgentRequest) -> AgentReply:
     )
 
 
-def parse_reply(stdout: str, stderr: str, returncode: int, request: AgentRequest) -> AgentReply:
-    """The agent's final answer from `claude -p --output-format json`."""
+def parse_reply(
+    stdout: str,
+    stderr: str,
+    returncode: int,
+    request: AgentRequest,
+    earlier: dict[str, Any] | None = None,
+) -> AgentReply:
+    """The agent's final answer from `claude -p --output-format json`.
+
+    `earlier` is the previous result event of a resumed session, whose cost is not this run's."""
     try:
         result = json.loads(stdout)
     except ValueError:
@@ -55,9 +66,9 @@ def parse_reply(stdout: str, stderr: str, returncode: int, request: AgentRequest
         message = f"The {request.agent} agent stopped: {reason[:MAX_ERROR_CHARS]}"
         limit = LIMITS.get(str(result.get("subtype")))
         if limit:
-            raise AgentLimit(message, limit, _reply(result, request))
+            raise AgentLimit(message, limit, _reply(result, request, earlier))
         raise AgentError(message)
-    return _reply(result, request)
+    return _reply(result, request, earlier)
 
 
 def output_text(output: bytes | str | None) -> str:

@@ -105,6 +105,31 @@ def test_an_attempt_needs_a_known_task_and_a_prepared_run(tmp_path):
         p.prepare_attempt(config, RUN, "SMT-62", 1)
 
 
+def test_an_attempt_reuses_the_name_of_a_branch_a_clean_left_empty(tmp_path):
+    repo, config, base = approved_project(tmp_path)
+    p.prepare_story(config, RUN)
+    p.prepare_attempt(config, RUN, "SMT-62", 1)
+    p.clean_run(config, RUN)  # the worktree goes, the branch stays at the story tip
+    again = p.prepare_attempt(config, RUN, "SMT-62", 1)
+    assert again.ok and again.start_commit == base
+    assert (tmp_path / "bw" / RUN / "SMT-62-1").is_dir()
+
+
+def test_an_attempt_never_replaces_a_branch_that_holds_work(tmp_path):
+    repo, config, _ = approved_project(tmp_path)
+    p.prepare_story(config, RUN)
+    ready = p.prepare_attempt(config, RUN, "SMT-62", 1)
+    work = tmp_path / "bw" / RUN / "SMT-62-1"
+    (work / "own.txt").write_text("work" + chr(10), encoding="utf-8")
+    git(work, "add", "own.txt")
+    git(work, "commit", "-q", "-m", "work")
+    p.clean_run(config, RUN)
+    kept = commit_of(repo, f"refs/heads/{ready.branch}")
+    with pytest.raises(p.PrepareError, match="already exists"):
+        p.prepare_attempt(config, RUN, "SMT-62", 1)
+    assert commit_of(repo, f"refs/heads/{ready.branch}") == kept
+
+
 # ---------- clean ----------
 
 

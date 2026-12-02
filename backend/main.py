@@ -19,6 +19,7 @@ from backend.services.publishing.publisher import PublisherService
 from backend.services.runs.run_control import Launcher, RunControlService
 from backend.services.runs.task_continue import ContinueService
 from backend.services.runs.task_control import TaskControlService
+from backend.services.runs.task_resume import ResumeService
 from backend.services.story_planning.planning import Executor, PlanningService
 from core.db import get_session, init_db, make_engine
 from core.db.repositories.projects import sync_env_project
@@ -84,6 +85,7 @@ def create_app(
         app.state.run_control = RunControlService(settings, engine, loop_launcher, command_line)
         app.state.task_control = TaskControlService(settings, engine, command_line)
         app.state.task_continue = ContinueService(settings, engine, loop_launcher, command_line)
+        app.state.task_resume = ResumeService(settings, engine, loop_launcher, command_line)
         app.state.planning.recover()  # runs left planning by the last stop are marked failed
         yield
         app.state.planning.close()

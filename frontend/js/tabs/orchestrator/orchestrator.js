@@ -60,7 +60,15 @@ Brigade.orchestrator = (function () {
     stopAll: () => say(() => api.stopAll(s.runId)),
     continueAll: () => say(() => api.continueAll(s.runId)),
   };
+  const needAttention = async () => {
+    const t = task();
+    if (!t || !t.attention) return;
+    const key = t.key;
+    const answer = await Brigade.orchAttention.open(t);
+    if (answer) say(() => api.resumeTask(s.runId, key, answer.message));
+  };
   const taskAct = {
+    attention: needAttention,
     continue: () => say(() => api.continueTask(s.runId, s.task)),
     stop: () => say(() => api.stopTask(s.runId, s.task)),
     cancel: cancelTask,

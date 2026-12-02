@@ -16,7 +16,7 @@ MAX_TEXT_FIELD = 600
 MAX_LIST_ITEMS = 40
 # Declarations are never cut: a dropped one would read as an undeclared change.
 MAX_DECLARATIONS = 200
-TEST_CHANGE_KINDS = ("behaviour_changed", "broken_test", "tests_added")
+TEST_CHANGE_KINDS = ("behaviour_changed", "broken_test", "tests_added", "removed")
 
 
 class ReportError(ValueError):
@@ -31,6 +31,8 @@ class UpdatedTest:
     kind: str  # one of TEST_CHANGE_KINDS
     criterion: int | None
     reason: str
+    replaced_by: str | None = None  # for "removed": the test that checks the new behaviour
+    feature_removed: bool = False  # for "removed": there is nothing left to test
 
 
 @dataclass(frozen=True, slots=True)
@@ -147,7 +149,18 @@ def _updated(item: dict[str, Any], criteria_count: int) -> UpdatedTest:
     criterion = item.get("criterion")
     if criterion is not None or kind == "behaviour_changed":
         criterion = _number(criterion, criteria_count, "updated_tests criterion")
-    return UpdatedTest(_required(item, "test"), kind, criterion, _required(item, "reason"))
+    test, reason = _required(item, "test"), _required(item, "reason")
+    if kind != "removed":
+        return UpdatedTest(test, kind, criterion, reason)
+    gone = item.get("feature_removed", False)
+    if gone is not None and not isinstance(gone, bool):
+        raise ReportError("feature_removed must be true or false.")
+    replaced_by = _text(item.get("replaced_by"), "replaced_by").strip() or None
+    if bool(replaced_by) == bool(gone):
+        raise ReportError(
+            "A removed test needs either replaced_by or feature_removed: true, not both."
+        )
+    return UpdatedTest(test, kind, criterion, reason, replaced_by, bool(gone))
 
 
 def _judgements(data: dict[str, Any], test_files: Sequence[str]) -> dict[str, TestJudgement]:

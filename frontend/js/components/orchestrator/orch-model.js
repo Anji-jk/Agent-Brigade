@@ -33,6 +33,7 @@ Brigade.orchModel = (function () {
     if (task.control === "cancelling") return { text: "cancelling", kind: "warn" };
     if (task.control === "continuing") return { text: "continuing", kind: "busy" };
     if (task.stage === "merged") return { text: "done", kind: "ok" };
+    if (task.attention) return { text: "needs attention", kind: "bad" };
     if (task.status === "cancelled" || task.control === "cancelled") return { text: "cancelled", kind: "bad" };
     if (task.status === "stopped" || task.control === "stopped") return { text: "stopped", kind: "warn" };
     if (task.status === "waiting" || task.status === "queued") return { text: "pending", kind: "idle" };
@@ -95,5 +96,7 @@ Brigade.orchModel = (function () {
     );
   }
 
-  return { runWord, taskWord, rules, after, merged, firstToShow, newest, isStopped, isMerged };
+  const needsAttention = (task) => Boolean(task.attention);
+
+  return { runWord, taskWord, rules, after, merged, firstToShow, newest, isStopped, isMerged, needsAttention };
 })();

@@ -44,10 +44,16 @@ def resume_ready(settings: Settings, run_id: str, key: str, number: int) -> Atte
     return AttemptReady(run_id, key, number, branch, tip, str(path))
 
 
-def resume_note(number: int, earlier_feedback: str) -> str:
-    """The Builder's feedback for a continued attempt: what it must know, then the old feedback
-    of the attempt before it (a retry that is continued still has to fix what failed)."""
-    return "\n\n".join(part for part in (RESUME_NOTE, earlier_feedback.strip()) if part)
+GUIDANCE_NOTE = "A person read the result of your earlier work and gives you this instruction:"
+
+
+def resume_note(number: int, earlier_feedback: str, guidance: str = "") -> str:
+    """The Builder's feedback for a continued attempt: what it must know, a person's instruction
+    if there is one, then the old feedback of the attempt before it (a retry that is continued
+    still has to fix what failed)."""
+    told = f"{GUIDANCE_NOTE}\n{guidance.strip()}" if guidance.strip() else ""
+    parts = (RESUME_NOTE, told, earlier_feedback.strip())
+    return "\n\n".join(part for part in parts if part)
 
 
 def reopen_rows(engine: Engine, run_id: str, key: str, number: int, stage: str) -> int:

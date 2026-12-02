@@ -105,7 +105,12 @@ def _measure(result: TesterResult, inputs: Inputs, asked: Asked, wrote: list[str
     declared = report.updated_tests if report else []
     # The check stage fails a Builder that changes a test, so these changes are the Tester's.
     result.weakened, result.reviewed_tests = tester_changes(
-        inputs.worktree, [test_file_of(entry.test) for entry in declared], wrote
+        inputs.worktree,
+        [test_file_of(entry.test) for entry in declared],
+        wrote,
+        removals=[(e.test, e.replaced_by) for e in declared if e.kind == "removed"],
+        task_files=inputs.task.get("files", []),
+        task_notes=(inputs.task.get("context") or {}).get("notes") or "",
     )
     if report is None:
         return

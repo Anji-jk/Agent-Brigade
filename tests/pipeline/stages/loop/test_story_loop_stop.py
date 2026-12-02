@@ -64,6 +64,15 @@ def test_an_independent_task_carries_on_while_another_is_stopped(tmp_path):
     assert result.statuses() == {"SMT-62": PAUSED, "SMT-63": MERGED}
 
 
+def test_a_task_that_may_not_run_beside_others_waits_while_an_earlier_one_is_stopped(tmp_path):
+    repo, config, engine = project(tmp_path, depends=False)  # independent, neither parallel_safe
+    runner = AskingStory(repo, "SMT-62", tc.STOP)
+    result = s.run_story(config, RUN, runner, engine=engine)
+    assert result.statuses() == {"SMT-62": PAUSED, "SMT-63": WAITING}
+    assert not any("SMT-63" in str(r.cwd) for r in runner.requests)  # nothing started for it
+    assert "task_started" not in kinds(repo, "SMT-63")
+
+
 def test_starting_the_loop_again_keeps_a_stopped_task_stopped_and_pays_nothing(tmp_path):
     repo, config, engine = project(tmp_path)
     s.run_story(config, RUN, AskingStory(repo, "SMT-62", tc.STOP), engine=engine)

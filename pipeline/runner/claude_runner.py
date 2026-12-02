@@ -27,6 +27,7 @@ from pipeline.runner.agent_types import (
 )
 from pipeline.runner.command import claude_command, claude_settings
 from pipeline.runner.reply import output_text, parse_reply
+from pipeline.runner.session_cost import earlier_result
 from pipeline.runner.stop_watch import DONE, STOPPED, wait_for
 from pipeline.workspace.runtime.commands import kill_tree
 
@@ -139,8 +140,14 @@ class ClaudeCliRunner:
                 agents_file.write_text(json.dumps(definitions), "utf-8")
             command = claude_command(executable, request, settings_file, agents_file)
             if request.events_file is not None:
+                # read before the run appends its own result to the same file
+                earlier = (
+                    earlier_result(request.events_file, request.session_id)
+                    if request.resume
+                    else {}
+                )
                 line, error, code = self._stream(command, request)
-                return parse_reply(line, error, code, request)
+                return parse_reply(line, error, code, request, earlier)
             try:
                 # Bytes, not text mode: text mode on Windows turns every \n of the prompt into
                 # \r\n, which Claude Code then stores in the transcript.

@@ -5,9 +5,10 @@ run_task   the stages in order, each writing its own report, so that any of them
            or a blocking check failed (the Tester is skipped, then judge decides without asking
            the Reviewer). The retry of a Failed attempt and the merge are the next steps (4.5).
 
-A person's Stop or Cancel (pipeline.stages.attempt.interrupt) is looked for before every stage and
-after a stage that was cut short; it raises TaskInterrupted. Each stage that ends well is written
-to the attempt's checkpoint, so that Continue does not pay for it again.
+A person's Stop or Cancel (pipeline.stages.interrupt) is looked for before every stage and after
+a stage that was cut short; it raises TaskInterrupted. Each stage that ends well is written to
+the attempt's checkpoint, so that Continue does not pay for it again.
+
 
 ``resume=True`` is Continue: the same attempt goes on from its first unfinished stage. A stage
 that finished before the stop is not run again (its report is on disk and the judge reads it
@@ -100,10 +101,16 @@ def run_task(
         parts.append("Checks: finished before the stop; not run again.")
     else:
         look("checks")
+        log.emit("checks_started", after="builder")
         checked = check_attempt(settings, run_id, key, number, engine)
         parts.append(format_checks(checked, run_id, write_check_report(root, run_id, checked)))
-        log.emit("checks_finished", passed=checked.passed, failures=checked.failures())
-        checkpoint.save(root, run_id, key, number, "checks")
+        log.emit(
+            "checks_finished",
+            passed=checked.passed,
+            failures=checked.failures(),
+            failed_commands=checked.failed_verify(),
+        )
+
     tested = None
     if "tester" in done:
         parts.append("Tester: finished before the stop; not run again.")

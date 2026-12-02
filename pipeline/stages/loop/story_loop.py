@@ -34,7 +34,7 @@ from pipeline.control.process.heartbeat import beating
 from pipeline.jira_sync.background import BackgroundSync
 from pipeline.jira_sync.hook import make_sync
 from pipeline.runner.agent_types import AgentRunner
-from pipeline.stages.loop import events
+from pipeline.stages.loop import attention, events
 from pipeline.stages.loop.loop_hearing import Hearing
 from pipeline.stages.loop.loop_steps import LoopSteps, task_key
 from pipeline.stages.loop.schedule import task_states
@@ -80,9 +80,14 @@ class _Loop(LoopSteps):
     def note(self, kind: str, **data) -> None:
         events.record(self.root, self.run_id, kind, **data)
 
-    def stop(self, key: str, status: str, detail: str) -> None:
-        self.result.tasks[key].status, self.result.tasks[key].detail = status, detail
-        self.note("task_stopped", key=key, status=status, detail=detail)
+    def stop(
+        self, key: str, status: str, detail: str, why: attention.Attention | None = None
+    ) -> None:
+        """Settle the task. `why` names the cause for the page (issue, suggested fix)."""
+        task = self.result.tasks[key]
+        task.status, task.detail = status, detail
+        task.attention = why.as_dict() if why else {}
+        self.note("task_stopped", key=key, status=status, detail=detail, attention=task.attention)
 
     def run(self) -> StoryResult:
         self.note("story_started", tasks=len(self.plan["tasks"]), parallel=self.limit)

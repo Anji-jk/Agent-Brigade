@@ -2,8 +2,8 @@ from pathlib import Path
 
 from pipeline.checks.verdict.decide import VerifyResult
 from pipeline.stages.agents import agent_requests as r
-from pipeline.stages.judge.reviewer_prompt import MAX_DIFF, reviewer_prompt
 from pipeline.stages.tester import tester_prompt as tp
+from pipeline.stages.judge.reviewer_prompt import MAX_DIFF, changed_tests_text, reviewer_prompt
 
 TASK = {
     "id": "T1", "jira_key": "SMT-62", "title": "Dark theme", "complexity": "medium",
@@ -32,6 +32,17 @@ def test_the_tester_message_shows_feedback_and_changed_tests_only_when_there_are
     assert "Feedback from the earlier attempt" not in plain and "already changed" not in plain
     text = tp.tester_prompt(TASK, COMMANDS, [], "", "fix X", ["tests/a.py"])
     assert "## Feedback from the earlier attempt\nfix X" in text and "- tests/a.py" in text
+
+
+def test_the_tester_message_carries_the_plan_notes_and_the_listed_files():
+    plain = tp.tester_prompt(TASK, COMMANDS, [], "")
+    assert "## The plan's notes" not in plain
+    assert "## Files this task lists\n- src/a.js" in plain
+    task = {**TASK, "context": {"notes": "Remove the '/lesson' case."}}
+    text = tp.tester_prompt(task, COMMANDS, [], "")
+    assert "## The plan's notes\nRemove the '/lesson' case." in text
+    long = tp.tester_prompt({**TASK, "context": {"notes": "n" * 5000}}, COMMANDS, [], "")
+    assert "n" * 4000 + "\n... (cut short)" in long
 
 
 def verify(**kw):
@@ -71,6 +82,20 @@ def test_a_long_diff_is_cut_with_a_note_and_empty_input_is_marked():
     assert "diff cut at" in review(diff="x" * (MAX_DIFF + 10))
     assert "No Tester ran" in review() and "(the task lists no check commands" in review()
     assert "Not in the task's Files list: z.js" in review(extra=["z.js"])
+
+
+def test_the_reviewer_sees_the_plan_notes_and_each_replacement():
+    assert "## The plan's notes" not in review()
+    task = {**TASK, "context": {"notes": "Remove the '/lesson' case."}}
+    text = reviewer_prompt(
+        task, changed=[], extra=[], verify=[], baseline_tails={}, tester_lines=[],
+        diff="", builder_report="",
+    )  # fmt: skip
+    assert "## The plan's notes\nRemove the '/lesson' case." in text
+    entry = {"test": "tests/a.py::t", "kind": "removed", "reason": "planned",
+             "replaced_by": "tests/b.py::u"}  # fmt: skip
+    section = changed_tests_text(["tests/a.py"], [entry], "-x")
+    assert "(removed, replaced by tests/b.py::u): planned" in section
 
 
 def test_the_reviewer_can_only_read_and_the_tester_can_edit(tmp_path):

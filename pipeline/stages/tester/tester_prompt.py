@@ -1,5 +1,5 @@
-"""The message the Tester receives: the task's criteria, what the Builder changed, how tests run,
-and what the earlier attempt left to fix.
+"""The message the Tester receives: the task's criteria, the plan's notes and listed files, what
+the Builder changed, how tests run, and what the earlier attempt left to fix.
 
 Every rule the Tester follows is in .claude/agents/tester.md. This module only puts the facts
 into one message. The criteria are numbered from 1 because the Tester's answer refers to them
@@ -13,6 +13,7 @@ from typing import Any
 from pipeline.checks.verdict.decide import FEEDBACK_CHARS
 
 MAX_REPORT = 4_000
+MAX_NOTES = 4_000
 SHOWN_FILES = 60
 
 
@@ -43,6 +44,10 @@ def tester_prompt(
     earlier: list[str] = []
     if feedback.strip():
         earlier = ["## Feedback from the earlier attempt", feedback.strip()[:FEEDBACK_CHARS], ""]
+    notes = ((task.get("context") or {}).get("notes") or "").strip()
+    if len(notes) > MAX_NOTES:
+        notes = notes[:MAX_NOTES] + "\n... (cut short)"
+    planned = ["## The plan's notes", notes, ""] if notes else []
     left: list[str] = []
     if already_changed:
         left = [
@@ -60,6 +65,10 @@ def tester_prompt(
             "",
             "## Outcome",
             (task.get("expected_outcome") or "").strip() or "(none)",
+            "",
+            *planned,
+            "## Files this task lists",
+            *_bullets(task.get("files") or [], "- (none)"),
             "",
             "## Files the Builder changed",
             *_bullets(shown, "- (none)"),

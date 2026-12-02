@@ -11,6 +11,7 @@ from pipeline.checks.verdict.agent_reports import ReviewerReport
 from pipeline.checks.verdict.decide import Findings, VerifyResult
 from pipeline.stages.attempt.baseline import Baseline
 from pipeline.stages.attempt.stage_inputs import Inputs
+from pipeline.stages.tester.tester_report import removal_note
 
 
 def verify_source(inputs: Inputs) -> list[dict[str, Any]]:
@@ -72,16 +73,28 @@ def build_findings(inputs: Inputs, verify: list[VerifyResult]) -> Findings:
 
 
 def add_review(findings: Findings, report: ReviewerReport) -> None:
+    """Add one Reviewer answer. An attempt may have several: nothing an earlier one found is
+    replaced, and one "fail" makes the verdict "fail"."""
     findings.reviewer_ok = True
-    findings.reviewer_verdict = report.verdict
-    findings.unmet = {n: report.evidence.get(n, "") for n, met in report.met.items() if not met}
-    findings.reviewer_problems = list(report.problems)
-    findings.reviewer_notes = list(report.notes)
-    findings.rejected_tests = [
+    if findings.reviewer_verdict != "fail":
+        findings.reviewer_verdict = report.verdict
+    findings.unmet.update(
+        {n: report.evidence.get(n, "") for n, met in report.met.items() if not met}
+    )
+    findings.reviewer_problems += report.problems
+    findings.reviewer_notes += report.notes
+    findings.rejected_tests += [
         f"{name}: {judged.why or '(no reason given)'}"
         for name, judged in report.test_changes.items()
         if not judged.accepted
     ]
+
+
+def _change_line(entry: dict[str, Any]) -> str:
+    note = removal_note(entry)
+    if note:
+        return f"- the Tester removed {entry['test']}, {note}"
+    return f"- the Tester changed {entry['test']}"
 
 
 def tester_lines(test: dict[str, Any] | None) -> list[str]:
@@ -92,7 +105,7 @@ def tester_lines(test: dict[str, Any] | None) -> list[str]:
     lines += [f"- criterion {n} tested by: {', '.join(t)}" for n, t in test["coverage"].items()]
     lines += [f"- criterion {n} not tested: {why}" for n, why in test["uncovered"].items()]
     lines += [f"- the Tester suspects: {text}" for text in test.get("suspected_defects", [])]
-    lines += [f"- the Tester changed {t['test']}" for t in test.get("updated_tests", [])]
+    lines += [_change_line(entry) for entry in test.get("updated_tests", [])]
     if test.get("wrote"):
         lines.append("Files the Tester wrote: " + ", ".join(test["wrote"]))
     return lines

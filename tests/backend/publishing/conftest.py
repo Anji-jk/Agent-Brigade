@@ -33,6 +33,7 @@ def world(tmp_path):
         jira_status_done="Done",
         jira_status_error="Error",
         jira_sync=False,
+        publisher_jira_read="auto",
         project_path=tmp_path / "project",
         repository="org/skill-matrix",
     )

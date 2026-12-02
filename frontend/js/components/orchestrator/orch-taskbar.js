@@ -4,7 +4,18 @@ window.Brigade = window.Brigade || {};
 
 Brigade.orchTaskbar = (function () {
   const { el } = Brigade.dom;
-  const { taskWord, rules } = Brigade.orchModel;
+  const { taskWord, rules, needsAttention } = Brigade.orchModel;
+
+  /** The arrow beside Needs Attention: it opens the window with the issue and the fix. */
+  function arrow(onClick) {
+    const node = el("button", "attn-arrow");
+    node.type = "button";
+    node.title = "See what needs attention";
+    node.setAttribute("aria-label", "See what needs attention");
+    node.append(Brigade.dom.icon("chevron"));
+    node.addEventListener("click", onClick);
+    return node;
+  }
 
   function button(label, kind, reason, onClick) {
     const node = el("button", "btn btn-small " + kind, label);
@@ -19,7 +30,10 @@ Brigade.orchTaskbar = (function () {
   function render(box, task, buildState, act) {
     const word = taskWord(task);
     const left = el("div", "orch-bar-title");
-    left.append(el("b", "", "Task: " + task.key + " \u2013 " + (task.title || "")), el("span", "orch-chip orch-" + word.kind, word.text));
+    const state = el("span", "attn-word");
+    state.append(el("span", "orch-chip orch-" + word.kind, word.text));
+    if (needsAttention(task)) state.append(arrow(act.attention));
+    left.append(el("b", "", "Task: " + task.key + " \u2013 " + (task.title || "")), state);
     const can = rules(task, buildState);
     const buttons = el("div", "orch-bar-actions");
     buttons.append(

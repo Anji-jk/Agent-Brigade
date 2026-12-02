@@ -81,3 +81,42 @@ def test_the_main_checkout_and_strangers_are_never_removed(tmp_path):
     with pytest.raises(GitError, match="not a worktree"):
         w.remove_worktree(repo, stranger, discard_changes=True)
     assert repo.exists() and stranger.exists()
+
+
+def test_a_leftover_branch_with_no_worktree_and_no_new_commit_is_reclaimable(tmp_path):
+    repo, first = repo_with_two_commits(tmp_path)
+    tip = git(repo, "rev-parse", "HEAD")
+    w.create_branch(repo, "agent-attempt/r1/T-1-1", first)  # behind the start: nothing of its own
+    assert w.reclaimable_branch(repo, "agent-attempt/r1/T-1-1", tip)
+    w.create_branch(repo, "agent-attempt/r1/T-2-1", tip)  # at the start
+    assert w.reclaimable_branch(repo, "agent-attempt/r1/T-2-1", tip)
+
+
+def test_a_branch_with_a_commit_of_its_own_is_not_reclaimable(tmp_path):
+    repo, first = repo_with_two_commits(tmp_path)
+    w.create_branch(repo, "agent-attempt/r1/T-1-1", first)
+    w.add_story_worktree(repo, tmp_path / "wt", "agent-attempt/r1/T-1-1")
+    (tmp_path / "wt" / "own.txt").write_text("work\n", encoding="utf-8")
+    git(tmp_path / "wt", "add", "own.txt")
+    git(tmp_path / "wt", "commit", "-q", "-m", "work")
+    w.remove_worktree(repo, tmp_path / "wt")
+    assert not w.reclaimable_branch(repo, "agent-attempt/r1/T-1-1", first)
+
+
+def test_a_branch_checked_out_in_a_worktree_is_not_reclaimable(tmp_path):
+    repo, first = repo_with_two_commits(tmp_path)
+    w.create_branch(repo, "agent-attempt/r1/T-1-1", first)
+    w.add_story_worktree(repo, tmp_path / "wt", "agent-attempt/r1/T-1-1")
+    assert not w.reclaimable_branch(repo, "agent-attempt/r1/T-1-1", first)
+
+
+def test_a_branch_that_does_not_exist_is_not_reclaimable(tmp_path):
+    repo, first = repo_with_two_commits(tmp_path)
+    assert not w.reclaimable_branch(repo, "agent-attempt/r1/T-9-1", first)
+
+
+def test_a_branch_is_deleted(tmp_path):
+    repo, first = repo_with_two_commits(tmp_path)
+    w.create_branch(repo, "agent-attempt/r1/T-1-1", first)
+    w.delete_branch(repo, "agent-attempt/r1/T-1-1")
+    assert commit_of(repo, "refs/heads/agent-attempt/r1/T-1-1") is None

@@ -8,8 +8,9 @@ judge_attempt   refuse an attempt that is already committed; else build the Find
 The Reviewer is paid even when a check failed, so that the retry is told every problem in one go.
 It is not paid when a blocking check failed (nothing changed, a protected path or a test the
 Builder changed), the Tester did not finish or blocked a test, or the changed tests are too large
-to show whole: the outcome does not depend on what it would say. A claim never beats a measured
-fact (decide.py).
+to review (review_batches.py): the outcome does not depend on what it would say. Changed tests
+too large for one review are judged over several. A claim never beats a measured fact
+(decide.py).
 """
 
 from datetime import UTC, datetime
@@ -19,6 +20,7 @@ from sqlalchemy import Engine
 from core.db import get_session, init_db
 from core.db.repositories import judge_rows
 from core.settings import Settings
+from pipeline.checks.verdict.agent_reports import ReviewerReport
 from pipeline.checks.verdict.decide import (
     DONE,
     NEEDS_REVIEW,
@@ -27,8 +29,9 @@ from pipeline.checks.verdict.decide import (
     decide,
     retry_feedback,
 )
+from pipeline.planning.agent.agent_conversation import LEAST_USEFUL_USD
 from pipeline.runner.agent_types import AgentRunner
-from pipeline.stages.agents.agent_ask import usage_of
+from pipeline.stages.agents.agent_ask import added_usage, usage_of
 from pipeline.stages.agents.agent_requests import limits
 from pipeline.stages.attempt.attempt_log import AttemptLog
 from pipeline.stages.attempt.baseline import read_baseline
@@ -43,7 +46,8 @@ from pipeline.stages.judge.judge_findings import (
     verify_source,
 )
 from pipeline.stages.judge.judge_report import JudgeResult
-from pipeline.stages.judge.reviewer_prompt import MAX_TEST_DIFF, changed_tests_text, reviewer_prompt
+from pipeline.stages.judge.review_batches import Batch, TooLarge, split_test_changes
+from pipeline.stages.judge.reviewer_prompt import only_tests_prompt, reviewer_prompt
 from pipeline.stages.judge.reviewer_run import run_reviewer
 from pipeline.workspace.vcs.git import GitError
 from pipeline.workspace.vcs.head import diff_against_head
@@ -68,57 +72,86 @@ def _committed(engine: Engine, run_id: str, key: str, number: int) -> str | None
         return attempt.commit_sha
 
 
-def _changed_tests(inputs: Inputs) -> str:
-    """The Reviewer's section on changed existing tests, empty when none changed."""
+def _test_batches(inputs: Inputs) -> list[Batch]:
+    """The changed existing tests, split into the reviews they need. TooLarge: a person's job."""
     test = inputs.test or {}
-    files = list(test.get("reviewed_tests", []))
-    if not files:
-        return ""
-    return changed_tests_text(
-        files, list(test.get("updated_tests", [])), diff_against_head(inputs.worktree, files)
+    return split_test_changes(
+        list(test.get("reviewed_tests", [])),
+        list(test.get("updated_tests", [])),
+        lambda paths: diff_against_head(inputs.worktree, paths),
     )
 
 
-def _review(
-    engine: Engine, inputs: Inputs, findings: Findings, runner: AgentRunner, result: JudgeResult
-) -> None:
-    changes = _changed_tests(inputs)
-    if len(changes) > MAX_TEST_DIFF:
-        findings.infrastructure.append(
-            "The changes to existing tests are too large to review whole "
-            f"({len(changes)} characters, limit {MAX_TEST_DIFF})."
-        )
-        result.reviewer_skipped = "the changed tests are too large, so a person reviews them."
-        return
+def _prompts(inputs: Inputs, findings: Findings, batches: list[Batch]) -> list[tuple[Batch, str]]:
+    """Each review's message: the first judges the whole change, a later one only its tests."""
+    first = batches[0] if batches else Batch((), "")
+    changed = (inputs.check or {})["changed"]
     baseline = read_baseline(inputs.root, inputs.run_id)
     prompt = reviewer_prompt(
         inputs.task,
-        changed=(inputs.check or {})["changed"],
+        changed=changed,
         extra=findings.extra_files,
         verify=findings.verify,
         baseline_tails={line: b.output_tail for line, b in baseline.items()},
         tester_lines=tester_lines(inputs.test),
         diff=diff_for_review(inputs),
         builder_report=(inputs.build or {}).get("report", ""),
-        test_changes=changes,
+        test_changes=first.text,
     )
-    asked = run_reviewer(engine, inputs, runner, prompt)
-    result.usage = usage_of(asked.reply)
-    if asked.error is not None or asked.report is None:
-        findings.infrastructure.append(f"The Reviewer did not finish: {asked.error}")
-        return
-    add_review(findings, asked.report)
-    result.verdict = asked.report.verdict
-    result.problems = list(asked.report.problems)
-    result.criteria = [
-        {"criterion": n, "text": text, "met": asked.report.met[n],
-         "evidence": asked.report.evidence[n]}
-        for n, text in enumerate(inputs.criteria, start=1)
-    ]  # fmt: skip
-    result.test_changes = [
-        {"file": name, "accepted": judged.accepted, "why": judged.why}
-        for name, judged in asked.report.test_changes.items()
+    later = [
+        (batch, only_tests_prompt(inputs.task, changed=changed, test_changes=batch.text))
+        for batch in batches[1:]
     ]
+    return [(first, prompt), *later]
+
+
+def _record(inputs: Inputs, report: ReviewerReport, result: JudgeResult) -> None:
+    result.problems += report.problems
+    result.criteria += [
+        {"criterion": n, "text": inputs.criteria[n - 1], "met": met, "evidence": report.evidence[n]}
+        for n, met in sorted(report.met.items())
+    ]
+    result.test_changes += [
+        {"file": name, "accepted": judged.accepted, "why": judged.why}
+        for name, judged in report.test_changes.items()
+    ]
+
+
+def _review(
+    engine: Engine, inputs: Inputs, findings: Findings, runner: AgentRunner, result: JudgeResult
+) -> None:
+    """Every review the attempt needs, one after another within one spending cap. One that does
+    not finish ends them: a person decides."""
+    try:
+        batches = _test_batches(inputs)
+    except TooLarge as exc:
+        findings.infrastructure.append(
+            f"The changes to existing tests are too large to review: {exc}."
+        )
+        result.reviewer_skipped = "the changed tests are too large, so a person reviews them."
+        return
+    cap, reply = result.limits["max_budget_usd"], None
+    for number, (batch, prompt) in enumerate(_prompts(inputs, findings, batches)):
+        left = cap - ((reply.cost_usd or 0) if reply else 0)
+        if left < LEAST_USEFUL_USD:
+            findings.infrastructure.append(
+                f"The Reviewer's spending cap (${cap}) was used up before every change to "
+                "existing tests was reviewed."
+            )
+            return
+        asked = run_reviewer(
+            engine, inputs, runner, prompt,
+            test_files=batch.files, tests_only=number > 0, budget=left,
+        )  # fmt: skip
+        if asked.reply is not None:
+            reply = asked.reply if reply is None else added_usage(reply, asked.reply)
+        result.usage = usage_of(reply)
+        if asked.error is not None or asked.report is None:
+            findings.infrastructure.append(f"The Reviewer did not finish: {asked.error}")
+            return
+        add_review(findings, asked.report)
+        _record(inputs, asked.report, result)
+    result.verdict = findings.reviewer_verdict
 
 
 def _commit(inputs: Inputs, decision: Decision, result: JudgeResult) -> Decision:

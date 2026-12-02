@@ -14,8 +14,8 @@ from core.settings import Settings
 from core.trackers.jira.client import JiraClient
 from pipeline.jira_sync.hook import make_sync
 from pipeline.stages.errors import BuildError
-from pipeline.stages.loop.story_report import FILE, StoryResult, TaskOutcome
 from pipeline.stages.preparing.prepare import approved_plan, project_root
+from pipeline.stages.loop.story_report import FILE, StoryResult, TaskOutcome
 
 
 def catch_up(
@@ -41,7 +41,12 @@ def catch_up(
             "JIRA_EMAIL and JIRA_API_TOKEN are not set in .env."
         )
     tasks = {
-        key: TaskOutcome(one["status"], int(one["attempts"]), str(one["detail"]))
+        key: TaskOutcome(
+            one["status"],
+            int(one["attempts"]),
+            str(one["detail"]),
+            dict(one.get("attention") or {}),
+        )
         for key, one in report["tasks"].items()
     }
     return sync.update(StoryResult(run_id, tasks), set(), finished=True)

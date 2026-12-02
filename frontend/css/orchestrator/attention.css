@@ -1,0 +1,14 @@
+/* The Needs Attention window (js/components/orchestrator/orch-attention.js) and its arrow. */
+.attn-arrow { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border: 1px solid #f68cc8; border-radius: 50%; background: #fde0f0; color: #d1126f; cursor: pointer; }
+.attn-arrow:hover { background: #fbcbe5; }
+.attn-arrow .icon { width: 14px; height: 14px; }
+.orch-bar-title .attn-word { display: inline-flex; align-items: center; gap: 8px; flex: none; }
+
+.attn-body { padding-left: 20px; }
+.attn-kind { align-self: flex-start; text-transform: none; }
+.attn-part { display: flex; flex-direction: column; gap: 4px; margin: 0; }
+.attn-title { margin: 0; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.attn-text { margin: 0; font-size: 13px; line-height: 1.5; color: var(--text); overflow-wrap: anywhere; white-space: pre-wrap; }
+.attn-fix { padding: 10px 12px; border-radius: 10px; background: var(--accent-soft); }
+.attn-input { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; font-size: 13px; resize: vertical; }
+.attn-input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }

@@ -65,7 +65,7 @@ class TeamRunner:
     """Fake Claude Code: each agent writes its files and answers with its scripted text."""
 
     def __init__(self, *, builder=None, tester=None, reviewer=None, tester_text=None,
-                 reviewer_text=None, errors=None):  # fmt: skip
+                 reviewer_text=None, errors=None, costs=None):  # fmt: skip
         self.writes = {
             "builder": {"src/a.py": "x = 1\n"} if builder is None else builder,
             "tester": {"tests/test_new.py": NEW_TEST} if tester is None else tester,
@@ -77,6 +77,7 @@ class TeamRunner:
             "reviewer": _script(reviewer_text, answer_of_reviewer()),
         }
         self.errors = errors or {}
+        self.costs = costs or {}  # role -> what each of its runs costs
         self.requests = []
 
     def of(self, role):
@@ -89,18 +90,22 @@ class TeamRunner:
             raise AgentError(self.errors[role])
         for name, content in self.writes[role].items():
             path = request.cwd / name
+            if content is None:  # the agent deletes the file
+                path.unlink()
+                continue
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(content, encoding="utf-8")
         texts = self.answers[role]
         text = texts.pop(0) if len(texts) > 1 else texts[0]
         return AgentReply(
-            text, request.session_id, cost_usd=0.1, turns=3, duration_ms=2000,
+            text, request.session_id, cost_usd=self.costs.get(role, 0.1), turns=3,
+            duration_ms=2000,
             input_tokens=10, output_tokens=5, cache_tokens=1, model_used="claude-sonnet",
         )  # fmt: skip
 
 
 def team_project(tmp_path, *, files=("src/a.py",), verify=(OK,), checks=(), criteria=("It works.",),
-                 old_test=True, extra=None):  # fmt: skip
+                 old_test=True, extra=None, notes=""):  # fmt: skip
     """(repo, settings, engine): a prepared run whose story branch has a tests/ folder."""
     repo, config, engine = build_project(tmp_path, checks=checks, prepared=False)
     if old_test:
@@ -118,6 +123,8 @@ def team_project(tmp_path, *, files=("src/a.py",), verify=(OK,), checks=(), crit
     plan["tasks"][0].update(
         files=list(files), verification=list(verify), acceptance_criteria=list(criteria)
     )
+    if notes:
+        plan["tasks"][0].setdefault("context", {})["notes"] = notes
     write_json_atomic(plan_path(repo, RUN), plan)
     prepare_story(config, RUN)
     return repo, config, engine

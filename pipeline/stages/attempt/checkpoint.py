@@ -9,7 +9,7 @@ leaves the last finished stage on record. What each stage found is already in it
 import json
 from pathlib import Path
 
-from core.files.atomic import write_json_atomic
+from core.files.atomic import remove_file, write_json_atomic
 from core.runs import utc_now
 from pipeline.stages.attempt.attempt_log import attempt_dir
 
@@ -49,3 +49,8 @@ def resume_stage(root: Path, run_id: str, key: str, number: int) -> str:
     """The first stage not yet finished: where Continue picks the attempt up."""
     done = completed(root, run_id, key, number)
     return next((name for name in ORDER if name not in done), ORDER[-1])
+
+
+def reset(root: Path, run_id: str, key: str, number: int) -> None:
+    """Forget every finished stage: the attempt goes on from the Builder, in its own worktree."""
+    remove_file(_path(root, run_id, key, number))

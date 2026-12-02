@@ -26,4 +26,5 @@ events.jsonl
 
 # Tooling output
 .claude/skills/
+
 graphify-out/

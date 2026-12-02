@@ -123,7 +123,7 @@ Three kinds of people use Agent Brigade. Each needs one part of it.
 
 ### 4.1 Main use cases
 
-1.  **Publish requirements.** Upload a transcript or paste text, review the proposed changes and new items, then confirm to publish them to Jira.
+1.  **Publish requirements.** Upload a transcript or paste text, review the proposed stories and sub-tasks, then confirm to create them in Jira.
 
 2.  **Plan a story.** Sync from Jira, check the story is ready, set an optional budget and get a plan. Approve it, or ask for a re-plan.
 
@@ -287,22 +287,26 @@ One sub-task through the orchestrator · 4 steps, 1 decision, retry loop
 | Step | Who          | What happens                                                                          | Passed to the next step                                     |
 |------|--------------|---------------------------------------------------------------------------------------|-------------------------------------------------------------|
 | 1    | Orchestrator | Creates the working copy from the story branch and checks the project's tests can run | Sub-task description and criteria, CLAUDE.md, relevant docs |
-| 2    | Builder      | Implements the change and its unit tests                                              | Nothing it claims is trusted                                |
-| 3    | Orchestrator | Measures changed files and scope; runs the tests                                      | Measured facts only                                         |
-| 4    | Tester       | Writes tests for each acceptance criterion; may write only test files                 | Measured facts again                                        |
-| 5    | Orchestrator | Runs the full test suite within the test time limit                                   | Pass or fail, with the end of the output                    |
-| 6    | Reviewer     | Reads the change against the criteria with read-only tools                            | Verdict and reasons                                         |
+| 2    | Builder      | Implements the change; never creates or changes a test                                | Nothing it claims is trusted                                |
+| 3    | Orchestrator | Measures changed files and scope, fails a changed test, runs the sub-task's checks    | Measured facts only                                         |
+| 4    | Tester       | Writes tests for each criterion; fixes, removes or replaces outdated ones and declares each | Measured facts again                                        |
+| 5    | Orchestrator | Measures every changed existing test and runs the sub-task's checks again             | Pass or fail, with the end of the output                    |
+| 6    | Reviewer     | Reads the change and each changed test against the criteria with read-only tools      | Verdict and reasons                                         |
 | 7    | Orchestrator | Decides; commits; merges into the story branch                                        | Database, page and Jira updated                             |
 
-The agents never talk to each other. Each sees only what the orchestrator measured, so no role inherits another role's mistaken belief.
+The agents never talk to each other. The orchestrator passes each one its facts: the Tester and the Reviewer get the Builder's report as a claim, and after an attempt that was not Done the next Builder and Tester get its feedback.
+
+**Changes to existing tests.** An existing test file is a file of the attempt's starting commit that lies in a test place; documentation files do not count. Only the Tester may change one. It declares every changed file, added lines included. The orchestrator fails an undeclared change and an added skip or focus marker. It fails a deleted file or fewer tests in a file unless the task lists the file and the Tester declared a removal with a replacement test it wrote, or declared that the feature is gone. A file may lose no more tests than were declared, unless the file itself is declared. A plan with no notes permits no removal; whether the notes call for this one the Reviewer judges. Removing one case from a parameter list does not change the count, so only the declaration and the Reviewer guard it. The Reviewer accepts or rejects each changed file, and one rejection fails the attempt. A test the Tester cannot decide about is reported as blocked, and a person decides. A change of line endings alone is not a change.
+
+**Large test changes.** The Reviewer sees every change to an existing test whole: nothing is cut. When the changes and the Tester's declarations pass 20,000 characters, the orchestrator splits them by whole file over at most 3 reviews, each a new session. The first judges the criteria, the code and its test files; a later one judges only its test files. A single file may fill a review of its own up to 40,000 characters. The reviews share the Reviewer's spending cap for the task, and one rejection fails the attempt. Changes that need more than these limits, or a review that does not finish, send the sub-task to Needs review.
 
 ### 8.4 Sub-task outcomes
 
 | Outcome      | Meaning                                                                                 | What happens next                                                                             |
 |--------------|-----------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------|
 | Done         | Passed every check and was merged                                                       | Dependent sub-tasks may start; Jira → Done                                                    |
-| Failed       | A check found a defect, or the merge conflicted                                         | Retried with a fresh builder that is told what went wrong; after the last retry, Jira → Error |
-| Needs review | The result could not be judged (crash, timeout, unusable report, budget or usage limit) | A person looks; nothing is committed                                                          |
+| Failed       | A check found a defect, a test change was not allowed or rejected, or the merge conflicted | Retried from a clean copy; the Builder and the Tester are told what went wrong; after the last retry, Jira → Error |
+| Needs review | The result could not be judged (crash, timeout, unusable report, budget or usage limit), a test is blocked, or the changed tests are too large to review even in several reviews | A person looks; nothing is committed |
 | Interrupted  | The process ended without recording a result                                            | Continued from the stage it reached; finished agents are not re-run                           |
 | Cancelled    | A person stopped it                                                                     | Working copy kept; Jira stays In Progress with a comment                                      |
 | Blocked      | A dependency failed, needs review or was cancelled                                      | Waits; Jira stays To Do with a comment                                                        |
@@ -327,15 +331,16 @@ The agents never talk to each other. Each sees only what the orchestrator measur
 
 ## 9. Agents
 
-Six agents do the AI work. Each is defined in one Markdown file whose header sets its name, description, tools, model, effort and maximum turns. A project can therefore change a role's model without touching code.
+Seven agents do the AI work. Each is defined in one Markdown file whose header sets its name, description, tools, model, effort and maximum turns. A project can therefore change a role's model without touching code.
 
 | Agent          | Runs when                                  | Reads                                                               | Produces                                                                                                    | Tools                                                        |
 |----------------|--------------------------------------------|---------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------|
 | Jira Publisher | A person chats on the Publisher tab        | Requirements text, transcripts, documents; the existing epics       | Proposed stories and sub-tasks with descriptions and acceptance criteria                                    | No file-writing tools; Jira is written by code after Confirm |
-| Planner        | Plan or Re-plan is clicked                 | The story and sub-tasks, CLAUDE.md, the docs folder, the repository | The plan: order, dependencies (including any Jira lacks), files, parallel-safe marks, branch name, concerns | Read-only                                                    |
-| Builder        | Each sub-task attempt                      | The sub-task, its criteria, retry feedback                          | Code changes and unit tests                                                                                 | Read, edit, write; the project's test command                |
-| Tester         | After the builder's work passes the checks | The criteria and the measured change                                | Tests for every criterion, in test folders only                                                             | Read; write test files; the test command                     |
-| Reviewer       | After the full suite passes                | The change, the criteria, the test result                           | Accept or reject, with reasons                                                                              | Read-only                                                    |
+| Planner | Plan or Re-plan is clicked | The story and sub-tasks, the complete tracked file list, CLAUDE.md, the related documents and the connected files | The plan (order, dependencies including any Jira lacks, files, parallel-safe marks, branch name) and a context report: each criterion done, partly or not done with evidence, and what is reused, extended or created, and why | Read-only |
+| Plan Reviewer | After the plan passes Brigade's checks | The story, the plan and its report, the project | Objections with evidence: missed existing work, false claims, uncovered criteria | Read-only |
+| Builder        | Each sub-task attempt                      | The sub-task, its criteria, retry feedback                          | Code changes; no tests                                                                                      | Read, edit, write; the project's checks that run no tests    |
+| Tester         | After no blocking check failed             | The criteria, the measured change, the Builder's report, retry feedback | Tests for every criterion; declared fixes of existing tests; defects and blocked tests                  | Read; write test files; the test command                     |
+| Reviewer       | After the Tester, also when a check failed | The change, the criteria, the check results, each changed existing test | Accept or reject, with reasons and a judgement per changed test                                         | Read-only                                                    |
 | Documenter     | After a story's sub-tasks are done         | The story, the merged change, an existing doc as a format example   | A feature document in the project's docs folder                                                             | Read; write in the docs folder only                          |
 
 ### 9.1 Rules for every agent
@@ -356,29 +361,19 @@ Ten core features make up the first release. Each is described with its key poin
 
 ### 10.1 Requirements to Jira (Publisher)
 
-A chat turns requirements into changes to existing Jira stories and sub-tasks, and new stories under existing epics only for unrelated work.
+A chat turns requirements into Jira stories and sub-tasks under existing epics.
 
 - Accepts typed text and uploaded transcripts or documents.
 
 - One remembered session per chat, so requirements can be refined over several messages.
 
-- Each message carries a copy of every epic, story and sub-task with its whole description (only changes after the first). If Jira cannot be read, nothing is sent.
-
-- Large projects (over the size limit, or by setting): the Publisher gets the Epic list, picks Epics, and is sent those whole; the page names them so a missing one can be asked for. Nothing unread may be named or changed. Stories without an Epic are not read. If the picked Epics are over the limit, the turn stops.
-
-- Shows how each requirement point is handled, with old and new text for every edit; only **Confirm** writes to Jira. An open question blocks it.
-
-- Sub-tasks: unstarted ones may be edited; planned or started ones only after asking; Done ones never.
-
-- Confirm reads Jira again and publishes nothing if work was added, removed or reworded. A failure part-way stops and reports each step; nothing is deleted or undone.
+- Shows the full proposal before writing anything; only **Confirm** creates items in Jira.
 
 - A publish guard refuses:
 
   - unknown epics;
 
-  - new stories or sub-tasks whose title already exists;
-
-  - unsafe edits: lost criteria, rewritten formatting, a story being planned or built;
+  - duplicates;
 
   - sub-tasks without a description or acceptance criteria.
 
@@ -412,7 +407,15 @@ Each failure names the item and the fix. A missing docs folder is a warning, not
 
 ### 10.4 Planning, approval and re-plan
 
-- **Plan** opens an optional budget (dollars for planning and building the story) popup, which can be skipped. The Planner then writes the plan to the project's .agent-brigade/ folder.
+- **Plan** opens an optional budget (dollars for planning and building the story) popup, which can be skipped. The Planner then plans, a second agent reviews the plan, and it is written to the project's .agent-brigade/ folder.
+
+- **The Planner's method** is in .claude/agents/planner.md: read CLAUDE.md, restate the requirement and the other names it may go by, find existing work, trace it, measure how far each criterion is done, decide to reuse, extend or create, and plan only what remains.
+
+- **Checks in code** hold for any project: every criterion has a status; finished work cites evidence; every file to be created belongs to an action; cited files exist and hold the cited name; and every file listed as read was opened with Read, taken from the run's event stream (kept in Brigade's data folder under planning/<run_id>/). A refused answer goes back to the Planner up to two times.
+
+- **Review.** The Plan Reviewer, in a new session each time, searches for what was missed. Objections go back to the Planner, which changes the plan or disputes them, at most twice. The plan is saved as agreed, with open objections, or as not reviewed (the reviewer failed or the money ran out). Nobody is asked anything while planning. Both agents share the planning limit in profiles.toml.
+
+- **The screen** shows the review result, the requirement as understood, assumptions and gaps in CLAUDE.md, and for each sub-task its coverage, actions, reasons, evidence, objections and responses. A plan with open objections can still be approved.
 
 - The plan is never written to Jira.
 
@@ -495,6 +498,8 @@ These are totalled per sub-task, per story run and for the project to date. The 
 
 A project is connected by filling in the settings (section 14) and writing its CLAUDE.md. No code changes.
 
+Everything the agents know about a project beyond its files comes from its CLAUDE.md. The Planner finds existing work more reliably when it holds: what each folder is for; where documents and stored data are defined; a map from features to their files; terms that mean the same thing; the rules every agent follows; and the commands to set up, test and build. The Planner lists what is missing under guide gaps.
+
 **Achieves:** one installation serves any Git project.
 
 ## 11. Data design
@@ -508,7 +513,7 @@ Everything lives in the target project's .agent-brigade/ folder. That folder hol
 | File         | Contents                                                          | Written by                             |
 |--------------|-------------------------------------------------------------------|----------------------------------------|
 | brigade.db   | The database (tables below)                                       | Backend and orchestrator               |
-| plan.json    | One plan per planning run, <project>/.agent-brigade/runs/<run_id>/plan.json. A re-plan writes a new one.        | Planner, validated by the orchestrator |
+| plan.json    | One plan per planning run, <project>/.agent-brigade/runs/<run_id>/plan.json, with the context report and the review. A re-plan writes a new one. | Planner and Plan Reviewer, validated by the orchestrator |
 | jira.json    | The last Sync from Jira                                           | Jira sync                              |
 | events.jsonl | One line per event, appended as work happens; feeds the live view | Orchestrator                           |
 | reports/     | One report per story                                              | Delivery                               |
@@ -687,8 +692,6 @@ All settings come from environment variables, which are read from a .env file lo
 | BRIGADE_MAX_RETRIES   | Retries after a failed attempt                 | 0 to 5                    | no     |
 | BRIGADE_MAX_PARALLEL  | Sub-tasks running at once                      | 1 to 8, default 3         | no     |
 | BRIGADE_TEST_TIMEOUT  | Seconds a test run may take (extra)            | 60 to 86400, default 1200 | no     |
-| BRIGADE_PUBLISHER_JIRA_MAX_CHARS | Largest Jira copy the Publisher is sent | from 1000, default 400000 | no |
-| BRIGADE_PUBLISHER_JIRA_READ | How the Publisher reads Jira | auto (default) or matched_epics | no |
 | BRIGADE_TRACKER       | Which tracker to use (optional)                | jira (default) or github  | no     |
 
 **Loading rules**

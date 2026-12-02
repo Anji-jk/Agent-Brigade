@@ -5,13 +5,21 @@ tasks and their order from plan.json, so a task the loop has not reached yet is 
 as waiting. The event feeds come from the run's files (pipeline.feed), masked and cut.
 """
 
+import json
 from pathlib import Path
 from typing import Any
 
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
-from backend.schemas.orchestrator import AgentOut, AttemptOut, MergeOut, ProgressOut, TaskOut
+from backend.schemas.orchestrator import (
+    AgentOut,
+    AttemptOut,
+    AttentionOut,
+    MergeOut,
+    ProgressOut,
+    TaskOut,
+)
 from backend.services.common.run_lookup import find_run, project_root
 from core.db import get_session
 from core.db.models import StoryRun
@@ -26,6 +34,9 @@ from pipeline.control.signals import task_control as control
 from pipeline.feed import reports, sources
 from pipeline.feed.model.items import feed
 from pipeline.planning.plan.plan_file import PlanFileError, load_plan
+from pipeline.stages.loop import attention
+from pipeline.stages.loop.story_report import FILE as REPORT_FILE
+from pipeline.stages.loop.story_report import NEEDS_PERSON
 
 WAITING = "waiting"
 
@@ -82,7 +93,6 @@ class ProgressService:
             ended_at=story.ended_at,
             tasks=tasks,
         )
-
     def _task(self, root: Path, run_id: str, planned: dict, rows: list[TaskRows]) -> TaskOut:
         mine = next((r for r in rows if r.sub_task.key == planned["key"]), None)
         attempts = (
@@ -98,7 +108,34 @@ class ProgressService:
             control=self._control(root, run_id, planned["key"]),
             size=sub.size if sub else None,
             cost=sum(agent.cost for attempt in attempts for agent in attempt.agents),
+            attention=self._attention(root, run_id, planned["key"]),
             attempts=attempts,
+        )
+
+    @staticmethod
+    def _attention(root: Path, run_id: str, key: str) -> AttentionOut | None:
+        """Why the finished loop left the task for a person, from its report; None when it did
+        not (or when Resume has already taken it back). A report written before the cause was
+        recorded still gives the task's own detail."""
+        folder = run_directory(root, run_id)
+        try:
+            one = json.loads((folder / REPORT_FILE).read_text(encoding="utf-8"))["tasks"][key]
+            if one["status"] != NEEDS_PERSON:
+                return None
+        except (OSError, ValueError, KeyError, TypeError):
+            return None
+        if continue_request.wanted(folder, key) is not None:
+            return None
+        detail = str(one.get("detail") or "")
+        old = attention.from_detail(key, detail)  # a report from before causes were recorded
+        why = one.get("attention") or (old.as_dict() if old else {})
+        return AttentionOut(
+            kind=str(why.get("kind") or "unknown"),
+            issue=str(why.get("issue") or detail or "The task needs a person."),
+            suggested_fix=str(
+                why.get("suggested_fix")
+                or "Look at the attempt and its reports, fix what you can, then resume."
+            ),
         )
 
     @staticmethod

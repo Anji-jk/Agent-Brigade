@@ -18,6 +18,19 @@ def test_only_approved_lines_and_their_parts_may_run():
     assert "npm ci" not in allowed  # setup is run by Brigade, not by the Builder
 
 
+def test_the_builder_may_run_no_line_that_runs_tests(tmp_path):
+    commands = {"project_checks": [".venv\\Scripts\\python.exe -m pytest -q", "ruff check ."]}
+    one = task(
+        "T1", jira_key="SMT-62",
+        verification=["cd frontend && npm test", "cd frontend && npm run build"],
+    )  # fmt: skip
+    request = s.builder_request(one, commands, "go", tmp_path / "w", tmp_path / "p", "sid")
+    assert request.allowed_bash == (
+        "ruff check .", "cd frontend", "cd frontend && npm run build", "npm run build",
+    )  # fmt: skip
+    assert ".venv\\Scripts\\python.exe -m pytest -q" in s.allowed_commands(commands, one)
+
+
 def test_the_request_uses_the_worktree_limits_and_agent_file(tmp_path):
     work, root = tmp_path / "w", tmp_path / "p"
     one = task("T1", complexity="medium", jira_key="SMT-62")

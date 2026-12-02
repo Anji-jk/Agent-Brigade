@@ -1,15 +1,16 @@
 """How one Builder run is started: its limits, its tools and what it may run or touch.
 
 The Builder is started in its attempt worktree, so its file tools reach only that folder. It may
-run only the exact check lines the person approved (the plan's setup and project_checks, and the
-task's own verification lines). It may never read or edit a .env file, and may never read
-the project's .agent-brigade folder. How many turns, dollars and seconds it gets comes from the
-task's size in profiles.toml, never from this file.
+run only the exact check lines the person approved (the plan's project_checks and the task's own
+verification lines), and of those none that runs tests: tests are the Tester's. It may never
+read or edit a .env file, and may never read the project's .agent-brigade folder. How many turns,
+dollars and seconds it gets comes from the task's size in profiles.toml, never from this file.
 """
 
 from pathlib import Path, PurePath
 from typing import Any
 
+from pipeline.checks.evidence.testfiles import runs_tests
 from pipeline.planning.profiles import profile_for, role_settings
 from pipeline.runner.agent_types import AgentRequest
 from pipeline.runner.command import path_rule, secret_rules
@@ -27,10 +28,11 @@ TOOLS = ("Read", "Edit", "Write", "Glob", "Grep", "Bash", "PowerShell")
 
 
 def allowed_commands(plan_commands: dict[str, Any], task: dict[str, Any]) -> tuple[str, ...]:
-    """The lines the Builder may run: the check lines, each also as its `&&` parts.
+    """The check lines of the plan and the task, each also as its `&&` parts.
 
     Claude Code may test each part of ``cd a && b`` against the rules, so the parts are listed
-    too. Nothing is allowed that is not a line the person approved.
+    too. Nothing is allowed that is not a line the person approved. The Tester gets them all;
+    the Builder gets those that run no tests (builder_commands).
     """
     lines = [*plan_commands.get("project_checks", []), *task.get("verification", [])]
     rules: list[str] = []
@@ -39,6 +41,11 @@ def allowed_commands(plan_commands: dict[str, Any], task: dict[str, Any]) -> tup
             if rule and rule not in rules:
                 rules.append(rule)
     return tuple(rules)
+
+
+def builder_commands(plan_commands: dict[str, Any], task: dict[str, Any]) -> tuple[str, ...]:
+    """The lines the Builder may run: the check lines that run no tests."""
+    return tuple(rule for rule in allowed_commands(plan_commands, task) if not runs_tests(rule))
 
 
 def deny_rules(worktree: PurePath, project_root: PurePath) -> tuple[str, ...]:
@@ -69,7 +76,7 @@ def builder_request(
         cwd=worktree,
         session_id=session_id,
         resume=False,
-        allowed_bash=allowed_commands(plan_commands, task),
+        allowed_bash=builder_commands(plan_commands, task),
         timeout=limits.timeout_seconds,
         tools=TOOLS,
         deny=deny_rules(worktree, project_root),

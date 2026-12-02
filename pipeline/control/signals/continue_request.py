@@ -13,7 +13,7 @@ by its number, so the task goes on in the same attempt.
 import json
 from pathlib import Path
 
-from core.files.atomic import write_json_atomic
+from core.files.atomic import remove_file, write_json_atomic
 from core.runs import STORY_KEY_PATTERN, utc_now
 from pipeline.control.signals import task_control as control
 
@@ -26,12 +26,15 @@ def _path(run_dir: Path, key: str) -> Path:
 
 def release(run_dir: Path, key: str, attempt: int | None) -> None:
     """A person said Continue: the Stop is taken back and the attempt to go on with is noted.
-    With no attempt (it was stopped before one began) the task simply starts as a new one."""
-    control.unsettle(run_dir, key)
+    With no attempt (it was stopped before one began) the task simply starts as a new one.
+
+    The note is dealt with first: a running loop may look at any moment, and it must never find
+    the Stop gone before the note says what to do."""
     if attempt is None:
-        _path(run_dir, key).unlink(missing_ok=True)
-        return
-    write_json_atomic(_path(run_dir, key), {"attempt": attempt, "at": utc_now()})
+        remove_file(_path(run_dir, key))
+    else:
+        write_json_atomic(_path(run_dir, key), {"attempt": attempt, "at": utc_now()})
+    control.unsettle(run_dir, key)
 
 
 def wanted(run_dir: Path, key: str) -> int | None:
@@ -45,4 +48,4 @@ def wanted(run_dir: Path, key: str) -> int | None:
 
 
 def spent(run_dir: Path, key: str) -> None:
-    _path(run_dir, key).unlink(missing_ok=True)
+    remove_file(_path(run_dir, key))

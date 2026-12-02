@@ -14,6 +14,7 @@ from pipeline.planning.plan.plan_order import overlapping_tasks
 from pipeline.stages.attempt.attempt_log import AttemptLog
 from pipeline.stages.attempt.interrupt import TaskInterrupted
 from pipeline.stages.errors import BuildError
+from pipeline.stages.loop import attention
 from pipeline.stages.loop.retry import next_attempt_number
 from pipeline.stages.loop.schedule import MERGED as IS_MERGED
 from pipeline.stages.loop.schedule import start_blockers
@@ -52,7 +53,7 @@ class LoopSteps:
             merged = merge_attempt(self.settings, self.run_id, key, number, self.engine)
         except Exception as exc:  # noqa: BLE001 - a refused merge stops this task, not the story
             log.emit("merge_finished", merged=False, error=str(exc))
-            self.stop(key, NEEDS_PERSON, f"merge refused: {exc}")
+            self.stop(key, NEEDS_PERSON, f"merge refused: {exc}", attention.from_merge(key, exc))
             return
         log.emit("merge_finished", merged=merged.merged, how=merged.kind)
         if merged.merged:
@@ -61,12 +62,19 @@ class LoopSteps:
         else:
             self.note("task_failed", key=key, attempt=number, reason="could not be merged")
 
+    def holding(self) -> set[str]:
+        """The tasks that hold the story's place: running, or stopped by a person (Continue
+        resumes them, so nothing that must not run beside them starts in the meantime)."""
+        paused = {key for key, outcome in self.result.tasks.items() if outcome.status == PAUSED}
+        return set(self.running) | paused
+
     def can_start(self, task: dict, resume: bool = False) -> bool:
         """A free place, nothing it must not run beside, and its start rules met. A task that is
         continued has met them already: it holds its place among the running tasks."""
         if len(self.running) >= self.limit:
             return False
-        if self.running and not (task["parallel_safe"] and all(self.safe[k] for k in self.running)):
+        holders = set(self.running) if resume else self.holding()
+        if holders and not (task["parallel_safe"] and all(self.safe[k] for k in holders)):
             return False
         near = {task_key(self.by_id[i]) for i in overlapping_tasks(self.plan["tasks"], task["id"])}
         if near & set(self.running):  # a task not in the database yet cannot be seen by Git
@@ -94,7 +102,9 @@ class LoopSteps:
             self.hearing.interrupted(key, exc.state, exc.stage, exc.reason)
             return
         except Exception as exc:  # noqa: BLE001 - one task's crash must not end the others
-            self.stop(key, NEEDS_PERSON, f"{type(exc).__name__}: {exc}")
+            self.stop(
+                key, NEEDS_PERSON, f"{type(exc).__name__}: {exc}", attention.from_error(key, exc)
+            )
             return
         if done.ok:
             if self.hearing.late_request(key, number):
@@ -118,7 +128,12 @@ class LoopSteps:
         for dependency in task["depends_on"]:
             name = task_key(self.by_id[dependency])
             if self.result.tasks[name].status in STOPPED:
-                self.stop(key, BLOCKED, f"{name} did not finish, and {key} depends on it")
+                self.stop(
+                    key,
+                    BLOCKED,
+                    f"{name} did not finish, and {key} depends on it",
+                    attention.from_dependency(key, name),
+                )
                 return True
         return False
 
@@ -135,7 +150,12 @@ class LoopSteps:
                 self.stop(key, FAILED, str(exc))
                 return None
         if kind != "new":
-            self.stop(key, NEEDS_PERSON, f"attempt {number} is {kind or 'unfinished'}")
+            self.stop(
+                key,
+                NEEDS_PERSON,
+                f"attempt {number} is {kind or 'unfinished'}",
+                attention.from_attempt(key, number, kind),
+            )
             return None
         return number
 

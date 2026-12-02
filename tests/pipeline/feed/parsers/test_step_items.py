@@ -79,6 +79,16 @@ def test_failed_checks_list_what_failed(tmp_path):
     assert item.detail == "- scope: a.py\n- verify: lint"
 
 
+def test_running_checks_are_their_own_pending_step_until_they_finish(tmp_path):
+    started = step("checks_started", after="tester")
+    (item,) = orchestrator_items(write(tmp_path, [started]))
+    assert item.pending and item.title == "Brigade checks after the Tester"
+    done = step("checks_finished", passed=False, failures=[], failed_commands=["pytest -q"])
+    (item,) = orchestrator_items(write(tmp_path, [started, done]))
+    assert not item.pending and item.result["status"] == "error"
+    assert "command failed: pytest -q" in item.result["detail"]
+
+
 def test_a_worktree_whose_setup_failed_is_an_error(tmp_path):
     (item,) = orchestrator_items(
         write(tmp_path, [step("worktree_ready", branch="b", setup_ok=False)])
