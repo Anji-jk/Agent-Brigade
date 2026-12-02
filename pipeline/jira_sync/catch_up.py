@@ -41,7 +41,12 @@ def catch_up(
             "JIRA_EMAIL and JIRA_API_TOKEN are not set in .env."
         )
     tasks = {
-        key: TaskOutcome(one["status"], int(one["attempts"]), str(one["detail"]))
+        key: TaskOutcome(
+            one["status"],
+            int(one["attempts"]),
+            str(one["detail"]),
+            dict(one.get("attention") or {}),
+        )
         for key, one in report["tasks"].items()
     }
     return sync.update(StoryResult(run_id, tasks), set(), finished=True)

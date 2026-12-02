@@ -102,3 +102,70 @@
   height: 18px;
   color: var(--ok);
 }
+
+/* Existing work: points, questions and changes */
+.plan-section {
+  margin-bottom: 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.plan-section-title {
+  display: block;
+  margin-bottom: 6px;
+}
+
+.plan-question,
+.plan-subedit {
+  margin-top: 8px;
+}
+
+.plan-questions,
+.plan-warning {
+  border-left: 3px solid var(--accent);
+  border-radius: 0;
+}
+
+.plan-warning {
+  margin-top: 6px;
+  padding-left: 8px;
+  font-weight: 600;
+}
+
+.plan-warning.danger {
+  border-left-width: 6px;
+}
+
+.plan-update {
+  margin-bottom: 10px;
+}
+
+.plan-edit {
+  display: grid;
+  gap: 4px;
+}
+
+.plan-old,
+.plan-new {
+  margin: 4px 0 0;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.plan-old {
+  text-decoration: line-through;
+  opacity: 0.7;
+}
+
+.plan-new {
+  border-color: var(--ok);
+}
+
+.confirm.blocked {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

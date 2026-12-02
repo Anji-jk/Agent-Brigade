@@ -1,54 +1,49 @@
-/* Orchestrator tab, Overview view: totals of every run of the project. Colours come from app.css. */
-#orchestrator.on-overview #orch-runpill { display: none; }
-.ov { display: flex; flex-direction: column; gap: 14px; min-width: 0; flex: 1; min-height: 0; overflow-y: auto; padding-right: 2px; }
-.ov-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
-.ov-card { display: flex; flex-direction: column; gap: 4px; background: var(--glass); box-shadow: var(--shadow); border: 1px solid var(--line-strong); border-radius: 14px; padding: 14px 16px; min-width: 0; }
-.ov-card-head { display: flex; align-items: center; gap: 8px; }
-.ov-card-head .icon { color: var(--accent-line); }
-.ov-value { font-size: 16px; color: var(--heading); overflow-wrap: anywhere; }
-.ov-note { font-size: 12px; color: var(--warn-text); }
-.ov-facts { display: flex; flex-wrap: wrap; gap: 8px 22px; padding: 10px 16px; background: var(--accent-soft); border: 1px solid var(--line); border-radius: 12px; font-size: 11.5px; }
-.ov-panel { background: var(--glass); box-shadow: var(--shadow); border: 1px solid var(--line-strong); border-radius: 14px; padding: 14px 16px; min-width: 0; }
-.ov-panel h2 { margin: 0; font-size: 14.5px; }
-.ov-toolbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
-.ov-toolbar h2 { margin-right: auto; }
-.ov-modes { display: flex; gap: 6px; }
-.ov-modes .orch-view { padding: 5px 14px; }
-.ov-chart { position: relative; }
-.ov-svg { width: 100%; height: auto; display: block; }
-.ov-grid { stroke: var(--line); stroke-width: 1; }
-.ov-tick { fill: var(--muted); font-size: 11px; }
-.ov-in { fill: #e0249a; }
-.ov-out { fill: #5a14e0; }
-.ov-cost { fill: #0f9f6e; }
-.ov-line { fill: none; stroke: #0f9f6e; stroke-width: 2; pointer-events: none; }
-.ov-dot { fill: var(--surface); stroke: #0f9f6e; stroke-width: 2.5; }
-.ov-tick-cost { fill: #0b7a54; }
-.ov-axis { font-size: 11px; font-weight: 700; }
-.ov-axis-tokens { fill: #5a14e0; }
-.ov-axis-cost { fill: #0b7a54; }
-.ov-mark-cost { fill: #0b7a54; }
-.ov-pager { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; font-size: 11.5px; }
-.ov-pager:empty { display: none; }
-.ov-pager button:disabled { opacity: 0.45; cursor: default; }
-.ov-bad { fill: none; stroke: var(--bad); stroke-width: 2; pointer-events: none; }
-.ov-mark { fill: var(--text); font-size: 12px; font-weight: 600; }
-.ov-sub, .ov-name { fill: var(--muted); font-size: 11px; }
-.ov-name { fill: var(--text); font-weight: 600; font-size: 12px; }
-.ov-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12px; margin-bottom: 4px; }
-.ov-key { display: inline-flex; align-items: center; gap: 6px; }
-.ov-swatch { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
-span.ov-swatch.ov-in { background: #e0249a; }
-span.ov-swatch.ov-out { background: #5a14e0; }
-span.ov-swatch.ov-cost { background: #0f9f6e; }
-.ov-hit { fill: transparent; }
-.ov-bar { cursor: pointer; outline: none; }
-.ov-bar:hover .ov-hit, .ov-bar:focus .ov-hit { fill: rgba(90, 20, 224, 0.1); }
-.ov-tip { position: absolute; top: 30px; transform: translateX(-50%); display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; background: var(--ink); border: 1px solid #2a2a31; color: #fff; border-radius: 10px; font-size: 12px; pointer-events: none; white-space: nowrap; box-shadow: 0 4px 14px rgba(20, 10, 50, 0.25); }
-.ov-tablebox { overflow-x: auto; }
-.ov-table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
-.ov-table th { text-align: left; font-weight: 600; color: var(--muted); padding: 6px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
-.ov-table td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
-.ov-row:hover { background: var(--accent-soft); }
-.link-btn { border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: var(--accent); cursor: pointer; text-decoration: underline; }
-.ov-table td:nth-child(n+4) { white-space: nowrap; }
+/* The Overview view, top half: its header, the five total cards and the row of facts.
+   overview-runs.css styles the chart and the table below them. */
+
+/* Header: the run (when one is chosen), when the numbers were read, then refresh. */
+#orchestrator.on-overview .orch-head-right { gap: 0; margin-right: 8px; }
+/* On a wide window they sit low, beside the title and the view keys. A narrower header wraps them
+   onto their own line, where a shift would lay them over the keys. */
+@media (min-width: 1280px) {
+  #orchestrator.on-overview .orch-head { flex-wrap: nowrap; }
+  #orchestrator.on-overview .orch-head-right { position: relative; top: 38px; flex: none; }
+}
+#orchestrator.on-overview #orch-runpill { margin-right: 26px; }
+#orchestrator.on-overview #orch-updated { padding: 3px 26px; border-left: 1px solid #e2dfec; border-right: 1px solid #e2dfec; }
+#orchestrator.on-overview #orch-refresh { margin-left: 28px; }
+
+/* One column that scrolls under the header; the side room keeps the cards' shadows whole. */
+.ov { display: flex; flex-direction: column; gap: 14px; flex: 1; min-width: 0; min-height: 0; margin: 0 -8px; padding: 2px 8px 6px; overflow-y: auto; }
+.ov > * { flex: none; }
+
+/* The totals. The tokens card is wider, so its two counts stay on one line. */
+.ov-cards { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.16fr) minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+.ov-card { position: relative; display: flex; flex-direction: column; gap: 3px; min-width: 0; min-height: 132px; padding: 14px 11px; overflow: hidden; background: linear-gradient(155deg, #ffffff 0, #fcfbff 55%, #f7f3fe 100%); border: 1px solid #f0ecfa; border-radius: 14px; box-shadow: 0 5px 16px rgba(60, 40, 110, 0.11); }
+.ov-card > * { position: relative; z-index: 1; }
+.ov-card-head { display: flex; align-items: center; gap: 10px; }
+.ov-card-head .icon { width: 21px; height: 21px; color: #7a10e6; stroke-width: 2; }
+.ov-card-head .small { font-size: 13px; color: #1d1e2c; }
+.ov-value { font-size: 16px; font-weight: 800; color: var(--heading); overflow-wrap: anywhere; }
+.ov-card > .small { color: #53566c; }
+.ov-note { max-width: 185px; margin-top: 4px; padding: 5px 9px; font-size: 12px; line-height: 1.4; color: #17121f; background: #f5dcfb; border-radius: 8px; }
+.ov-meter { display: flex; align-items: center; gap: 12px; margin-top: auto; padding-top: 12px; }
+.ov-meter b { flex: none; min-width: 30px; text-align: right; font-size: 11.5px; color: var(--heading); }
+.ov-meter-track { flex: 1; height: 7px; overflow: hidden; background: #dedce8; border-radius: 99px; }
+.ov-meter-fill { display: block; height: 100%; background: linear-gradient(90deg, #7c0cf0, #b310f4 55%, #8a12ec); border-radius: 99px; }
+/* soft hills along the foot of the last card */
+.ov-card.ov-card-wave::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 58%; background: url("../../assets/hills.svg") right bottom / 150% 100% no-repeat; }
+
+/* The row of facts: a lavender strip, the four spread out with a hair line between them. */
+.ov-facts { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 10px; min-height: 42px; padding: 9px 18px; font-size: 11.5px; color: #17121f; background: linear-gradient(90deg, #f2eafd, #efe5fd 50%, #f0e7fd); border: 1px solid #eadffb; border-radius: 14px; }
+.ov-fact { position: relative; }
+.ov-fact + .ov-fact { padding-left: 14px; border-left: 1px solid #d8c6f6; }
+
+/* A narrower window shows the cards three and then two in a row. */
+@media (max-width: 1150px) { .ov-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 760px) {
+  .ov-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ov-facts { padding-inline: 14px; }
+  .ov-fact + .ov-fact { padding-left: 0; border-left: 0; }
+}
+@media (max-width: 480px) { .ov-cards { grid-template-columns: minmax(0, 1fr); } }

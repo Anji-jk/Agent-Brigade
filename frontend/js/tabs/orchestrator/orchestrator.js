@@ -60,7 +60,15 @@ Brigade.orchestrator = (function () {
     stopAll: () => say(() => api.stopAll(s.runId)),
     continueAll: () => say(() => api.continueAll(s.runId)),
   };
+  const needAttention = async () => {
+    const t = task();
+    if (!t || !t.attention) return;
+    const key = t.key;
+    const answer = await Brigade.orchAttention.open(t);
+    if (answer) say(() => api.resumeTask(s.runId, key, answer.message));
+  };
   const taskAct = {
+    attention: needAttention,
     continue: () => say(() => api.continueTask(s.runId, s.task)),
     stop: () => say(() => api.stopTask(s.runId, s.task)),
     cancel: cancelTask,
@@ -92,7 +100,7 @@ Brigade.orchestrator = (function () {
     const a = attempt();
     const picker = $("orch-attempt");
     picker.hidden = t.attempts.length < 2;
-    picker.replaceChildren(...t.attempts.map((x) => new Option("Attempt " + x.number + (x.outcome ? " · " + x.outcome : ""), x.number)));
+    Brigade.dom.swap(picker, ...t.attempts.map((x) => new Option("Attempt " + x.number + (x.outcome ? " · " + x.outcome.replace(/_/g, " ") : ""), x.number)));
     picker.value = String(s.attempt);
     const docs = isDocumentation(t);
     const mine = Brigade.orchAgent.rolesOf(docs);
@@ -122,7 +130,7 @@ Brigade.orchestrator = (function () {
     const runs = story ? story.runs : [];
     const picker = $("orch-runs");
     picker.hidden = runs.length < 2;
-    picker.replaceChildren(...runs.map((r) => new Option(r.run_id + " · " + model.runWord(r.build_state).text, r.run_id)));
+    Brigade.dom.swap(picker, ...runs.map((r) => new Option(r.run_id + " · " + model.runWord(r.build_state).text, r.run_id)));
     picker.value = s.runId;
     paintTask();
   }
@@ -134,10 +142,26 @@ Brigade.orchestrator = (function () {
     s.run = null;
     s.task = null;
     paintStories();
-    await refresh();
+    await loading(refresh());
     const first = model.firstToShow(s.run ? s.run.tasks : []);
     if (first) pickTask(first.key);
     paintRun();
+  }
+
+  /** While a story's tasks are read, the run's place says so, with a turning ring. */
+  async function loading(work) {
+    const place = $("orch-empty");
+    place.dataset.words = place.dataset.words || place.textContent; // the words it normally shows
+    place.textContent = "Loading task...";
+    place.classList.add("loading");
+    place.hidden = false;
+    $("orch-run-area").hidden = true;
+    try {
+      await work;
+    } finally {
+      place.textContent = place.dataset.words;
+      place.classList.remove("loading");
+    }
   }
 
   /** Open a run of a story (from the Overview's chart or table). */
@@ -219,12 +243,12 @@ Brigade.orchestrator = (function () {
         paintRun();
       });
     });
-    $("orch-refresh").addEventListener("click", refresh);
+    $("orch-refresh").addEventListener("click", (e) => Brigade.spin.during(e.currentTarget, refresh()));
     $("orch-search").addEventListener("input", (e) => {
       s.needle = e.target.value;
       paintStories();
     });
-    $("orch-stories").append(el("p", "muted small", "Loading stories..."));
+    $("orch-stories").append(el("p", "muted small loading", "Loading stories..."));
     refresh();
     Brigade.orchOverview.init();
     timer = setInterval(() => !working && !document.hidden && !$("orchestrator").hidden && refresh(), TICK);

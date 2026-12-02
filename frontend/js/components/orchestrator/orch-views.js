@@ -11,7 +11,7 @@ Brigade.orchViews = (function () {
   function show(name) {
     current = name;
     const overview = name === "overview";
-    $("orchestrator").classList.toggle("on-overview", overview); // hides the run pill (css): Overview is the project, not one run
+    $("orchestrator").classList.toggle("on-overview", overview); // css gives the Overview its own header and cards
     $("orch-overview").hidden = !overview;
     document.querySelector(".orch-layout").hidden = overview;
     for (const [id, mine] of [["orch-view-overview", overview], ["orch-view-stories", !overview]]) {

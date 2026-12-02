@@ -1,0 +1,95 @@
+/* The Attempt and Run pickers: a pill, and an opened list in the app's own look. Browsers
+   that cannot style a select's list (no "base-select") keep their plain one; the pill and
+   the choosing work the same there. */
+@supports (appearance: base-select) {
+  #orchestrator .orch-select,
+  #orchestrator .orch-select::picker(select) {
+    appearance: base-select;
+  }
+
+  #orchestrator .orch-select:not([hidden]) {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 10px;
+    min-height: 32px;
+    padding: 5px 16px;
+    background: #fff;
+    border: 1px solid #e2d3fa;
+    border-radius: 999px;
+    color: var(--heading);
+    font-size: 11.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  #orchestrator .orch-select::picker-icon {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border: solid #8a14e8;
+    border-width: 0 2px 2px 0;
+    transform: translateY(-2px) rotate(45deg);
+    transition: transform 0.18s;
+  }
+
+  #orchestrator .orch-select:open::picker-icon {
+    transform: translateY(2px) rotate(225deg);
+  }
+
+  #orchestrator .orch-select::picker(select) {
+    min-width: anchor-size(width);
+    margin-top: 6px;
+    padding: 6px;
+    background: #fff;
+    border: 1px solid #e2d3fa;
+    border-radius: 16px;
+    box-shadow: 0 14px 34px rgba(60, 20, 110, 0.22), 0 0 14px rgba(150, 40, 240, 0.18);
+  }
+
+  #orchestrator .orch-select option {
+    gap: 10px;
+    min-height: 34px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    color: var(--heading);
+    font-size: 11.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  #orchestrator .orch-select option + option {
+    margin-top: 3px;
+  }
+
+  /* The chosen one's pill is its sign: no separate tick. */
+  #orchestrator .orch-select option::checkmark {
+    display: none;
+  }
+
+  #orchestrator .orch-select option:hover,
+  #orchestrator .orch-select option:focus-visible {
+    background: #efe6fd;
+    outline: 0;
+    box-shadow: 0 0 0 1.5px rgba(176, 60, 245, 0.6), 0 0 10px rgba(190, 40, 245, 0.35);
+  }
+
+  /* Chosen: the selected task block's look, black with a violet edge. */
+  #orchestrator .orch-select option:checked {
+    background: var(--grad-primary);
+    color: #fff;
+  }
+}
+
+/* Under the pointer the closed pill glows like the buttons beside it. */
+#orchestrator .orch-select:hover,
+#orchestrator .orch-select:focus-visible {
+  box-shadow: var(--glow-hover);
+}
+
+/* In the agent tabs' row it lines up with the tabs' first line. */
+#orchestrator .orch-agentbar .orch-select {
+  margin-top: 4px;
+}

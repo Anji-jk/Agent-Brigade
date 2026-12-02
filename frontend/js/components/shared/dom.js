@@ -41,5 +41,14 @@ Brigade.dom = (function () {
     return data;
   }
 
-  return { $, el, icon, when, api };
+  /** Fill `box` with `nodes`, but keep what is there when it would look the same: a live view
+      that redraws must not take the button from under the pointer and blink its glow. Only for
+      nodes whose click handlers do the same thing on every redraw. */
+  function swap(box, ...nodes) {
+    const old = box.childNodes;
+    const same = old.length === nodes.length && nodes.every((node, i) => node.isEqualNode(old[i]));
+    if (!same) box.replaceChildren(...nodes);
+  }
+
+  return { $, el, icon, when, api, swap };
 })();

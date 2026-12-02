@@ -118,3 +118,12 @@
 .chat-item .muted {
   font-size: 12px;
 }
+
+/* Previous Chats: the arrow points right to open the chats and left to close them. */
+#rail-toggle .icon:last-child {
+  transition: transform 0.25s;
+}
+
+#rail-toggle[aria-expanded="true"] .icon:last-child {
+  transform: rotate(180deg);
+}

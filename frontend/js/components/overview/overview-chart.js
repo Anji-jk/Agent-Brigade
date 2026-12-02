@@ -13,13 +13,22 @@ Brigade.overviewChart = (function () {
   const { el } = Brigade.dom;
   const model = Brigade.overviewModel;
   const NS = "http://www.w3.org/2000/svg";
-  const W = 760, H = 290, LEFT = 56, RIGHT = 16, RIGHT_BOTH = 60, TOP = 36, BOTTOM = 56, BAR = 64;
+  const W = 760, H = 294, LEFT = 68, RIGHT = 16, RIGHT_BOTH = 72, TOP = 44, BOTTOM = 52, BAR = 80;
 
   function svg(tag, attrs, text) {
     const node = document.createElementNS(NS, tag);
     for (const [name, value] of Object.entries(attrs || {})) node.setAttribute(name, value);
     if (text !== undefined) node.textContent = text;
     return node;
+  }
+
+  /** The token bars shade from violet at the top to magenta at the foot; css paints with it. */
+  function shade() {
+    const defs = svg("defs", {});
+    const ramp = svg("linearGradient", { id: "ov-shade", x1: 0, y1: 0, x2: 0, y2: 1 });
+    ramp.append(svg("stop", { offset: 0, class: "ov-shade-top" }), svg("stop", { offset: 1, class: "ov-shade-foot" }));
+    defs.append(ramp);
+    return defs;
   }
 
   function legend(mode, rows) {
@@ -32,7 +41,7 @@ Brigade.overviewChart = (function () {
       item.append(swatch, document.createTextNode(text));
       box.append(item);
     }
-    box.append(el("span", "ov-key muted", "Average " + model.money(model.average(rows)) + " per run"));
+    box.append(el("span", "ov-key ov-average muted", "Average " + model.money(model.average(rows)) + " per run"));
     return box;
   }
 
@@ -83,9 +92,10 @@ Brigade.overviewChart = (function () {
     const bottom = H - BOTTOM, scale = (bottom - TOP) / top, slot = (W - LEFT - edge) / rows.length;
     const dotY = (one) => bottom - (one.cost / costTop) * (bottom - TOP);
     const roomy = rows.length <= 10, every = roomy ? 1 : Math.ceil(rows.length / 9);
+    root.append(shade());
     grid(root, bottom, edge, top, mode, costTop);
     rows.forEach((one, i) => {
-      const mid = LEFT + (i + 0.5) * slot, wide = Math.min(BAR, slot * 0.7), x = mid - wide / 2;
+      const mid = LEFT + (i + 0.5) * slot, wide = Math.min(BAR, slot * 0.77), x = mid - wide / 2;
       const group = svg("g", { class: "ov-bar", tabindex: 0, role: "button", "aria-label": "Open " + model.label(one) });
       group.append(svg("rect", { x: LEFT + i * slot, y: TOP - 20, width: slot, height: bottom - TOP + 20, class: "ov-hit" }));
       const peak = bars(group, one, mode, x, wide, bottom, scale);
@@ -95,12 +105,12 @@ Brigade.overviewChart = (function () {
         group.append(svg("text", { x: mid, y: peak - 6, class: "ov-mark", "text-anchor": "middle" }, first));
       }
       if (mode === "both") {
-        group.append(svg("circle", { cx: mid, cy: dotY(one), r: 4.5, class: "ov-dot" }));
-        if (roomy) group.append(svg("text", { x: mid, y: dotY(one) - 9, class: "ov-mark ov-mark-cost", "text-anchor": "middle" }, model.money(one.cost)));
+        group.append(svg("circle", { cx: mid, cy: dotY(one), r: 5.5, class: "ov-dot" }));
+        if (roomy) group.append(svg("text", { x: mid, y: dotY(one) - 16, class: "ov-mark ov-mark-cost", "text-anchor": "middle" }, model.money(one.cost)));
       }
       if (i % every === 0) {
-        root.append(svg("text", { x: mid, y: bottom + 16, class: "ov-name", "text-anchor": "middle" }, roomy ? model.label(one) : one.story_key));
-        if (roomy && slot >= 170) root.append(svg("text", { x: mid, y: bottom + 32, class: "ov-tick", "text-anchor": "middle" }, model.runNote(one)));
+        root.append(svg("text", { x: mid, y: bottom + 20, class: "ov-name", "text-anchor": "middle" }, roomy ? model.label(one) : one.story_key));
+        if (roomy && slot >= 170) root.append(svg("text", { x: mid, y: bottom + 36, class: "ov-tick", "text-anchor": "middle" }, model.runNote(one)));
       }
       const show = () => {
         tip(box, one);

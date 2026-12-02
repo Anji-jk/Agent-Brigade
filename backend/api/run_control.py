@@ -4,6 +4,7 @@ from fastapi import APIRouter, HTTPException, Request
 
 from backend.schemas.run_control import (
     ContinueOut,
+    ResumeIn,
     StartedOut,
     StopAllOut,
     StoryLineOut,
@@ -13,6 +14,7 @@ from backend.services.planning_types import PlanningServiceError
 from backend.services.run_control import RunControlService
 from backend.services.task_continue import ContinueService
 from backend.services.task_control import TaskControlService
+from backend.services.task_resume import ResumeService
 
 router = APIRouter()
 
@@ -65,6 +67,20 @@ def continuing(request: Request) -> ContinueService:
 def continue_task(run_id: str, key: str, request: Request) -> ContinueOut:
     try:
         return continuing(request).continue_task(run_id, key)
+    except PlanningServiceError as exc:
+        raise HTTPException(exc.status, str(exc)) from None
+
+
+def resuming(request: Request) -> ResumeService:
+    return request.app.state.task_resume
+
+
+@router.post("/runs/{run_id}/tasks/{key}/resume")
+def resume_task(
+    run_id: str, key: str, request: Request, body: ResumeIn | None = None
+) -> ContinueOut:
+    try:
+        return resuming(request).resume_task(run_id, key, body.message if body else "")
     except PlanningServiceError as exc:
         raise HTTPException(exc.status, str(exc)) from None
 

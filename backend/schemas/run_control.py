@@ -1,6 +1,6 @@
 """What the Start and the story-list endpoints give."""
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from backend.schemas.publisher import UtcTime
 
@@ -46,3 +46,7 @@ class ContinueOut(BaseModel):
     skipped: list[str]  # tasks that could not continue, each with the reason in words
     loop_started: bool  # True: no loop was running, so a new one was started on the same run
     detail: str  # in words: where each task resumes from
+
+
+class ResumeIn(BaseModel):
+    message: str = Field(default="", max_length=2000)  # the person's instruction, optional

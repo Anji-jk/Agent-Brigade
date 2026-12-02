@@ -1,0 +1,78 @@
+/* Every button that can be used glows violet under the pointer and under keyboard focus.
+   A disabled button never does, so it never looks usable. This file is loaded last. It uses
+   !important for the shadow only, because many buttons set their own shadow by id. */
+:root {
+  --glow-hover: 0 0 0 1.5px rgba(176, 60, 245, 0.75), 0 0 14px 2px rgba(190, 40, 245, 0.55),
+    0 4px 18px rgba(106, 44, 255, 0.35);
+}
+
+button {
+  transition: box-shadow 0.18s, translate 0.18s;
+}
+
+button:not(:disabled):not(.rail-btn):hover,
+button:not(:disabled):not(.rail-btn):focus-visible,
+.sidebar a:not(.active):hover,
+.sidebar a:not(.active):focus-visible,
+a.file-chip:hover,
+.orch-follow:hover,
+.orch-follow:focus-within {
+  box-shadow: var(--glow-hover) !important;
+}
+
+button:not(:disabled):not(.rail-btn):hover {
+  translate: 0 -1px;
+}
+
+/* The light run controls glow in the colour of what they do, so the glow stands out from
+   the button's own fill: green goes on, amber stops, red cancels. The dark Start button
+   keeps the violet glow, with the selected task block's gradient bar under it. */
+.orch-run .btn-primary {
+  position: relative;
+}
+
+.orch-run .btn-primary:not(:disabled):hover::after,
+.orch-run .btn-primary:not(:disabled):focus-visible::after {
+  content: "";
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: -3px;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--grad-neon);
+  box-shadow: var(--glow-under);
+}
+
+.run-go {
+  --glow-hover: 0 0 0 1.5px rgba(10, 170, 95, 0.9), 0 0 14px 3px rgba(16, 200, 110, 0.6),
+    0 4px 18px rgba(10, 150, 85, 0.35);
+}
+
+.run-stop {
+  --glow-hover: 0 0 0 1.5px rgba(225, 130, 0, 0.9), 0 0 14px 3px rgba(255, 160, 0, 0.6),
+    0 4px 18px rgba(200, 115, 0, 0.35);
+}
+
+.run-cancel {
+  --glow-hover: 0 0 0 1.5px rgba(225, 20, 55, 0.9), 0 0 14px 3px rgba(240, 30, 60, 0.6),
+    0 4px 18px rgba(200, 15, 45, 0.35);
+}
+
+/* Refresh does not glow or lift: its turning arrow is its sign. */
+#orch-refresh:hover,
+#orch-refresh:focus-visible {
+  box-shadow: none !important;
+  translate: none !important;
+}
+
+/* Round the glow of the buttons that are only a sign. */
+.icon-btn {
+  border-radius: 999px;
+}
+
+/* The two tall side buttons glow around their own shape. */
+button.rail-btn:not(:disabled):hover,
+button.rail-btn:not(:disabled):focus-visible {
+  filter: drop-shadow(0 0 6px rgba(190, 40, 245, 0.85));
+}

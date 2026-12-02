@@ -36,6 +36,12 @@ class AttemptOut(BaseModel):
     sources: list[str]  # the event files this attempt has written: orchestrator, builder...
 
 
+class AttentionOut(BaseModel):
+    kind: str  # setup | crash | merge | code | unfinished | dependency | unknown
+    issue: str  # what went wrong, in words
+    suggested_fix: str  # what a person can do about it
+
+
 class TaskOut(BaseModel):
     key: str
     title: str | None  # from the plan
@@ -45,6 +51,7 @@ class TaskOut(BaseModel):
     control: str | None  # a person's word: stopping | cancelling | stopped | cancelled | continuing
     size: str | None
     cost: float
+    attention: AttentionOut | None  # set while the task waits for a person (Resume)
     attempts: list[AttemptOut]
 
 

@@ -161,5 +161,5 @@ Brigade.planPanel = (function () {
     onApprove: approve,
   };
 
-  return { init: (context) => (ctx = context), open, finished, learn };
+  return { init: (context) => (ctx = context), open, close: handlers.onClose, finished, learn };
 })();

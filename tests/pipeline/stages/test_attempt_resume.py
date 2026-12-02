@@ -62,3 +62,11 @@ def test_reopening_an_attempt_that_is_not_the_newest_is_refused(tmp_path):
         reopen_rows(engine, RUN, KEY, 2, "builder")
     with pytest.raises(BuildError):
         reopen_rows(engine, RUN, "SMT-63", 1, "builder")
+
+
+def test_a_persons_instruction_comes_after_the_note_and_before_the_old_feedback():
+    text = resume_note(2, "Fix the edge case.", "Reject empty emails.")
+    assert text.index(RESUME_NOTE) < text.index("Reject empty emails.")
+    assert text.index("Reject empty emails.") < text.index("Fix the edge case.")
+    assert "person" in text.split("Reject empty emails.")[0].lower()
+    assert "Reject empty emails." not in resume_note(2, "Fix the edge case.")

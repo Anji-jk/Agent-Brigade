@@ -41,24 +41,27 @@ Brigade.overviewModel = (function () {
   };
 
   const tail = (runId) => String(runId).split("-").pop();
-  const label = (row) => row.story_key + " · " + tail(row.run_id);
+  const label = (row) => row.story_key + " - " + tail(row.run_id);
 
-  /** The top cards: totals over all the runs of the project. */
+  /** `part` of `whole` as a fraction from 0 to 1; 0 when there is nothing to divide by. */
+  const share = (part, whole) => (whole > 0 ? Math.min(1, (Number(part) || 0) / whole) : 0);
+
+  /** The top cards: totals over all the runs of the project. A card with a `share` draws a bar. */
   function cards(data) {
     const { runs, cost, tokens, time } = data;
     const unrecorded = tokens.planning_recorded < tokens.planning_plans;
     return [
-      { title: "Stories completed", value: runs.stories_complete + " / " + runs.stories_approved, sub: runs.stories_approved + " approved · " + runs.stories + " run", icon: "ok" },
-      { title: "Active now", value: String(runs.stories_active), sub: runs.stories_active === 1 ? "story being built" : "stories being built", icon: "bolt" },
+      { title: "Stories completed", value: runs.stories_complete + " / " + runs.stories_approved, sub: runs.stories_approved + " approved · " + runs.stories + " run", icon: "ok", share: share(runs.stories_complete, runs.stories_approved) },
+      { title: "Active now", value: String(runs.stories_active), sub: runs.stories_active === 1 ? "story being built" : "stories being built", icon: "zap", share: share(runs.stories_active, runs.stories_approved) },
       {
         title: "Tokens",
         value: num(tokens.input) + " in / " + num(tokens.output) + " out",
         sub: "cache " + num(tokens.cache),
         note: unrecorded ? "Planning tokens recorded for " + tokens.planning_recorded + " of " + tokens.planning_plans + " plans" : "",
-        icon: "bot",
+        icon: "layers",
       },
-      { title: "Cost", value: money(cost.total), sub: "build " + money(cost.build) + " + planning " + money(cost.planning), icon: "coin" },
-      { title: "Total time", value: duration(time.wall_clock_seconds), sub: "agents worked " + duration(time.agent_seconds), icon: "refresh" },
+      { title: "Cost", value: money(cost.total), sub: "build " + money(cost.build) + " · planning " + money(cost.planning), icon: "database" },
+      { title: "Total time", value: duration(time.wall_clock_seconds), sub: "agents worked " + duration(time.agent_seconds), icon: "clock", wave: true },
     ];
   }
 

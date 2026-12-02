@@ -132,6 +132,7 @@ def test_a_task_failed_for_good_blocks_its_dependents(tmp_path):
     assert result.statuses() == {"SMT-62": FAILED, "SMT-63": BLOCKED}
     assert result.tasks["SMT-62"].attempts == 2
     assert "SMT-62" in result.tasks["SMT-63"].detail
+    assert result.tasks["SMT-63"].attention["kind"] == "dependency"
     assert not any("SMT-63" in str(r.cwd) for r in runner.requests)  # nothing spent on it
     assert "story_stopped" in kinds(repo)
 
@@ -149,6 +150,7 @@ def test_an_attempt_that_needs_a_person_stops_that_task_with_no_retry(tmp_path):
     result = s.run_story(config, RUN, runner, engine=engine)
     assert result.tasks["SMT-62"].status == NEEDS_PERSON
     assert result.tasks["SMT-62"].attempts == 1 and len(runner.of("builder")) == 2
+    assert result.tasks["SMT-62"].attention["kind"] == "code"
     assert not result.ok
 
 
@@ -159,6 +161,9 @@ def test_the_summary_names_every_task_and_the_next_step(tmp_path):
     assert "SMT-62" in text and "Failed" in text and "SMT-63" in text and "Blocked" in text
     saved = json.loads((repo / ".agent-brigade" / "runs" / RUN / "story-report.json").read_text())
     assert saved["ok"] is False and saved["tasks"]["SMT-63"]["status"] == BLOCKED
+    why = saved["tasks"]["SMT-63"]["attention"]
+    assert why["kind"] == "dependency" and "SMT-62" in why["suggested_fix"]
+    assert saved["tasks"]["SMT-62"]["attention"] == {}  # a task that only failed has none
 
 
 def test_independent_tasks_that_are_parallel_safe_run_at_the_same_time(tmp_path):
@@ -195,3 +200,6 @@ def test_a_task_that_crashes_stops_alone_and_the_others_carry_on(tmp_path):
     result = s.run_story(config, RUN, Crashing(hold=0.1), engine=engine)
     assert result.statuses() == {"SMT-62": NEEDS_PERSON, "SMT-63": MERGED}
     assert "the machine fell over" in result.tasks["SMT-62"].detail
+    crash = result.tasks["SMT-62"].attention
+    assert crash["kind"] == "crash" and "the machine fell over" in crash["issue"]
+    assert crash["suggested_fix"]

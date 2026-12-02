@@ -44,3 +44,12 @@ def test_an_unknown_stage_is_refused(tmp_path):
 
     with pytest.raises(ValueError):
         cp.save(tmp_path, RUN, "SMT-62", 1, "dancing")
+
+
+def test_a_reset_forgets_every_finished_stage_so_the_builder_runs_again(tmp_path):
+    for stage in ("builder", "checks", "tester"):
+        cp.save(tmp_path, RUN, "SMT-62", 1, stage)
+    cp.reset(tmp_path, RUN, "SMT-62", 1)
+    assert cp.completed(tmp_path, RUN, "SMT-62", 1) == []
+    assert cp.resume_stage(tmp_path, RUN, "SMT-62", 1) == "builder"
+    cp.reset(tmp_path, RUN, "SMT-62", 1)  # nothing left to forget: still safe

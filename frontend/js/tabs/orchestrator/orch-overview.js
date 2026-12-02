@@ -52,8 +52,14 @@ Brigade.orchOverview = (function () {
     if (key) Brigade.overviewPager.refocus(which === "chart" ? parts.chartPager : parts.tablePager, key);
   }
 
-  async function read() {
-    if (busy) return;
+  let reading = null; // the read in progress, so a click during it waits for that one
+
+  function read() {
+    if (!busy) reading = readOnce();
+    return reading;
+  }
+
+  async function readOnce() {
     busy = true;
     try {
       const [data, chart, table] = await Promise.all([
@@ -96,7 +102,8 @@ Brigade.orchOverview = (function () {
     const tableBox = el("section", "ov-panel");
     tableBox.append(el("h2", "", "Runs"), parts.table, parts.tablePager);
     root.append(parts.notice, parts.cards, parts.facts, chartBox, tableBox);
-    $("orch-refresh").addEventListener("click", () => visible() && read());
+    const arrow = $("orch-refresh");
+    arrow.addEventListener("click", () => visible() && Brigade.spin.during(arrow, read()));
     Brigade.orchViews.onChange((name) => name === "overview" && read());
     setInterval(() => visible() && read(), TICK);
     Brigade.orchViews.init();

@@ -36,7 +36,7 @@ from pipeline.jira_sync.background import BackgroundSync
 from pipeline.jira_sync.hook import make_sync
 from pipeline.planning.plan_order import overlapping_tasks
 from pipeline.runner.claude_runner import AgentRunner
-from pipeline.stages import events
+from pipeline.stages import attention, events
 from pipeline.stages.attempt_log import AttemptLog
 from pipeline.stages.errors import BuildError
 from pipeline.stages.interrupt import TaskInterrupted
@@ -107,9 +107,14 @@ class _Loop:
     def note(self, kind: str, **data) -> None:
         events.record(self.root, self.run_id, kind, **data)
 
-    def stop(self, key: str, status: str, detail: str) -> None:
-        self.result.tasks[key].status, self.result.tasks[key].detail = status, detail
-        self.note("task_stopped", key=key, status=status, detail=detail)
+    def stop(
+        self, key: str, status: str, detail: str, why: attention.Attention | None = None
+    ) -> None:
+        """Settle the task. `why` names the cause for the page (issue, suggested fix)."""
+        task = self.result.tasks[key]
+        task.status, task.detail = status, detail
+        task.attention = why.as_dict() if why else {}
+        self.note("task_stopped", key=key, status=status, detail=detail, attention=task.attention)
 
     def merge(self, key: str, number: int) -> None:
         log = AttemptLog(self.root, self.run_id, key, number)
@@ -118,7 +123,7 @@ class _Loop:
             merged = merge_attempt(self.settings, self.run_id, key, number, self.engine)
         except Exception as exc:  # noqa: BLE001 - a refused merge stops this task, not the story
             log.emit("merge_finished", merged=False, error=str(exc))
-            self.stop(key, NEEDS_PERSON, f"merge refused: {exc}")
+            self.stop(key, NEEDS_PERSON, f"merge refused: {exc}", attention.from_merge(key, exc))
             return
         log.emit("merge_finished", merged=merged.merged, how=merged.kind)
         if merged.merged:
@@ -127,12 +132,19 @@ class _Loop:
         else:
             self.note("task_failed", key=key, attempt=number, reason="could not be merged")
 
+    def holding(self) -> set[str]:
+        """The tasks that hold the story's place: running, or stopped by a person (Continue
+        resumes them, so nothing that must not run beside them starts in the meantime)."""
+        paused = {key for key, outcome in self.result.tasks.items() if outcome.status == PAUSED}
+        return set(self.running) | paused
+
     def can_start(self, task: dict, resume: bool = False) -> bool:
         """A free place, nothing it must not run beside, and its start rules met. A task that is
         continued has met them already: it holds its place among the running tasks."""
         if len(self.running) >= self.limit:
             return False
-        if self.running and not (task["parallel_safe"] and all(self.safe[k] for k in self.running)):
+        holders = set(self.running) if resume else self.holding()
+        if holders and not (task["parallel_safe"] and all(self.safe[k] for k in holders)):
             return False
         near = {_key(self.by_id[i]) for i in overlapping_tasks(self.plan["tasks"], task["id"])}
         if near & set(self.running):  # a task not in the database yet cannot be seen by Git
@@ -160,7 +172,9 @@ class _Loop:
             self.hearing.interrupted(key, exc.state, exc.stage, exc.reason)
             return
         except Exception as exc:  # noqa: BLE001 - one task's crash must not end the others
-            self.stop(key, NEEDS_PERSON, f"{type(exc).__name__}: {exc}")
+            self.stop(
+                key, NEEDS_PERSON, f"{type(exc).__name__}: {exc}", attention.from_error(key, exc)
+            )
             return
         if done.ok:
             if self.hearing.late_request(key, number):
@@ -184,7 +198,12 @@ class _Loop:
         for dependency in task["depends_on"]:
             name = _key(self.by_id[dependency])
             if self.result.tasks[name].status in STOPPED:
-                self.stop(key, BLOCKED, f"{name} did not finish, and {key} depends on it")
+                self.stop(
+                    key,
+                    BLOCKED,
+                    f"{name} did not finish, and {key} depends on it",
+                    attention.from_dependency(key, name),
+                )
                 return True
         return False
 
@@ -201,7 +220,12 @@ class _Loop:
                 self.stop(key, FAILED, str(exc))
                 return None
         if kind != "new":
-            self.stop(key, NEEDS_PERSON, f"attempt {number} is {kind or 'unfinished'}")
+            self.stop(
+                key,
+                NEEDS_PERSON,
+                f"attempt {number} is {kind or 'unfinished'}",
+                attention.from_attempt(key, number, kind),
+            )
             return None
         return number
 

@@ -21,6 +21,7 @@ from backend.services.publisher import PublisherService
 from backend.services.run_control import Launcher, RunControlService
 from backend.services.task_continue import ContinueService
 from backend.services.task_control import TaskControlService
+from backend.services.task_resume import ResumeService
 from core.db import get_session, init_db, make_engine
 from core.settings import Settings, get_settings
 from core.trackers.jira.client import JiraClient
@@ -81,6 +82,7 @@ def create_app(
         app.state.run_control = RunControlService(settings, engine, loop_launcher, command_line)
         app.state.task_control = TaskControlService(settings, engine, command_line)
         app.state.task_continue = ContinueService(settings, engine, loop_launcher, command_line)
+        app.state.task_resume = ResumeService(settings, engine, loop_launcher, command_line)
         app.state.planning.recover()  # runs left planning by the last stop are marked failed
         yield
         app.state.planning.close()

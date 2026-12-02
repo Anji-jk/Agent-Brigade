@@ -36,6 +36,24 @@ def create_branch(root: Path, branch: str, commit: str) -> None:
     run_git(root, "branch", "--", branch, commit)
 
 
+def delete_branch(root: Path, branch: str) -> None:
+    """Delete a branch that no worktree has checked out."""
+    run_git(root, "branch", "-D", "--", branch)
+
+
+def reclaimable_branch(root: Path, branch: str, start: str) -> bool:
+    """True when `branch` is a leftover that holds nothing: it exists, no worktree has it
+    checked out, and its tip is `start` or an ancestor of it (no commit of its own)."""
+    tip = commit_of(root, f"refs/heads/{branch}")
+    if tip is None or any(info.branch == branch for info in list_worktrees(root)):
+        return False
+    try:
+        run_git(root, "merge-base", "--is-ancestor", tip, start)
+    except GitError:
+        return False
+    return True
+
+
 def list_worktrees(root: Path) -> list[WorktreeInfo]:
     """Every worktree of the repository; the first is the main checkout."""
     found: list[WorktreeInfo] = []

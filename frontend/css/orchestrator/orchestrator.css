@@ -79,7 +79,8 @@
 .orch-layout { flex: 1; min-height: 0; align-items: stretch; }
 .orch-left { display: flex; flex-direction: column; min-height: 0; }
 .orch-left-head { flex: none; }
-/* No scroll anchoring: the list is rebuilt on every refresh, and anchoring then moves it. */
+/* The list is rebuilt on every refresh. Chrome's scroll anchoring would then "correct" the position
+   each time and walk the list downwards by itself, so it is switched off here. */
 .orch-stories { flex: 1; min-height: 0; overflow-y: auto; overflow-anchor: none; }
 .orch-main { min-height: 0; overflow-y: auto; gap: 10px; padding-right: 2px; }
 #orch-run-area { display: flex; flex-direction: column; gap: 10px; }

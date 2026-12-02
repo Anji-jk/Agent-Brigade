@@ -62,6 +62,7 @@ Brigade.planning = (function () {
         state.epicKey,
         (key) => {
           state.epicKey = key;
+          Brigade.planPanel.close(); // an open plan belongs to a story of the epic being left
           render();
         },
         { collapsed: !state.leftOpen, onToggle: toggleLeft },

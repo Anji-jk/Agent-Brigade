@@ -6,12 +6,25 @@ Brigade.overviewCards = (function () {
   const { el, icon } = Brigade.dom;
   const model = Brigade.overviewModel;
 
+  /** A bar with its percentage at the right, for a card that measures a part of a whole. */
+  function meter(share) {
+    const percent = Math.round(share * 100) + "%";
+    const box = el("div", "ov-meter");
+    const track = el("span", "ov-meter-track");
+    const fill = el("span", "ov-meter-fill");
+    fill.style.width = percent;
+    track.append(fill);
+    box.append(track, el("b", "", percent));
+    return box;
+  }
+
   function card(one) {
-    const box = el("div", "ov-card");
+    const box = el("div", "ov-card" + (one.wave ? " ov-card-wave" : ""));
     const head = el("div", "ov-card-head");
     head.append(icon(one.icon), el("span", "muted small", one.title));
     box.append(head, el("b", "ov-value", one.value), el("span", "muted small", one.sub));
     if (one.note) box.append(el("span", "ov-note", one.note));
+    if (one.share !== undefined) box.append(meter(one.share));
     return box;
   }
 

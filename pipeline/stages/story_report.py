@@ -31,6 +31,7 @@ class TaskOutcome:
     status: str = WAITING
     attempts: int = 0
     detail: str = ""
+    attention: dict[str, str] = field(default_factory=dict)  # kind, issue, suggested_fix
 
 
 @dataclass
@@ -65,7 +66,12 @@ def write_story_report(root: Path, result: StoryResult) -> Path:
             "run_id": result.run_id,
             "ok": result.ok,
             "tasks": {
-                key: {"status": o.status, "attempts": o.attempts, "detail": o.detail}
+                key: {
+                    "status": o.status,
+                    "attempts": o.attempts,
+                    "detail": o.detail,
+                    "attention": o.attention,
+                }
                 for key, o in result.tasks.items()
             },
         },

@@ -8,6 +8,7 @@ window.Brigade = window.Brigade || {};
 Brigade.thread = (function () {
   const { $, el, icon, when } = Brigade.dom;
   const context = { initials: "?", jiraSite: "" };
+  const WITHDRAWN = "Withdrawn: a new message was sent after this proposal.";
 
   function setContext(initials, jiraSite) {
     context.initials = initials || "?";
@@ -79,9 +80,9 @@ Brigade.thread = (function () {
     return box;
   }
 
-  function createdLinks(created) {
+  function createdLinks(created, label) {
     const line = el("div");
-    line.append("Created in Jira: ");
+    line.append(label || "Created in Jira: ");
     created.forEach((item, n) => {
       if (n) line.append(", ");
       const link = el("a", "", item.key);
@@ -97,19 +98,46 @@ Brigade.thread = (function () {
     return { key, url: context.jiraSite ? context.jiraSite + "/browse/" + key : "#" };
   }
 
+  /** What publishing did: links to what was written; every step too if it did not all work. */
+  function outcome(bubble, time, createdKeys, result, ok) {
+    const steps = (result && result.steps) || [];
+    const edited = steps.filter((s) => s.action === "edit" && s.status === "done").map((s) => s.key);
+    const lines = [];
+    if (createdKeys.length) lines.push(createdLinks(createdKeys.map((key) => linkItem(key))));
+    if (edited.length) lines.push(createdLinks(edited.map((key) => linkItem(key)), "Edited in Jira: "));
+    if (lines.length) notice(bubble, ok ? "ok" : "error", lines, time);
+    if (!result || (!result.error && !(result.mismatches || []).length)) return;
+    const report = steps.map((s) => s.status + ": " + s.action + " " + (s.key || s.parent) + " " + s.summary);
+    notice(bubble, "error", [result.error, ...(result.mismatches || []), ...report].filter(Boolean), time);
+  }
+
   /** A plan inside a Publisher bubble, with Confirm while it is the open proposal. */
   function showPlan(bubble, time, plan, options, onConfirm) {
     const tree = Brigade.planTree.render(plan, options.keys || null, context.jiraSite);
     bubble.insertBefore(tree, time);
     if (options.keys) {
-      notice(bubble, "ok", [createdLinks(options.keys.map((key) => linkItem(key)))], time);
+      const result = plan && plan.result;
+      outcome(bubble, time, options.keys, result, !result || (!result.error && !result.mismatches.length));
       return;
     }
-    if (!options.open) return;
+    if (!options.open && !options.withdrawn) return;
+    const asking = ((plan && plan.questions) || []).length > 0;
+    const changing = ((plan && plan.stories) || []).length + ((plan && plan.updates) || []).length > 0;
+    if (!asking && !changing) {
+      bubble.insertBefore(el("div", "muted", "Nothing to publish: Jira already covers this."), time);
+      return;
+    }
     const bar = el("div", "confirm-bar");
-    const button = el("button", "confirm", "Confirm and create in Jira");
+    if (options.withdrawn) {
+      bar.append(el("span", "muted", WITHDRAWN));
+      bubble.insertBefore(bar, time);
+      return;
+    }
+    const button = el("button", "confirm" + (asking ? " blocked" : ""), "Confirm and publish to Jira");
     button.type = "button";
-    bar.append(el("span", "muted", Brigade.planTree.counts(plan)), button);
+    button.disabled = asking;
+    const summary = asking ? "Answer the open questions first." : Brigade.planTree.counts(plan);
+    bar.append(el("span", "muted", summary), button);
     bubble.insertBefore(bar, time);
     button.addEventListener("click", () => onConfirm(bubble, time, plan, bar, tree));
   }
@@ -130,28 +158,30 @@ Brigade.thread = (function () {
     const records = chat.records.map((r) => ({ sig: Brigade.planTree.signature(r.plan), record: r }));
     const used = new Set();
     const openSig = chat.proposal ? Brigade.planTree.signature(chat.proposal) : null;
-    let lastPlanBubble = null;
+    // The open proposal is the newest reply that matches it: two replies can hold equal plans.
+    const openAt = chat.bubbles.reduce(
+      (found, b, n) => (b.plan && openSig && Brigade.planTree.signature(b.plan) === openSig ? n : found),
+      -1,
+    );
 
-    for (const bubble of chat.bubbles) {
+    chat.bubbles.forEach((bubble, at) => {
       if (bubble.role === "user") {
         userBubble(bubble.text, bubble.files, bubble.timestamp);
-        continue;
+        return;
       }
       const shown = publisherBubble(bubble.text, bubble.timestamp);
-      if (!bubble.plan) continue;
+      if (!bubble.plan) return;
       const sig = Brigade.planTree.signature(bubble.plan);
       const match = records.find((r) => r.sig === sig && !used.has(r.record.record_id));
       if (match) {
         used.add(match.record.record_id);
         showPlan(shown.bubble, shown.time, match.record.plan, { keys: match.record.created_keys }, onConfirm);
       } else {
-        lastPlanBubble = { shown, plan: bubble.plan, sig };
+        const open = at === openAt; // the stored proposal also has the old text to show
+        const plan = open ? chat.proposal : bubble.plan;
+        showPlan(shown.bubble, shown.time, plan, { open, withdrawn: !open }, onConfirm);
       }
-    }
-    if (lastPlanBubble) {
-      const { shown, plan, sig } = lastPlanBubble;
-      showPlan(shown.bubble, shown.time, plan, { open: sig === openSig }, onConfirm);
-    }
+    });
     if (!chat.transcript_available) {
       const { bubble, time } = publisherBubble(
         "Claude Code has removed this conversation's messages (it keeps them for 30 days by default). What was created is kept by Brigade:",
@@ -177,11 +207,13 @@ Brigade.thread = (function () {
   return {
     setContext,
     clearThread,
+    WITHDRAWN,
     scrollDown,
     userBubble,
     publisherBubble,
     notice,
     createdLinks,
+    outcome,
     showPlan,
     working,
     fileChip,

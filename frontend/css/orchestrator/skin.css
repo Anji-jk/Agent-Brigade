@@ -69,8 +69,8 @@
 .orch-run .orch-bar-actions .btn::before { content: ""; width: 12px; height: 12px; flex: none; background: currentColor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linejoin='round'%3E%3Cpath d='M6 4v16l14-8z'/%3E%3C/svg%3E") center / contain no-repeat; }
 .orch-run .orch-bar-actions .btn:nth-child(2)::before { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3'%3E%3Crect x='4' y='4' width='16' height='16' rx='2'/%3E%3C/svg%3E"); }
 
-/* The pipeline: white steps joined by pale lines; the chosen step is lavender. */
-.orch-strip { flex: none; align-items: stretch; margin: 0; padding: 3px; background: none; border: 0; }
+/* The pipeline: white steps joined by pale lines; the chosen step is black over a neon line. */
+.orch-strip { flex: none; align-items: stretch; margin: 0; padding: 3px 3px 9px; background: none; border: 0; }
 .orch-link { flex: 0 0 var(--gap); height: 2px; background: #dccbf5; }
 .orch-node { flex: 1 0 0; justify-content: flex-start; min-width: 108px; min-height: 66px; padding: 10px 12px; background: #fff; border: 1.5px solid var(--soft-line); border-radius: 13px; color: var(--heading); box-shadow: var(--soft-shadow); }
 .orch-node-head { justify-content: flex-start; gap: 8px; text-align: left; }
@@ -78,7 +78,10 @@
 .orch-node > span:not(.orch-node-head > *) { padding-left: 25px; text-align: left; }
 .orch-node-word { color: #2c2e40; font-size: 11.5px; line-height: 1.4; }
 .orch-node .small { font-size: 10.5px; }
-.orch-node.selected { background: linear-gradient(180deg, #f7eefe, #eee1fd); border-color: #b259ee; box-shadow: 0 0 11px rgba(178, 80, 244, 0.35); }
+.orch-node.selected { position: relative; background: var(--grad-primary); border-color: var(--accent-line); color: #fff; box-shadow: 0 0 12px rgba(150, 40, 240, 0.45); }
+.orch-node.selected::after { content: ""; position: absolute; left: 12%; right: 12%; bottom: -3px; height: 3px; border-radius: 3px; background: var(--grad-neon); box-shadow: var(--glow-under); }
+.orch-node.selected .orch-node-word,
+.orch-node.selected .small { color: #d9d9e2; }
 
 /* A tick for a finished step, a ring for the running one, a grey tick for one that waits. */
 .orch-dot { width: 17px; height: 17px; border-width: 3px; }
