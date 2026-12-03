@@ -143,12 +143,14 @@ def _start_rows(engine: Engine, sub_task_id: int, number: int, ready: Any) -> in
         )  # fmt: skip
         return attempt.id
 
+
 def _feedback(root: Path, run_id: str, key: str, number: int, resume: bool) -> str:
     earlier = previous_feedback(root, run_id, key, number)
     if not resume:
         return earlier
     told = guidance.read(run_directory(root, run_id), key, number)
     return resume_note(number, earlier, told)
+
 
 def build_attempt(
     settings: Settings,

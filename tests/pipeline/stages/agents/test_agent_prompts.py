@@ -2,8 +2,8 @@ from pathlib import Path
 
 from pipeline.checks.verdict.decide import VerifyResult
 from pipeline.stages.agents import agent_requests as r
-from pipeline.stages.tester import tester_prompt as tp
 from pipeline.stages.judge.reviewer_prompt import MAX_DIFF, changed_tests_text, reviewer_prompt
+from pipeline.stages.tester import tester_prompt as tp
 
 TASK = {
     "id": "T1", "jira_key": "SMT-62", "title": "Dark theme", "complexity": "medium",

@@ -79,7 +79,7 @@ class ResumeService(ContinueService):
         told = message.strip()
         guidance.save(folder, key, number, told)  # an empty message clears an older one
         if told or outcome == "needs_review":
-            getattr(checkpoint, "reset")(root, run_id, key, number)  # a verdict would only come out the same
+            checkpoint.reset(root, run_id, key, number)  # a verdict would only come out the same
         stage = checkpoint.resume_stage(root, run_id, key, number)
         return self._go([(key, number, stage)], [], run_id, root, folder)
 

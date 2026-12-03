@@ -93,7 +93,6 @@ def test_the_message_has_the_task_the_files_and_the_facts(world):
     assert "## The plan's notes" not in documenter_prompt({**task, "context": {}}, facts)
 
 
-
 def test_a_task_that_lists_no_file_allows_no_write():
     assert outside_the_list(["a.md"], []) == ["a.md"]
     assert outside_the_list(["docs\\a.md", "b.md"], ["./docs/a.md"]) == ["b.md"]

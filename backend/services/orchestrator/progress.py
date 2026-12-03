@@ -93,6 +93,7 @@ class ProgressService:
             ended_at=story.ended_at,
             tasks=tasks,
         )
+
     def _task(self, root: Path, run_id: str, planned: dict, rows: list[TaskRows]) -> TaskOut:
         mine = next((r for r in rows if r.sub_task.key == planned["key"]), None)
         attempts = (

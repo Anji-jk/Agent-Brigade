@@ -14,8 +14,8 @@ from core.settings import Settings
 from core.trackers.jira.client import JiraClient
 from pipeline.jira_sync.hook import make_sync
 from pipeline.stages.errors import BuildError
-from pipeline.stages.preparing.prepare import approved_plan, project_root
 from pipeline.stages.loop.story_report import FILE, StoryResult, TaskOutcome
+from pipeline.stages.preparing.prepare import approved_plan, project_root
 
 
 def catch_up(

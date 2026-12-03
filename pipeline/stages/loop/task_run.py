@@ -110,6 +110,7 @@ def run_task(
             failures=checked.failures(),
             failed_commands=checked.failed_verify(),
         )
+        checkpoint.save(root, run_id, key, number, "checks")
 
     tested = None
     if "tester" in done:
