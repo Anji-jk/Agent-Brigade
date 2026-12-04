@@ -19,6 +19,7 @@ Brigade.orchApi = (function () {
     cancelTask: (id, key) => api("POST", task(id, key) + "/cancel"),
     continueTask: (id, key) => api("POST", task(id, key) + "/continue"),
     resumeTask: (id, key, message) => api("POST", task(id, key) + "/resume", { message: message || "" }),
+    retryTask: (id, key, message) => api("POST", task(id, key) + "/retry", { message: message || "" }),
     stopAll: (id) => api("POST", run(id) + "/stop"),
     continueAll: (id) => api("POST", run(id) + "/continue"),
     events: (id, key, number, source, after) =>

@@ -31,6 +31,7 @@ from core.db.repositories import merge_rows
 from core.runs import run_directory
 from core.settings import Settings
 from core.trackers.jira.client import JiraClient
+from pipeline.control import extra_attempts
 from pipeline.control.heartbeat import beating
 from pipeline.jira_sync.background import BackgroundSync
 from pipeline.jira_sync.hook import make_sync
@@ -43,7 +44,7 @@ from pipeline.stages.interrupt import TaskInterrupted
 from pipeline.stages.loop_hearing import Hearing
 from pipeline.stages.merge_run import merge_attempt
 from pipeline.stages.prepare import approved_plan, project_root
-from pipeline.stages.retry import next_attempt_number
+from pipeline.stages.retry import last_reasons, next_attempt_number
 from pipeline.stages.schedule import MERGED as IS_MERGED
 from pipeline.stages.schedule import start_blockers, task_states
 from pipeline.stages.story_report import (
@@ -211,13 +212,17 @@ class _Loop:
         """The number the last attempt had, or the one a retry would replace; None: the task
         stops here (it used its attempts, or its attempt needs a person) and has been told so."""
         if kind == "failed":
+            extra = extra_attempts.read(self.run_dir, key)
             try:
                 return (
-                    next_attempt_number(self.engine, self.run_id, key, self.settings.max_retries)
+                    next_attempt_number(
+                        self.engine, self.run_id, key, self.settings.max_retries, extra
+                    )
                     - 1
                 )
             except BuildError as exc:
-                self.stop(key, FAILED, str(exc))
+                reasons = last_reasons(self.root, self.run_id, key, number)
+                self.stop(key, FAILED, str(exc), attention.from_exhausted(key, number, reasons))
                 return None
         if kind != "new":
             self.stop(

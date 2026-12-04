@@ -112,6 +112,8 @@ ONE = "def test_a():\n    assert 1\n"
         "cd frontend && npm run test:unit", "yarn test", "npx vitest run", "npx jest",
         "python -m unittest", "go test ./...", "cargo test", "./gradlew test",
         "mvn -q verify", "dotnet test", "make lint test",
+        "cd frontend && node --test test/unit/a.test.js",
+        "node.exe --experimental-vm-modules --test 'test/**/*.test.js'",
     ],
 )  # fmt: skip
 def test_a_command_that_runs_tests_is_known(command):
@@ -124,6 +126,8 @@ def test_a_command_that_runs_tests_is_known(command):
         "cd frontend && npm run build", "cd frontend && npx eslint .", "ruff check .",
         "ruff check tests", "go vet ./test", "npm ci", "tsc --noEmit",
         "cargo build && ls test",
+        "node server.mjs", "node scripts/build.mjs --test", "node --test-only a.js",
+        "npx playwright install chromium",
     ],
 )  # fmt: skip
 def test_a_build_or_lint_command_does_not_run_tests(command):

@@ -22,6 +22,7 @@ _TEST_NAME = re.compile(
 _TEST_COMMAND = re.compile(
     r"\b(pytest|py\.test|unittest|nose2|tox|jest|vitest|mocha|ctest|phpunit|rspec|Invoke-Pester)\b"
     r"|\b(npm|pnpm|yarn|bun)\s+(run\s+)?test\b"
+    r"|\bnode(\.exe)?\s+(-[^\s&|;]+\s+)*--test(?![\w-])"
     r"|\b(go|cargo|dotnet|gradle|gradlew|make)(\.bat)?\s+([^\s&|;]+\s+)*?test\b"
     r"|\bmvn(w|\.cmd)?\s+([^\s&|;]+\s+)*?(test|verify)\b",
     re.IGNORECASE,

@@ -57,6 +57,14 @@ def test_a_task_behind_one_that_did_not_finish_waits_for_it():
     assert "SMT-62" in found.issue and "SMT-62" in found.suggested_fix
 
 
+def test_a_task_with_no_attempts_left_says_why_and_offers_one_more():
+    found = a.from_exhausted("SMT-58", 4, "The Reviewer's verdict is fail.")
+    assert found.kind == a.EXHAUSTED and "all 4" in found.issue
+    assert "The Reviewer's verdict is fail." in found.issue
+    assert "Retry once more" in found.suggested_fix
+    assert "Why" not in a.from_exhausted("SMT-58", 4, "").issue  # nothing to add
+
+
 def test_the_fields_are_plain_text_for_the_report():
     found = a.from_attempt("SMT-62", 1, "needs_review")
     assert found.as_dict() == {

@@ -65,7 +65,8 @@ Brigade.orchestrator = (function () {
     if (!t || !t.attention) return;
     const key = t.key;
     const answer = await Brigade.orchAttention.open(t);
-    if (answer) say(() => api.resumeTask(s.runId, key, answer.message));
+    if (!answer) return;
+    say(() => (answer.retry ? api.retryTask : api.resumeTask)(s.runId, key, answer.message));
   };
   const taskAct = {
     attention: needAttention,

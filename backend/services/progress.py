@@ -35,8 +35,8 @@ from pipeline.feed import reports, sources
 from pipeline.feed.items import feed
 from pipeline.planning.plan_file import PlanFileError, load_plan
 from pipeline.stages import attention
+from pipeline.stages.story_report import FAILED, NEEDS_PERSON
 from pipeline.stages.story_report import FILE as REPORT_FILE
-from pipeline.stages.story_report import NEEDS_PERSON
 
 WAITING = "waiting"
 
@@ -121,7 +121,8 @@ class ProgressService:
         folder = run_directory(root, run_id)
         try:
             one = json.loads((folder / REPORT_FILE).read_text(encoding="utf-8"))["tasks"][key]
-            if one["status"] != NEEDS_PERSON:
+            gave_up = one["status"] == FAILED and one["attention"]["kind"] == attention.EXHAUSTED
+            if one["status"] != NEEDS_PERSON and not gave_up:
                 return None
         except (OSError, ValueError, KeyError, TypeError):
             return None

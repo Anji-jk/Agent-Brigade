@@ -78,6 +78,7 @@ def tester_prompt(
             report or "(no report)",
             "",
             "## Commands that run this project's tests (run them exactly as written)",
+            "No pipe, redirect or cd: a changed line is denied.",
             *_bullets(check_lines(task, plan_commands), "- (none listed)"),
             *left,
         ]

@@ -1,14 +1,14 @@
-"""The Tester stage of one attempt: unit tests for the criteria, then the Verify lines again.
+"""The Tester stage of one attempt: unit tests for the criteria, then all the checks.
 
 run_tester   start the Tester in the attempt worktree (skipped, with the reason, when there is
              no place for tests), measure what it wrote, what it changed in existing tests and
-             which tests it named, then run the task's Verify lines again so that they run its
-             tests
+             which tests it named, then run the plan's project checks and the task's Verify
+             lines, so that they run its tests and catch a break elsewhere
 
 The Tester is told to write only test files, but cannot be stopped, so what it wrote is measured
 by fingerprinting the worktree before and after. The "before" of the first session is kept in the
 attempt's folder, so that a continued Tester is measured over all its sessions. Existing tests
-are compared with the starting commit. A failing Verify line afterwards is a fact for decide(),
+are compared with the starting commit. A failing check line afterwards is a fact for decide(),
 not an error here. Nothing is committed.
 """
 
@@ -24,7 +24,6 @@ from core.db.repositories import attempt_rows, judge_rows
 from core.files.atomic import write_json_atomic
 from core.settings import Settings
 from pipeline.checks.agent_reports import parse_tester
-from pipeline.checks.measure import verify_lines
 from pipeline.checks.testfiles import (
     listed_test_paths,
     named_test_problems,
@@ -37,6 +36,7 @@ from pipeline.stages.agent_requests import limits, tester_request
 from pipeline.stages.attempt_log import AttemptLog, agent_events_path, tester_snapshot_path
 from pipeline.stages.builder_run import BuildError
 from pipeline.stages.changed_tests import changed_existing_tests, tester_changes
+from pipeline.stages.merge_checks import check_lines
 from pipeline.stages.retry import previous_feedback
 from pipeline.stages.stage_inputs import Inputs, load_inputs, read_report
 from pipeline.stages.tester_place import find_place
@@ -167,7 +167,7 @@ def run_tester(
     log.emit(
         "tester_finished", ran=True, error=result.error, wrote=len(wrote), **(result.usage or {})
     )
-    if result.error is None:  # run the Verify lines again, now that the Tester's tests exist
+    if result.error is None:  # run the checks now that the Tester's tests exist
         _run_checks(settings, engine, inputs, result, log)
     return result
 
@@ -182,7 +182,7 @@ def _run_checks(
     log.emit("checks_started", after="tester")
     results = [
         run_command(line, inputs.worktree, timeout=settings.test_timeout)
-        for line in verify_lines(inputs.task)
+        for line in check_lines(inputs.plan, inputs.task)
     ]
     result.verify = [asdict(one) for one in results]
     failed = [one.command for one in results if not one.passed]

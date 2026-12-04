@@ -174,3 +174,21 @@ def test_any_other_agent_failure_is_still_an_error_for_a_person(tmp_path):
 
 def test_a_plain_agent_error_is_not_a_limit():
     assert not isinstance(AgentError("boom"), AgentLimit)
+
+
+def test_a_used_up_usage_limit_stops_the_task_and_says_when_it_resets(tmp_path):
+    message = "The builder agent stopped: You've hit your 5-hour limit, resets 2:10am"
+
+    class UsedUp(LimitRunner):
+        def run(self, request):
+            if self.times > 0:
+                self.times -= 1
+                self.requests.append(request)
+                raise AgentLimit(message, "usage", SPENT)
+            return TeamRunner.run(self, request)
+
+    repo, config, engine, runner, stopped = stop_at(tmp_path, lambda repo: UsedUp("builder"))
+    status, _, outcome, reason = newest(engine)
+    assert (status, outcome, stopped.state) == ("stopped", "stopped", tc.STOPPED)
+    assert "resets 2:10am. It resumes from builder." in reason
+    assert task_run.run_task(config, RUN, KEY, runner, engine=engine, resume=True).ok

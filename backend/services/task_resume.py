@@ -10,6 +10,9 @@ once they have looked at the issue and fixed what they could:
 - the merge was refused (the attempt is Done): nothing is rebuilt, the new loop merges it again.
 - there is no attempt (it could not be set up): the new loop starts it as a new one.
 
+Retry once more is the answer to a task that failed every attempt it was allowed: it adds one
+attempt to that task and starts a new loop, which builds it fresh from the story branch.
+
 Refused: a task that is not waiting for a person, a loop that is still running, a run whose
 budget is spent, or an attempt whose worktree or branch is gone. A running loop is not asked to
 pick the task up; the person resumes once it has ended.
@@ -24,14 +27,15 @@ from backend.services.run_control import BRIGADE_FOLDER
 from backend.services.task_continue import OPEN, ContinueService
 from core.db import get_session
 from core.db.repositories import merge_rows
-from pipeline.control import continue_request, guidance
+from pipeline.control import continue_request, extra_attempts, guidance
 from pipeline.control.interrupted import clear_stale_lock
 from pipeline.control.launch import loop_alive
 from pipeline.stages import checkpoint
 from pipeline.stages.attempt_resume import resume_ready
 from pipeline.stages.errors import BuildError
+from pipeline.stages.retry import used_all_attempts
+from pipeline.stages.story_report import FAILED, NEEDS_PERSON
 from pipeline.stages.story_report import FILE as REPORT_FILE
-from pipeline.stages.story_report import NEEDS_PERSON
 
 
 class ResumeService(ContinueService):
@@ -54,8 +58,31 @@ class ResumeService(ContinueService):
                 raise Conflict(f"Attempt {number} of {key} is {outcome}: it cannot be resumed.")
             return self._resume_attempt(run_id, key, number, outcome, message, root, folder)
 
-    def _check_waiting(self, folder: Path, run_id: str, key: str) -> None:
-        """Conflict unless the finished loop's report says `key` waits for a person."""
+    def retry_once_more(self, run_id: str, key: str, message: str = "") -> ContinueOut:
+        """Add one attempt to a task that failed every attempt it was allowed, and start it.
+
+        The new attempt is built fresh from the story branch, like any retry; the Builder is told
+        what failed in the last one, and the person's instruction if there is one."""
+        with self._one_at_a_time:
+            root, folder, budget_left = self._open(run_id)
+            if key not in self._plan_keys(root, run_id):
+                raise NotFound(f"Run {run_id} has no task {key}.")
+            self._check_waiting(folder, run_id, key, FAILED)
+            if not budget_left:
+                raise Conflict(f"The budget of run {run_id} is used up: raise it, then retry.")
+            extra = extra_attempts.read(folder, key)
+            last = used_all_attempts(self._engine, run_id, key, self._settings.max_retries, extra)
+            if last is None:
+                raise Conflict(f"{key} has attempts left: it is not Failed for good.")
+            extra_attempts.grant(folder, key)
+            guidance.save(folder, key, last + 1, message)  # an empty message clears an older one
+            return self._relaunch(run_id, key, folder, f"It gets one more attempt: {last + 1}.")
+
+    def _check_waiting(
+        self, folder: Path, run_id: str, key: str, wanted: str = NEEDS_PERSON
+    ) -> None:
+        """Conflict unless the finished loop's report says `key` is `wanted`: waiting for a
+        person, or Failed with none of its attempts left."""
         if loop_alive(folder, run_id, self._lines):
             raise Conflict(f"The loop of run {run_id} is still going: resume {key} once it ends.")
         try:
@@ -65,7 +92,9 @@ class ResumeService(ContinueService):
             raise Conflict(
                 f"{key} is not waiting for a person: the run has no report of it."
             ) from None
-        if status != NEEDS_PERSON:
+        if status != wanted:
+            if wanted == FAILED:
+                raise Conflict(f"{key} is not Failed: nothing to retry.")
             raise Conflict(f"{key} is not waiting for a person: nothing to resume.")
 
     def _resume_attempt(

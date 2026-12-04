@@ -58,8 +58,10 @@ import argparse
 import sys
 
 from core.db import get_engine, init_db
+from core.runs import run_directory
 from core.settings import get_settings
 from core.trackers.errors import TrackerError
+from pipeline.control import extra_attempts
 from pipeline.jira_sync.catch_up import catch_up
 from pipeline.planning.plan_file import PlanFileError
 from pipeline.runner.claude_runner import AgentError, AgentRunner, ClaudeCliRunner
@@ -180,8 +182,12 @@ def run_flow(args: argparse.Namespace, settings, runner: AgentRunner) -> int | N
         print("\n".join(started.warnings + [started.story.text()]))
         return 0 if started.story.ok else 2
     if args.command == "retry":
-        number = next_attempt_number(init_db(None), args.run_id, args.key, settings.max_retries)
-        told = previous_feedback(project_root(settings), args.run_id, args.key, number)
+        root = project_root(settings)
+        extra = extra_attempts.read(run_directory(root, args.run_id), args.key)
+        number = next_attempt_number(
+            init_db(None), args.run_id, args.key, settings.max_retries, extra
+        )
+        told = previous_feedback(root, args.run_id, args.key, number)
         print(f"Attempt {number} of {args.key}: the Builder is told:")
         print("\n".join(f"  | {text}" for text in (told or "(nothing)").split("\n")))
         done = run_task(settings, args.run_id, args.key, runner, number)

@@ -6,6 +6,7 @@ from core.db import get_session
 from core.db.models import AgentRun, SubTask
 from pipeline.runner.claude_runner import AgentRequest
 from pipeline.stages import builder_run as b
+from pipeline.stages import judge_run as j
 from pipeline.stages import tester_report as tr
 from pipeline.stages import tester_run as t
 from tests.pipeline.stages.stage_setup import FAIL, OK, RUN, line
@@ -254,3 +255,40 @@ def test_a_failing_verify_line_is_a_fact_not_an_error_here(tmp_path):
     repo, config, engine = team_project(tmp_path, verify=(FAIL,))
     result = run(repo, config, engine, TeamRunner())
     assert result.ok and result.verify[0]["exit_code"] == 3
+
+
+PROJECT = line("print(2)")
+BREAKS = line("import os, sys; sys.exit(os.path.exists('tests/test_new.py'))")
+
+
+def commands(result):
+    return [row["command"] for row in result.verify]
+
+
+def test_the_project_checks_run_after_the_tester_with_the_verify_lines(tmp_path):
+    repo, config, engine = team_project(tmp_path, verify=(OK,), checks=(PROJECT,))
+    assert commands(run(repo, config, engine, TeamRunner())) == [PROJECT, OK]
+
+
+def test_a_line_in_both_lists_runs_once(tmp_path):
+    repo, config, engine = team_project(tmp_path, verify=(OK,), checks=(OK,))
+    assert commands(run(repo, config, engine, TeamRunner())) == [OK]
+
+
+def judged_attempt(repo, config, engine):
+    """The Tester and the decision, with the Tester's result saved between them, as `task` does."""
+    runner = TeamRunner()
+    tr.write_tester_result(repo, run(repo, config, engine, runner))
+    return j.judge_attempt(config, RUN, "SMT-62", runner, engine=engine)
+
+
+def test_a_project_check_this_change_broke_fails_the_attempt(tmp_path):
+    judged = judged_attempt(*team_project(tmp_path, verify=(OK,), checks=(BREAKS,)))
+    assert judged.outcome == "failed"
+    assert any("It passed before the Builder." in reason for reason in judged.reasons)
+
+
+def test_a_project_check_that_failed_at_baseline_does_not_fail_the_attempt(tmp_path):
+    judged = judged_attempt(*team_project(tmp_path, verify=(OK,), checks=(FAIL,)))
+    assert judged.outcome == "done"
+    assert [row["line"] for row in judged.verify] == [FAIL, OK]

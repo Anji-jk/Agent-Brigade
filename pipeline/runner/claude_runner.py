@@ -38,6 +38,7 @@ from pipeline.workspace.commands import kill_tree
 DEFAULT_TIMEOUT_SECONDS = 600.0
 MAX_ERROR_CHARS = 500
 LIMITS = {"error_max_turns": "turns", "error_max_budget_usd": "budget"}  # Claude Code's words
+USAGE_LIMIT = "usage_limit_reached"  # its `api_error` when the account's allowance is used up
 
 
 class AgentError(Exception):
@@ -51,7 +52,7 @@ class AgentStopped(AgentError):
 class AgentLimit(AgentError):
     """The agent ran into a limit it was given and was cut short; its work so far is not lost.
 
-    `limit` is "turns", "time" or "budget" (dollars). `partial` is what it spent before it was
+    `limit` is "turns", "time", "budget" (dollars) or "usage" (the account's allowance). `partial` is what it spent before it was
     cut short, when Claude Code said so (turns and dollars); a run killed for time has none."""
 
     def __init__(self, message: str, limit: str, partial: "AgentReply | None" = None) -> None:
@@ -236,6 +237,8 @@ def parse_reply(
         reason = stop_reason(result, request)
         message = f"The {request.agent} agent stopped: {reason[:MAX_ERROR_CHARS]}"
         limit = LIMITS.get(str(result.get("subtype")))
+        if result.get("api_error") == USAGE_LIMIT:
+            limit = "usage"
         if limit:
             raise AgentLimit(message, limit, _reply(result, request, earlier))
         raise AgentError(message)

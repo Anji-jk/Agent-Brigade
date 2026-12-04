@@ -56,6 +56,15 @@ def resume_note(number: int, earlier_feedback: str, guidance: str = "") -> str:
     return "\n\n".join(part for part in parts if part)
 
 
+def retry_note(earlier_feedback: str, guidance: str = "") -> str:
+    """The Builder's feedback for a new attempt a person added: their instruction first, then
+    what failed in the attempt before."""
+    if not guidance.strip():
+        return earlier_feedback
+    told = f"{GUIDANCE_NOTE}\n{guidance.strip()}"
+    return "\n\n".join(part for part in (told, earlier_feedback.strip()) if part)
+
+
 def reopen_rows(engine: Engine, run_id: str, key: str, number: int, stage: str) -> int:
     """Put the attempt's rows back to running; returns the attempt row's id.
     BuildError: the database has no such attempt."""

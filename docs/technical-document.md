@@ -76,7 +76,7 @@ Agent Brigade puts a clear process around AI agents.
 
 3.  **Building.** Each sub-task runs in its own isolated copy of the code. Three separate agents handle it in turn: a builder, a tester and a reviewer.
 
-4.  **Verification.** The orchestrator measures the results itself. It checks which files changed, whether the change stayed in scope, and whether the tests pass.
+4.  **Verification.** The orchestrator measures the results itself. It checks which files changed, whether the change stayed in scope, and whether the tests pass. After the Tester it runs the plan's project checks and the task's Verify lines. The first check, and a task with no Tester, run only the task's Verify lines. Documentation tasks run their own lines.
 
 5.  **Integration.** Verified work is committed and merged into one local branch per story.
 
