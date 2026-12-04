@@ -14,7 +14,8 @@ from sqlalchemy import Engine
 from core.db import get_session
 from core.db.repositories import merge_rows
 from core.runs import run_directory
-from pipeline.control.signals import extra_attempts, task_control as control
+from pipeline.control.signals import extra_attempts
+from pipeline.control.signals import task_control as control
 from pipeline.stages.attempt.stage_inputs import read_report, report_path
 from pipeline.stages.errors import BuildError
 

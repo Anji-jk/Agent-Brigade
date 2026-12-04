@@ -35,8 +35,8 @@ from pipeline.feed import reports, sources
 from pipeline.feed.model.items import feed
 from pipeline.planning.plan.plan_file import PlanFileError, load_plan
 from pipeline.stages.loop import attention
+from pipeline.stages.loop.story_report import FAILED, NEEDS_PERSON
 from pipeline.stages.loop.story_report import FILE as REPORT_FILE
-from pipeline.stages.loop.story_report import FAILED,NEEDS_PERSON
 
 WAITING = "waiting"
 

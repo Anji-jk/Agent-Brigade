@@ -23,7 +23,6 @@ from core.db.models import AgentRun
 from core.db.repositories import attempt_rows, judge_rows
 from core.files.atomic import write_json_atomic
 from core.settings import Settings
-from pipeline.checks.evidence.measure import verify_lines
 from pipeline.checks.evidence.testfiles import (
     listed_test_paths,
     named_test_problems,
@@ -34,11 +33,11 @@ from pipeline.checks.verdict.agent_reports import parse_tester
 from pipeline.runner.agent_types import AgentRunner
 from pipeline.stages.agents.agent_ask import Asked, ask_for_report, usage_of
 from pipeline.stages.agents.agent_requests import limits, tester_request
-from pipeline.stages.merge.merge_checks import check_lines
 from pipeline.stages.attempt.attempt_log import AttemptLog, agent_events_path, tester_snapshot_path
 from pipeline.stages.attempt.stage_inputs import Inputs, load_inputs, read_report
 from pipeline.stages.builder.builder_run import BuildError
 from pipeline.stages.loop.retry import previous_feedback
+from pipeline.stages.merge.merge_checks import check_lines
 from pipeline.stages.tester.changed_tests import changed_existing_tests, tester_changes
 from pipeline.stages.tester.tester_place import find_place
 from pipeline.stages.tester.tester_prompt import tester_prompt

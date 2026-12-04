@@ -27,7 +27,12 @@ from pipeline.control.signals import guidance
 from pipeline.planning.profiles import profile_for, role_settings
 from pipeline.runner.agent_types import AgentError, AgentLimit, AgentReply, AgentRunner
 from pipeline.stages.attempt.attempt_log import AttemptLog, agent_events_path, tester_snapshot_path
-from pipeline.stages.attempt.attempt_resume import reopen_rows, resume_note, resume_ready,retry_note
+from pipeline.stages.attempt.attempt_resume import (
+    reopen_rows,
+    resume_note,
+    resume_ready,
+    retry_note,
+)
 from pipeline.stages.builder.builder_prompt import builder_prompt
 from pipeline.stages.builder.builder_report import BuildResult
 from pipeline.stages.builder.builder_session import builder_request
