@@ -163,7 +163,7 @@ def test_the_summary_names_every_task_and_the_next_step(tmp_path):
     assert saved["ok"] is False and saved["tasks"]["SMT-63"]["status"] == BLOCKED
     why = saved["tasks"]["SMT-63"]["attention"]
     assert why["kind"] == "dependency" and "SMT-62" in why["suggested_fix"]
-    assert saved["tasks"]["SMT-62"]["attention"] == {}  # a task that only failed has none
+    assert saved["tasks"]["SMT-62"]["attention"]["kind"] == "exhausted"  # none of its attempts left
 
 
 def test_independent_tasks_that_are_parallel_safe_run_at_the_same_time(tmp_path):

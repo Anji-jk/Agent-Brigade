@@ -27,7 +27,7 @@ from pipeline.control.signals import guidance
 from pipeline.planning.profiles import profile_for, role_settings
 from pipeline.runner.agent_types import AgentError, AgentLimit, AgentReply, AgentRunner
 from pipeline.stages.attempt.attempt_log import AttemptLog, agent_events_path, tester_snapshot_path
-from pipeline.stages.attempt.attempt_resume import reopen_rows, resume_note, resume_ready
+from pipeline.stages.attempt.attempt_resume import reopen_rows, resume_note, resume_ready,retry_note
 from pipeline.stages.builder.builder_prompt import builder_prompt
 from pipeline.stages.builder.builder_report import BuildResult
 from pipeline.stages.builder.builder_session import builder_request
@@ -143,12 +143,11 @@ def _start_rows(engine: Engine, sub_task_id: int, number: int, ready: Any) -> in
         )  # fmt: skip
         return attempt.id
 
-
 def _feedback(root: Path, run_id: str, key: str, number: int, resume: bool) -> str:
     earlier = previous_feedback(root, run_id, key, number)
-    if not resume:
-        return earlier
     told = guidance.read(run_directory(root, run_id), key, number)
+    if not resume:
+        return retry_note(earlier, told)
     return resume_note(number, earlier, told)
 
 

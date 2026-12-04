@@ -31,16 +31,26 @@ def allowed_commands(plan_commands: dict[str, Any], task: dict[str, Any]) -> tup
     """The check lines of the plan and the task, each also as its `&&` parts.
 
     Claude Code may test each part of ``cd a && b`` against the rules, so the parts are listed
-    too. Nothing is allowed that is not a line the person approved. The Tester gets them all;
-    the Builder gets those that run no tests (builder_commands).
+    too. A rule whose program path has backslashes (`.venv\\Scripts\\python.exe`) is also listed
+    with forward slashes, the one spelling Git Bash keeps. Nothing is allowed that is not a line
+    the person approved. The Tester gets them all; the Builder gets those that run no tests
+    (builder_commands).
     """
+
     lines = [*plan_commands.get("project_checks", []), *task.get("verification", [])]
     rules: list[str] = []
     for line in lines:
         for rule in (line, *(part.strip() for part in line.split("&&"))):
-            if rule and rule not in rules:
-                rules.append(rule)
+            for spelling in (rule, _forward_slashes(rule)):
+                if spelling and spelling not in rules:
+                    rules.append(spelling)
     return tuple(rules)
+
+
+def _forward_slashes(rule: str) -> str:
+    """`rule` with the backslashes of its first word (the program path) turned into `/`."""
+    program, space, rest = rule.partition(" ")
+    return program.replace("\\", "/") + space + rest
 
 
 def builder_commands(plan_commands: dict[str, Any], task: dict[str, Any]) -> tuple[str, ...]:

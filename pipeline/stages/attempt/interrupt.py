@@ -1,14 +1,14 @@
 """A person's Stop or Cancel, seen from inside a task that is running.
 
-The page leaves a request (pipeline.control.signals.task_control). An agent that is running notices
-it and is killed by its own loop (pipeline.runner.stop_watch). Between stages this module looks for
-it too, so a request that arrived while checks ran, or while the worktree was being made, is not
-lost. ``guard`` is called before each stage and after each stage that was cut short:
+The page leaves a request (pipeline.control.task_control). An agent that is running notices it
+and is killed by its own loop (pipeline.runner.stop_watch). Between stages this module looks
+for it too, so a request that arrived while checks ran, or while the worktree was being made,
+is not lost. ``guard`` is called before each stage and after each stage that was cut short:
 
 * Stop    the task is *stopped*: it can be continued from the stage it had reached.
 * Cancel  the task is *cancelled*: final. Its worktree and branch are kept, never deleted.
-* A limit (turns, time or dollars) that cuts an agent short is a Stop the loop leaves itself, with
-  the reason written in it, so Continue can go on from the same place.
+* A limit (turns, time, dollars or the account's usage) that cuts an agent short is a Stop the
+  loop leaves itself, with the reason written in it, so Continue can go on from the same place.
 * A Stop that arrives after the Judge has finished the attempt well is ignored: it has finished
   already, and it is merged. A Cancel still wins, because nothing is merged yet.
 

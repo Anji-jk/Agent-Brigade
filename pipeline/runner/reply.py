@@ -8,6 +8,7 @@ from pipeline.runner.session_cost import run_cost
 
 MAX_ERROR_CHARS = 500
 LIMITS = {"error_max_turns": "turns", "error_max_budget_usd": "budget"}  # Claude Code's words
+USAGE_LIMIT = "usage_limit_reached"  # its `api_error` when the account's allowance is used up
 
 
 def stop_reason(result: dict[str, Any], request: AgentRequest) -> str:
@@ -65,6 +66,8 @@ def parse_reply(
         reason = stop_reason(result, request)
         message = f"The {request.agent} agent stopped: {reason[:MAX_ERROR_CHARS]}"
         limit = LIMITS.get(str(result.get("subtype")))
+        if result.get("api_error") == USAGE_LIMIT:
+            limit = "usage"
         if limit:
             raise AgentLimit(message, limit, _reply(result, request, earlier))
         raise AgentError(message)

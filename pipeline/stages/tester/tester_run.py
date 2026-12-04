@@ -34,6 +34,7 @@ from pipeline.checks.verdict.agent_reports import parse_tester
 from pipeline.runner.agent_types import AgentRunner
 from pipeline.stages.agents.agent_ask import Asked, ask_for_report, usage_of
 from pipeline.stages.agents.agent_requests import limits, tester_request
+from pipeline.stages.merge.merge_checks import check_lines
 from pipeline.stages.attempt.attempt_log import AttemptLog, agent_events_path, tester_snapshot_path
 from pipeline.stages.attempt.stage_inputs import Inputs, load_inputs, read_report
 from pipeline.stages.builder.builder_run import BuildError
@@ -167,7 +168,7 @@ def run_tester(
     log.emit(
         "tester_finished", ran=True, error=result.error, wrote=len(wrote), **(result.usage or {})
     )
-    if result.error is None:  # run the Verify lines again, now that the Tester's tests exist
+    if result.error is None:  # run the checks now that the Tester's tests exist
         _run_checks(settings, engine, inputs, result, log)
     return result
 
@@ -182,7 +183,7 @@ def _run_checks(
     log.emit("checks_started", after="tester")
     results = [
         run_command(line, inputs.worktree, timeout=settings.test_timeout)
-        for line in verify_lines(inputs.task)
+        for line in check_lines(inputs.plan, inputs.task)
     ]
     result.verify = [asdict(one) for one in results]
     failed = [one.command for one in results if not one.passed]

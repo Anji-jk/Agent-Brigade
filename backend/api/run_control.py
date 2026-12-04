@@ -84,6 +84,15 @@ def resume_task(
     except PlanningServiceError as exc:
         raise HTTPException(exc.status, str(exc)) from None
 
+@router.post("/runs/{run_id}/tasks/{key}/retry")
+def retry_task(
+    run_id: str, key: str, request: Request, body: ResumeIn | None = None
+) -> ContinueOut:
+    try:
+        return resuming(request).retry_once_more(run_id, key, body.message if body else "")
+    except PlanningServiceError as exc:
+        raise HTTPException(exc.status, str(exc)) from None
+
 
 @router.post("/runs/{run_id}/continue")
 def continue_run(run_id: str, request: Request) -> ContinueOut:

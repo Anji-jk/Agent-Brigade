@@ -10,12 +10,13 @@ from sqlalchemy import Engine
 
 from core.db import get_session
 from core.db.repositories import merge_rows
+from pipeline.control.signals import extra_attempts
 from pipeline.planning.plan.plan_order import overlapping_tasks
 from pipeline.stages.attempt.attempt_log import AttemptLog
 from pipeline.stages.attempt.interrupt import TaskInterrupted
 from pipeline.stages.errors import BuildError
 from pipeline.stages.loop import attention
-from pipeline.stages.loop.retry import next_attempt_number
+from pipeline.stages.loop.retry import last_reasons, next_attempt_number
 from pipeline.stages.loop.schedule import MERGED as IS_MERGED
 from pipeline.stages.loop.schedule import start_blockers
 from pipeline.stages.loop.story_report import (
@@ -141,13 +142,17 @@ class LoopSteps:
         """The number the last attempt had, or the one a retry would replace; None: the task
         stops here (it used its attempts, or its attempt needs a person) and has been told so."""
         if kind == "failed":
+            extra = extra_attempts.read(self.run_dir, key)
             try:
                 return (
-                    next_attempt_number(self.engine, self.run_id, key, self.settings.max_retries)
+                    next_attempt_number(
+                        self.engine, self.run_id, key, self.settings.max_retries, extra
+                    )
                     - 1
                 )
             except BuildError as exc:
-                self.stop(key, FAILED, str(exc))
+                reasons = last_reasons(self.root, self.run_id, key, number)
+                self.stop(key, FAILED, str(exc), attention.from_exhausted(key, number, reasons))
                 return None
         if kind != "new":
             self.stop(

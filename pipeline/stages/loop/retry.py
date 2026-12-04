@@ -14,7 +14,7 @@ from sqlalchemy import Engine
 from core.db import get_session
 from core.db.repositories import merge_rows
 from core.runs import run_directory
-from pipeline.control.signals import task_control as control
+from pipeline.control.signals import extra_attempts, task_control as control
 from pipeline.stages.attempt.stage_inputs import read_report, report_path
 from pipeline.stages.errors import BuildError
 
@@ -32,14 +32,40 @@ def previous_feedback(root: Path, run_id: str, key: str, number: int) -> str:
     return ""
 
 
-def next_attempt_number(engine: Engine, run_id: str, key: str, max_retries: int) -> int:
-    """The number of the retry of `key`. BuildError says why there is none."""
+def last_reasons(root: Path, run_id: str, key: str, number: int, size: int = 600) -> str:
+    """Why attempt `number` failed, as the judge's reasons on one line (cut to `size`)."""
+    report = read_report(report_path(root, run_id, "judge", key, number)) or {}
+    reasons = [str(r).strip() for r in report.get("reasons") or [] if str(r).strip()]
+    text = " ".join(reasons)
+    return text if len(text) <= size else text[: size - 3].rstrip() + "..."
+
+
+def used_all_attempts(
+    engine: Engine, run_id: str, key: str, max_retries: int, extra: int = 0
+) -> int | None:
+    """The number of the last attempt when `key` failed it and has none left; else None.
+    `extra` is what a person added (extra_attempts)."""
+    with get_session(engine) as session:
+        found = merge_rows.newest_attempt(session, run_id, key)
+    if found is None:
+        return None
+    attempt = found[1]
+    if attempt.outcome == "failed" and attempt.number >= 1 + max_retries + extra:
+        return attempt.number
+    return None
+
+
+def next_attempt_number(
+    engine: Engine, run_id: str, key: str, max_retries: int, extra: int = 0
+) -> int:
+    """The number of the retry of `key`. BuildError says why there is none.
+    `extra` is the attempts a person added to this task (extra_attempts)."""
     with get_session(engine) as session:
         found = merge_rows.newest_attempt(session, run_id, key)
     if found is None:
         raise BuildError(f"{key} has no attempt yet in run {run_id}: start it with task.")
     _, attempt = found
-    limit = 1 + max_retries
+    limit = 1 + max_retries + extra
     if attempt.outcome == "done":
         raise BuildError(
             f"Attempt {attempt.number} of {key} is Done: merge it, there is nothing to retry."
@@ -51,9 +77,9 @@ def next_attempt_number(engine: Engine, run_id: str, key: str, max_retries: int)
         )
     if attempt.number >= limit:
         raise BuildError(
-            f"{key} has used all {limit} attempts (the first and {max_retries} retries, "
-            "BRIGADE_MAX_RETRIES in .env): it is Failed for good. The tasks that depend on it "
-            "cannot start."
+            f"{key} has used all {limit} attempts (the first and {limit - 1} retries, "
+            "BRIGADE_MAX_RETRIES in .env and any a person added): it is Failed for good. The "
+            "tasks that depend on it cannot start."
         )
     return attempt.number + 1
 
@@ -74,6 +100,7 @@ def retryable_keys(
         if newest is None:
             continue
         attempt = newest[1]
-        if attempt.outcome in RETRYABLE and attempt.number < 1 + max_retries:
+        extra = extra_attempts.read(run_dir, key)
+        if attempt.outcome in RETRYABLE and attempt.number < 1 + max_retries + extra:
             found.append(key)
     return found

@@ -49,12 +49,22 @@ An existing test file is a test file that was there before this attempt, includi
 
 If the message begins with feedback from an earlier attempt, it says what was found then. Fix the test problems in it by the rules above. Its problems in the code are the Builder's: test that behaviour, and report it if it is still wrong.
 
+If the feedback names a failing test outside your task's commands, run the project's listed test command after fixing it.
+
 ## What you must not do
 
 - Write only tests. Do not change the Builder's code, configuration, CLAUDE.md, `.env` files or the `.agent-brigade` folder. Brigade measures every file you write, and a file that is not a test fails the attempt.
 - Do not commit, create branches, stage files, push, or change Git in any way.
 - Do not read or write `.env` files, use the network, or touch any folder outside your working folder.
 - Run only the check commands given in the message, exactly as written. The one other command allowed is `rm <file>`, to delete a whole file for a removal the notes call for.
+
+## Running the check commands
+
+Brigade allows a command only when it is, character for character, one of the check lines in the message. Any addition makes it a different command, and it is denied.
+
+- Do not add `|`, `2>&1`, `>`, `cd`, `head`, `tail` or `Select-Object` to a check line. If the output is long, read the end of the tool's result: do not shorten it with a pipe.
+- On Windows, run a line that starts with a backslash path such as `.venv\Scripts\python.exe` with the PowerShell tool: Bash removes the backslashes and fails with exit 127.
+- A denial means the line you sent did not match a check line. It does not mean every command is blocked, whatever the message says. Send the exact check line again. Report that tests were not run only after the exact line was also denied.
 
 ## Your answer
 

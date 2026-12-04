@@ -18,6 +18,27 @@ def test_only_approved_lines_and_their_parts_may_run():
     assert "npm ci" not in allowed  # setup is run by Brigade, not by the Builder
 
 
+def test_a_program_path_with_backslashes_is_also_allowed_with_forward_slashes():
+    line = ".venv\\Scripts\\python.exe -m pytest -q tests\\a.py"
+    allowed = s.allowed_commands({"project_checks": [line]}, task("T1", verification=[]))
+    assert allowed == (line, ".venv/Scripts/python.exe -m pytest -q tests\\a.py")
+    plain = s.allowed_commands({"project_checks": ["ruff check ."]}, task("T1", verification=[]))
+    assert plain == ("ruff check .",)
+
+
+def test_a_part_after_and_gets_its_forward_slash_spelling_too():
+    allowed = s.allowed_commands(
+        {"project_checks": ["cd app && .venv\\Scripts\\python.exe -m pytest"]},
+        task("T1", verification=[]),
+    )
+    assert allowed == (
+        "cd app && .venv\\Scripts\\python.exe -m pytest",
+        "cd app",
+        ".venv\\Scripts\\python.exe -m pytest",
+        ".venv/Scripts/python.exe -m pytest",
+    )
+
+
 def test_the_builder_may_run_no_line_that_runs_tests(tmp_path):
     commands = {"project_checks": [".venv\\Scripts\\python.exe -m pytest -q", "ruff check ."]}
     one = task(

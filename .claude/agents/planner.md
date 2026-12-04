@@ -44,6 +44,7 @@ Open every search match that is cut short or left out. Read a large file in part
 A test that passes today can fail because of what you plan, and that stops the build.
 
 - For everything your plan adds, changes or removes, search the project's existing tests for it: the route and its method, the function, field, limit, status code, message or file name.
+- When you change a shared component, form or service, find every screen that uses it. Open that screen's tests and test data, even if they never mention the change. A newly required field breaks any test that saves without it.
 - Look also for tests that expect it to be absent or refused, such as a list of paths that must not accept a request. A new thing can break these.
 - Open each match. When a test will fail because of your plan, put its file in that sub-task's `files` and in `read`, and say in `context.notes` which test fails and why.
 - When a test, or one case of it, must be removed, renamed or split, write in `context.notes` which one, and which new test replaces it, or that the feature itself is gone. Say so in `summary` too: approving the plan is what permits the removal.

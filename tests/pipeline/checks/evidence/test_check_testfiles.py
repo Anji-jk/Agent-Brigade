@@ -112,6 +112,8 @@ ONE = "def test_a():\n    assert 1\n"
         "cd frontend && npm run test:unit", "yarn test", "npx vitest run", "npx jest",
         "python -m unittest", "go test ./...", "cargo test", "./gradlew test",
         "mvn -q verify", "dotnet test", "make lint test",
+        "cd frontend && node --test test/unit/a.test.js",
+        "node.exe --experimental-vm-modules --test 'test/**/*.test.js'",
     ],
 )  # fmt: skip
 def test_a_command_that_runs_tests_is_known(command):
@@ -124,6 +126,8 @@ def test_a_command_that_runs_tests_is_known(command):
         "cd frontend && npm run build", "cd frontend && npx eslint .", "ruff check .",
         "ruff check tests", "go vet ./test", "npm ci", "tsc --noEmit",
         "cargo build && ls test",
+        "node server.mjs", "node scripts/build.mjs --test", "node --test-only a.js",
+        "npx playwright install chromium",
     ],
 )  # fmt: skip
 def test_a_build_or_lint_command_does_not_run_tests(command):
@@ -195,7 +199,7 @@ NEW = "def test_b():\n    assert 2\n"
 
 
 def why(test="tests/a.py::t", by: str | None = "tests/b.py::test_b", listed=("tests/a.py",),
-        written=("tests/b.py",), text=NEW, notes="Remove it."):  # fmt: skip
+        written=("tests/b.py",), text: str | None = NEW, notes="Remove it."):  # fmt: skip
     return t.removal_problem(test, by, listed, written, lambda _path: text, notes=notes)
 
 
@@ -237,7 +241,8 @@ def test_a_removal_from_an_unlisted_file_is_refused():
     ],
 )
 def test_a_replacement_that_is_not_a_written_test_is_refused(change):
-    assert "replacement" in (why(**change) or "")
+    problem = why(**change)
+    assert problem is not None and "replacement" in problem
 
 
 def test_only_an_allowed_removal_may_lose_tests_and_a_skip_never_passes():

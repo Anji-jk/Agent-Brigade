@@ -9,6 +9,7 @@ MERGE       the merge of a built attempt was refused
 CODE        the attempt was built and checked but not accepted: it needs a person's review
 UNFINISHED  the attempt was left in the middle: it has not ended in done or failed
 DEPENDENCY  a task it depends on did not finish
+EXHAUSTED   the task failed every attempt it was allowed: Failed, a person may add one more
 
 The suggested fix is a deterministic text, not an agent's answer, and it costs nothing.
 """
@@ -23,9 +24,9 @@ from pipeline.workspace.vcs.git import GitError
 _ATTEMPT = re.compile(r"attempt (\d+) is (\w+)")
 _ERROR_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_.]*")
 
-SETUP, CRASH, MERGE, CODE, UNFINISHED, DEPENDENCY = (
-    "setup", "crash", "merge", "code", "unfinished", "dependency",
-)  # fmt: skip
+SETUP, CRASH, MERGE, CODE, UNFINISHED, DEPENDENCY, EXHAUSTED = (
+    "setup", "crash", "merge", "code", "unfinished", "dependency", "exhausted",
+  )  # fmt: skip
 
 
 @dataclass(frozen=True)
@@ -96,6 +97,18 @@ def from_attempt(key: str, number: int, outcome: str | None) -> Attention:
         f"Attempt {number} of {key} was left unfinished ({outcome or 'no outcome'}).",
         f"Resume {key}: it goes on in the same attempt from the stage it had reached.",
     )
+
+def from_exhausted(key: str, number: int, reasons: str) -> Attention:
+    """The task failed its last allowed attempt: it is Failed, and a person may add one more."""
+    why = f" Why the last one failed: {reasons}" if reasons else ""
+    return Attention(
+        EXHAUSTED,
+        f"{key} failed all {number} of its attempts and has none left.{why}",
+        "Read the reviewer's and tester's findings. If you can fix the cause, or tell the "
+        "Builder what to change, press Retry once more: it adds one attempt, built fresh from "
+        "the story branch.",
+    )
+
 
 
 def from_dependency(key: str, needed: str) -> Attention:
