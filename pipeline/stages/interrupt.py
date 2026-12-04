@@ -7,8 +7,8 @@ is not lost. ``guard`` is called before each stage and after each stage that was
 
 * Stop    the task is *stopped*: it can be continued from the stage it had reached.
 * Cancel  the task is *cancelled*: final. Its worktree and branch are kept, never deleted.
-* A limit (turns, time, dollars or the account's usage) that cuts an agent short is a Stop the loop leaves itself, with
-  the reason written in it, so Continue can go on from the same place.
+* A limit (turns, time, dollars or the account's usage) that cuts an agent short is a Stop the
+  loop leaves itself, with the reason written in it, so Continue can go on from the same place.
 * A Stop that arrives after the Judge has finished the attempt well is ignored: it has finished
   already, and it is merged. A Cancel still wins, because nothing is merged yet.
 

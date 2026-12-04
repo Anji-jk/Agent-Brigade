@@ -52,8 +52,9 @@ class AgentStopped(AgentError):
 class AgentLimit(AgentError):
     """The agent ran into a limit it was given and was cut short; its work so far is not lost.
 
-    `limit` is "turns", "time", "budget" (dollars) or "usage" (the account's allowance). `partial` is what it spent before it was
-    cut short, when Claude Code said so (turns and dollars); a run killed for time has none."""
+    `limit` is "turns", "time", "budget" (dollars) or "usage" (the account's allowance).
+    `partial` is what it spent before it was cut short, when Claude Code said so (turns and
+    dollars); a run killed for time has none."""
 
     def __init__(self, message: str, limit: str, partial: "AgentReply | None" = None) -> None:
         super().__init__(message)
