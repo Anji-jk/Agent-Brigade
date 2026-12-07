@@ -108,6 +108,9 @@ def agent_runs_of(session: Session, attempt_id: int) -> list[AgentRun]:
     )
 
 
+AFTER_TESTS = "verify_after_tests"
+
+
 def attempt_of(session: Session, sub_task: SubTask, number: int) -> Attempt | None:
     """The newest attempts row of this number: an attempt that failed to start may have left one."""
     return session.scalar(
@@ -125,6 +128,16 @@ def record_checks(
     for kind, passed, text in rows:
         session.add(Check(attempt_id=attempt.id, kind=kind, passed=passed, output_tail=text))
     sub_task.current_stage = "checks"
+    session.flush()
+
+
+def record_checks_after_tests(
+    session: Session, attempt: Attempt, rows: list[tuple[bool, str]]
+) -> None:
+    """Replace the results measured after the Tester with `rows` (passed, text); keep the rest."""
+    session.execute(delete(Check).where(Check.attempt_id == attempt.id, Check.kind == AFTER_TESTS))
+    for passed, text in rows:
+        session.add(Check(attempt_id=attempt.id, kind=AFTER_TESTS, passed=passed, output_tail=text))
     session.flush()
 
 

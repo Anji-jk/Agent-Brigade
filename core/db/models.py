@@ -143,7 +143,7 @@ class Check(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     attempt_id: Mapped[int] = mapped_column(ForeignKey("attempts.id"), index=True)
-    kind: Mapped[str]  # scope | tests | combined tests
+    kind: Mapped[str]  # changes | protected | tests | scope | verify | verify_after_tests
     passed: Mapped[bool]
     output_tail: Mapped[str | None] = mapped_column(Text)
 

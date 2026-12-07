@@ -15,6 +15,7 @@ from core.db.models import Attempt, StoryRun, SubTask
 from core.db.repositories import attempt_rows, judge_rows
 from core.settings import Settings
 from pipeline.checks.evidence.measure import CheckReport, measure_attempt
+from pipeline.stages.attempt.baseline import read_baseline
 from pipeline.stages.builder.builder_run import BuildError
 from pipeline.stages.checker.check_report import check_rows
 from pipeline.stages.preparing.prepare import approved_plan, project_root
@@ -52,5 +53,7 @@ def check_attempt(
         sub, attempt = session.get(SubTask, sub_id), session.get(Attempt, attempt_id)
         if sub is None or attempt is None:
             raise BuildError("The attempt's rows vanished from the database.")
-        attempt_rows.record_checks(session, attempt, sub, check_rows(report))
+        attempt_rows.record_checks(
+            session, attempt, sub, check_rows(report, read_baseline(root, run_id))
+        )
     return report

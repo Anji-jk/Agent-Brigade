@@ -122,7 +122,7 @@ Table agent_runs {
 Table checks {
   id integer [pk, increment]
   attempt_id integer [not null]
-  kind varchar [not null, note: 'scope | tests | combined tests']
+  kind varchar [not null, note: 'changes | protected | tests | scope | verify | verify_after_tests']
   passed boolean [not null]
   output_tail varchar
   Note: 'Facts the orchestrator measured'

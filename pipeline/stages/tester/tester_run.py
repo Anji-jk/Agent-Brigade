@@ -34,8 +34,10 @@ from pipeline.runner.agent_types import AgentRunner
 from pipeline.stages.agents.agent_ask import Asked, ask_for_report, usage_of
 from pipeline.stages.agents.agent_requests import limits, tester_request
 from pipeline.stages.attempt.attempt_log import AttemptLog, agent_events_path, tester_snapshot_path
+from pipeline.stages.attempt.baseline import read_baseline
 from pipeline.stages.attempt.stage_inputs import Inputs, load_inputs, read_report
 from pipeline.stages.builder.builder_run import BuildError
+from pipeline.stages.checker.check_report import verify_row
 from pipeline.stages.loop.retry import previous_feedback
 from pipeline.stages.merge.merge_checks import check_lines
 from pipeline.stages.tester.changed_tests import changed_existing_tests, tester_changes
@@ -152,6 +154,7 @@ def run_tester(
             session_id, datetime.now(UTC),
         )  # fmt: skip
         judge_rows.set_stage(session, sub, "tester")
+        attempt_rows.record_checks_after_tests(session, attempt, [])  # of an earlier session
         row_id = row.id
     result.ran = True
     log.emit("tester_started", model=result.limits["model"], session_id=session_id)
@@ -185,5 +188,11 @@ def _run_checks(
         for line in check_lines(inputs.plan, inputs.task)
     ]
     result.verify = [asdict(one) for one in results]
+    baseline = read_baseline(inputs.root, inputs.run_id)
+    with get_session(engine) as session:
+        _, attempt = judge_rows.rows_of_attempt(session, inputs.run_id, inputs.key, inputs.number)
+        attempt_rows.record_checks_after_tests(
+            session, attempt, [verify_row(one, baseline) for one in results]
+        )
     failed = [one.command for one in results if not one.passed]
     log.emit("checks_finished", passed=not failed, failures=[], failed_commands=failed)

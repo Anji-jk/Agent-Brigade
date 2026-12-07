@@ -6,6 +6,8 @@ from pathlib import Path
 from core.files.atomic import write_json_atomic
 from core.runs import run_directory, utc_now
 from pipeline.checks.evidence.measure import CheckReport
+from pipeline.stages.attempt.baseline import Baseline
+from pipeline.workspace.runtime.commands import CommandResult
 
 SHOWN_FILES = 30
 
@@ -15,7 +17,17 @@ def _names(paths: list[str]) -> str:
     return shown + (f" ... and {len(paths) - SHOWN_FILES} more" if len(paths) > SHOWN_FILES else "")
 
 
-def check_rows(report: CheckReport) -> list[tuple[str, bool, str]]:
+def verify_row(result: CommandResult, baseline: dict[str, Baseline]) -> tuple[bool, str]:
+    """(passed, text) of one command: the command, how it ended, then the end of its output."""
+    status = "timed out" if result.timed_out else f"exit {result.exit_code}"
+    status += f", {result.seconds:.1f}s"
+    before = baseline.get(result.command)
+    if not result.passed and before and before.failed:
+        status += ", this command also failed before the story"
+    return result.passed, f"$ {result.command}\n{status}\n{result.output_tail}"
+
+
+def check_rows(report: CheckReport, baseline: dict[str, Baseline]) -> list[tuple[str, bool, str]]:
     """The rows of the checks table: (kind, passed, text). One verify row per line that ran."""
     rows = [
         ("changes", bool(report.changed), _names(report.changed) or "no file changed"),
@@ -29,9 +41,7 @@ def check_rows(report: CheckReport) -> list[tuple[str, bool, str]]:
         ),
     ]  # fmt: skip
     for result in report.verify:
-        status = "timed out" if result.timed_out else f"exit {result.exit_code}"
-        text = f"$ {result.command}\n{status}, {result.seconds:.1f}s\n{result.output_tail}"
-        rows.append(("verify", result.passed, text))
+        rows.append(("verify", *verify_row(result, baseline)))
     return rows
 
 
