@@ -181,3 +181,17 @@ def test_a_finish_whose_start_is_missing_is_shown_with_its_outcome(tmp_path):
 def test_a_tester_that_ran_is_not_called_skipped_when_its_start_is_missing(tmp_path):
     (item,) = orchestrator_items(write(tmp_path, [step("tester_finished", ran=True, wrote=1)]))
     assert item.title == "tester" and item.result["summary"] == "1 test file written"
+
+
+def test_a_review_sent_back_for_corrections_says_so(tmp_path):
+    lines = [step("judge_started"), step("judge_finished", outcome="retry", verdict="fail")]
+    (item,) = orchestrator_items(write(tmp_path, lines))
+    assert item.result["summary"] == "sent back for corrections · verdict fail"
+    assert item.result["status"] == "error"
+
+
+def test_a_step_started_again_does_not_leave_the_first_one_running(tmp_path):
+    lines = [step("judge_started"), step("judge_started"), step("judge_finished", outcome="done")]
+    first, second = orchestrator_items(write(tmp_path, lines))
+    assert not first.pending and first.result["status"] == "skipped"
+    assert second.result["status"] == "ok"

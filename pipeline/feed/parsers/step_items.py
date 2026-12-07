@@ -30,6 +30,9 @@ ENDINGS = {
 }
 
 
+STARTED_AGAIN = {"status": "skipped", "summary": "no result logged: the step started again"}
+
+
 def _start_detail(entry: dict[str, Any]) -> str:
     lines = [f"model: {entry['model']}"] if entry.get("model") else []
     return "\n".join(
@@ -119,6 +122,8 @@ def orchestrator_items(path: Path) -> list[Item]:
                 detail=_start_detail(entry),
                 awaits_result=True,
             )
+            if name in waiting:
+                waiting[name].result = dict(STARTED_AGAIN)
             waiting[name] = item
         else:
             item = _make(len(items), entry, extra={"step": name}, **_single(name, entry))

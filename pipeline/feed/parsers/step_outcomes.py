@@ -45,7 +45,8 @@ def _tester_outcome(entry: dict[str, Any]) -> dict[str, Any]:
 
 def _judge_outcome(entry: dict[str, Any]) -> dict[str, Any]:
     outcome = str(entry.get("outcome"))
-    summary = outcome + (f" · verdict {entry['verdict']}" if entry.get("verdict") else "")
+    shown = "sent back for corrections" if outcome == "retry" else outcome
+    summary = shown + (f" · verdict {entry['verdict']}" if entry.get("verdict") else "")
     commit = f"\ncommit: {entry['commit']}" if entry.get("commit") else ""
     return {
         "status": "ok" if outcome == "done" else "error",

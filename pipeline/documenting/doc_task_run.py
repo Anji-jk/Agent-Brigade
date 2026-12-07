@@ -185,6 +185,8 @@ def run_doc_task(
         )  # fmt: skip
         if decision.status != RETRY:
             break
+        verdict = review.verdict.verdict if review and review.verdict else None
+        log.emit("judge_finished", outcome=RETRY, reasons=decision.reasons, verdict=verdict)
         feedback = decision.feedback
     result = _finish(settings, engine, run_id, key, number, decision, review, verify)
     parts.append(format_judge(result, write_judge_report(root, result)))

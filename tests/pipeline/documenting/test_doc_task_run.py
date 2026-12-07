@@ -122,6 +122,21 @@ def test_a_false_sentence_sends_the_documenter_back_once_with_the_problem(world)
     assert len(runner.of("doc-reviewer")) == 2
 
 
+def test_each_review_round_is_logged_as_started_and_finished(world):
+    repo, config, engine = world
+    runner = DocRunner(reviews=[verdict("unsupported", "no fact says it"), verdict()])
+    task_run.run_task(config, RUN, KEY, runner, engine=engine)
+    path = run_directory(repo, RUN) / "attempts" / f"{KEY}-1" / "events.jsonl"
+    entries = [json.loads(row) for row in path.read_text(encoding="utf-8").splitlines()]
+    judged = [(e["step"], e.get("outcome")) for e in entries if e["step"].startswith("judge_")]
+    assert judged == [
+        ("judge_started", None),
+        ("judge_finished", "retry"),
+        ("judge_started", None),
+        ("judge_finished", "done"),
+    ]
+
+
 def test_a_second_failure_is_needs_review_and_nothing_is_committed(world):
     repo, config, engine = world
     bad = verdict("contradicted", "facts show 2 tasks")
