@@ -26,8 +26,9 @@ The full step-by-step description, with every check, failure and recovery, is in
 
 ## Screens
 
-**Projects**: add a project (folder, base branch, Jira key, status names, limits) or edit one.
-Every other page has a project dropdown, and the Overview can add up all projects.
+**Projects**: add a project (folder, base branch, Jira site and key, status names, limits). The page
+opens on an empty form; pick a project in the list and press Update Project to change it. Every
+other page has a project dropdown and shows one project at a time.
 
 **Publisher**: chat a requirement and review the proposed Jira plan.
 

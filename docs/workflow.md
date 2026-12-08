@@ -812,7 +812,6 @@ takes the project number from `BRIGADE_PROJECT_ID` when there are several.
 | Watching | `GET /orchestrator/stories`, `GET /orchestrator/overview`, `GET /orchestrator/overview/runs`, `GET /runs/{id}/progress`, `GET /runs/{id}/log`, `GET /runs/{id}/tasks/{key}/attempts/{n}/events`, `GET .../report/{stage}` |
 
 Lists take `?project=<n>` (new chat, chats, sync, tree, orchestrator stories and overview). It may
-be left out while there is one project. The overview also takes `project=all`. A story key or a run
-id names its own project.
+be left out while there is one project. A story key or a run id names its own project.
 
 Secrets are masked in what the page shows (`core/masking.py`).
