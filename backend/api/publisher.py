@@ -101,8 +101,8 @@ def file_out(chat_id: int, stored_name: str, size: int | None = None) -> FileOut
 def start(
     request: Request,
     text: Text = "",
-    files: Files = [],
-    project: int | None = None,  # noqa: B006
+    files: Files = [],  # noqa: B006
+    project: int | None = None,
 ) -> TurnOut:
     uploads = read_uploads(files)
     return turn_out(run(lambda: service(request).start(text, uploads, project)))
