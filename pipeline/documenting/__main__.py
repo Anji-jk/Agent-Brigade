@@ -1,4 +1,4 @@
-"""The documentation tools from the command line, for the project in .env:
+"""The documentation tools from the command line, for the project of the run:
 
 python -m pipeline.documenting kind <run_id>
     which task of the run's plan is the documentation task (free; exit 0 found, 2 none)
@@ -19,6 +19,7 @@ import sys
 from pathlib import Path
 
 from core.db import get_engine, init_db
+from core.project_settings import command_settings
 from core.settings import get_settings
 from pipeline.documenting.doc_kind import documentation_keys
 from pipeline.documenting.review.doc_review_only import review_only
@@ -32,15 +33,15 @@ from pipeline.stages.errors import BuildError
 from pipeline.workspace.vcs.git import GitError, repository_root
 
 
-def _project_root() -> Path:
-    path = get_settings().project_path
+def _project_root(run_id: str) -> Path:
+    path = command_settings(get_settings(), run_id=run_id).project_path
     if path is None:
         raise GitError("BRIGADE_PROJECT_PATH is empty in .env.")
     return repository_root(path)
 
 
 def kind(run_id: str) -> int:
-    tasks = load_plan(_project_root(), run_id)["tasks"]
+    tasks = load_plan(_project_root(run_id), run_id)["tasks"]
     keys = documentation_keys(tasks)
     for task in tasks:
         mark = "documentation" if task.get("jira_key") in keys else "build"
@@ -52,7 +53,7 @@ def kind(run_id: str) -> int:
 
 
 def facts(run_id: str) -> int:
-    root = _project_root()
+    root = _project_root(run_id)
     collected = collect_facts(init_db(get_engine()), root, run_id)
     path = write_facts(root, collected)
     print(format_facts(collected))
@@ -62,7 +63,8 @@ def facts(run_id: str) -> int:
 
 def review(run_id: str, key: str, number: int | None, runner: AgentRunner) -> int:
     engine = init_db(get_engine())
-    done = review_only(get_settings(), run_id, key, runner, number, engine=engine)
+    own = command_settings(get_settings(), run_id=run_id)
+    done = review_only(own, run_id, key, runner, number, engine=engine)
     print(done.text)
     return 0 if done.status == "done" else 2
 

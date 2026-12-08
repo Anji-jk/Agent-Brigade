@@ -13,7 +13,7 @@ TASKS = [
 
 @pytest.fixture
 def plan(monkeypatch):
-    monkeypatch.setattr(cli, "_project_root", lambda: Path("."))
+    monkeypatch.setattr(cli, "_project_root", lambda _: Path("."))
 
     def use(tasks):
         monkeypatch.setattr(cli, "load_plan", lambda root, run_id: {"tasks": tasks})
@@ -35,7 +35,7 @@ def test_kind_exits_2_when_there_is_none(plan, capsys):
 
 
 def test_an_unreadable_plan_is_refused(monkeypatch, capsys):
-    monkeypatch.setattr(cli, "_project_root", lambda: Path("."))
+    monkeypatch.setattr(cli, "_project_root", lambda _: Path("."))
 
     def missing(root, run_id):
         raise PlanFileError("No plan found for run x.")

@@ -5,7 +5,7 @@ from datetime import datetime
 from core.db import get_session, init_db, make_engine
 from core.db.models import TrackerItem
 from core.db.repositories import story_runs as runs
-from core.db.repositories.projects import sync_env_project
+from core.project_settings import seed_env_project
 from pipeline.runner.agent_types import AgentError, AgentReply
 from pipeline.stages.preparing.prepare import prepare_story
 from tests.pipeline.stages.stage_setup import RUN, approved_project
@@ -47,7 +47,7 @@ def build_project(
     repo, config, _ = approved_project(tmp_path, setup=setup, checks=checks)
     engine = init_db(make_engine(tmp_path / "brigade.db"))
     with get_session(engine) as session:
-        project = sync_env_project(session, config)
+        project = seed_env_project(session, config)
         assert project is not None
         session.add(TrackerItem(key="SMT-61", project_id=project.id, type="story", summary="S"))
         session.flush()

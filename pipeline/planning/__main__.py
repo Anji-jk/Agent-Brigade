@@ -16,6 +16,7 @@ import argparse
 import sys
 from pathlib import Path
 
+from core.project_settings import ProjectError, command_settings
 from core.settings import Settings, get_settings
 from core.trackers.errors import TrackerError
 from core.trackers.jira.client import JiraClient
@@ -148,7 +149,14 @@ def parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None, runner: AgentRunner | None = None) -> int:
     args = parser().parse_args(argv)
-    settings = get_settings()
+    try:
+        if args.command == "plan":
+            settings = command_settings(get_settings(), issue_key=args.story)
+        else:
+            settings = command_settings(get_settings(), run_id=args.run_id)
+    except ProjectError as exc:
+        print(f"Refused: {exc}", file=sys.stderr)
+        return 1
     if args.command == "show":
         return show(args, settings)
     if args.command == "approve":

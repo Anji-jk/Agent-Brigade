@@ -58,6 +58,7 @@ import argparse
 import sys
 
 from core.db import get_engine, init_db
+from core.project_settings import command_settings
 from core.runs import run_directory
 from core.settings import get_settings
 from core.trackers.errors import TrackerError
@@ -145,9 +146,9 @@ def run_flow(args: argparse.Namespace, settings, runner: AgentRunner) -> int | N
 
 def main(argv: list[str] | None = None, runner: AgentRunner | None = None) -> int:
     args = parser().parse_args(argv)
-    settings = get_settings()
     runner = runner or ClaudeCliRunner()
     try:
+        settings = command_settings(get_settings(), run_id=args.run_id)
         if args.command == "prepare":
             prepared, report = prepare_story(settings, args.run_id)
             print(format_prepared(prepared, report))

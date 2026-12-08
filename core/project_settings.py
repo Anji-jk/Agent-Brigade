@@ -10,6 +10,7 @@ from pathlib import Path
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from core.db import get_session, init_db, make_engine
 from core.db.models import Project, StoryRun
 from core.settings import Settings
 
@@ -139,3 +140,25 @@ def settings_for_run(session: Session, base: Settings, run_id: str) -> Settings:
     if (base.worktrees_dir / run_id).is_dir():
         return own.model_copy(update={"worktree_root": base.worktrees_dir})
     return own
+
+
+def command_settings(
+    base: Settings, *, run_id: str | None = None, issue_key: str | None = None
+) -> Settings:
+    """The settings a command line works with: the project of its run id or story key.
+
+    `base` itself while there is no database or no project yet: .env is then all there is.
+    """
+    if not base.db_path.is_file():
+        return base
+    engine = init_db(make_engine(base.db_path))
+    try:
+        with get_session(engine) as session:
+            if run_id is not None:
+                return settings_for_run(session, base, run_id)
+            seed_env_project(session, base)
+            if session.scalars(select(Project.id).limit(1)).first() is None:
+                return base
+            return settings_for(base, project_for_key(session, base, issue_key or ""))
+    finally:
+        engine.dispose()

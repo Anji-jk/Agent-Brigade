@@ -1,15 +1,25 @@
-"""Jira from the command line, using the space in .env:
+"""Jira from the command line:
 
 python -m core.trackers.jira              check the connection and list the epics (read-only)
 python -m core.trackers.jira story KEY    read one story with its sub-tasks (read-only)
-python -m core.trackers.jira sync         copy the space's board into tracker_items
+python -m core.trackers.jira sync         copy a project's board into tracker_items
+
+The check reads the space in .env. A story is read with the space of its project. With several
+projects, sync needs BRIGADE_PROJECT_ID (the number of the project).
 """
 
 import argparse
 import sys
 
 from core.db import get_session, init_db, make_engine
-from core.db.repositories.projects import sync_env_project
+from core.project_settings import (
+    NO_PROJECT,
+    ProjectError,
+    command_settings,
+    find_project,
+    seed_env_project,
+    settings_for,
+)
 from core.settings import Settings, get_settings
 from core.trackers.errors import TrackerError
 from core.trackers.jira.client import JiraClient
@@ -32,17 +42,22 @@ def check(client: JiraClient, settings: Settings) -> list[str]:
 
 
 def story(client: JiraClient, settings: Settings, key: str) -> list[str]:
-    return [format_story(read_story(client, key, settings.jira_project_key or None))]
+    own = command_settings(settings, issue_key=key)
+    return [format_story(read_story(client, key, own.jira_project_key or None))]
 
 
 def sync(client: JiraClient, settings: Settings) -> list[str]:
     engine = init_db(make_engine(settings.db_path))
     try:
         with get_session(engine) as session:
-            project = sync_env_project(session, settings)
-            if project is None:
-                raise SyncError("BRIGADE_PROJECT_PATH is empty in .env: no project to sync into.")
-            result = sync_board(session, project.id, client, settings.jira_project_key)
+            seed_env_project(session, settings)
+            try:
+                project = find_project(session, settings, settings.project_id)
+            except ProjectError as exc:
+                hint = "" if str(exc) == NO_PROJECT else " Set BRIGADE_PROJECT_ID."
+                raise SyncError(f"{exc}{hint}") from None
+            key = settings_for(settings, project).jira_project_key
+            result = sync_board(session, project.id, client, key)
     finally:
         engine.dispose()
     return [result.describe(), f"Last synced: {result.synced_at:%Y-%m-%d %H:%M} UTC"]
@@ -69,7 +84,7 @@ def main(argv: list[str] | None = None) -> int:
                 lines = check(client, settings)
         finally:
             client.close()
-    except TrackerError as exc:
+    except (TrackerError, ProjectError) as exc:
         print(f"Jira {args.command or 'check'} failed: {exc}", file=sys.stderr)
         return 1
     print("\n".join(lines))

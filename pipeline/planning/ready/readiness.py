@@ -20,6 +20,7 @@ python -m pipeline.planning.ready.readiness SMT-12
 import argparse
 import sys
 
+from core.project_settings import ProjectError, command_settings
 from core.settings import Settings, get_settings
 from core.trackers.errors import TrackerError
 from core.trackers.jira.client import JiraClient
@@ -106,14 +107,14 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m pipeline.planning.ready.readiness")
     parser.add_argument("story", help="the story's Jira key, such as SMT-12")
     args = parser.parse_args(argv)
-    settings = get_settings()
     try:
+        settings = command_settings(get_settings(), issue_key=args.story)
         client = JiraClient.from_settings(settings)
         try:
             story = read_story(client, args.story, settings.jira_project_key or None)
         finally:
             client.close()
-    except TrackerError as exc:
+    except (TrackerError, ProjectError) as exc:
         print(f"Could not read {args.story}: {exc}", file=sys.stderr)
         return 1
     result = run_checks(story, settings)
