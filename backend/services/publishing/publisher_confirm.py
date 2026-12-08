@@ -30,10 +30,10 @@ class PublisherConfirm:
     def confirm(self, chat_id: int) -> ConfirmResult:
         with self._lock(chat_id):
             record_id, items, plan = self._take_proposal(chat_id)
+            own = self._of_chat(chat_id)
             if plan is None:  # cannot happen for a stored proposal
                 result = PublishResult(error="The stored proposal is not a valid plan.")
             else:
-                own = self._of_chat(chat_id)
                 facts = self._facts(own)
                 asked = chat_memory.load(self._settings.data_dir, chat_id).asked
                 client = self._client_factory(own)
@@ -52,7 +52,7 @@ class PublisherConfirm:
                 else:
                     record.created_keys = ",".join(result.keys)
                     record.proposed_items = with_result(items, result)
-            return ConfirmResult(chat_id, record_id, result)
+            return ConfirmResult(chat_id, record_id, result, own.jira_site_url)
 
     def _take_proposal(self, chat_id: int) -> tuple[int, dict, Plan | None]:
         """The open proposal, marked confirmed now so it cannot be confirmed twice."""

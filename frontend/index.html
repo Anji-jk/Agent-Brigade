@@ -145,6 +145,9 @@
                 <label class="pj-field"><span>Docs folder</span>
                   <span class="pj-box"><svg class="icon"><use href="#i-file" /></svg><input id="pj-docs_dir" type="text" autocomplete="off" /></span>
                 </label>
+                <label class="pj-field"><span>Jira site URL</span>
+                  <span class="pj-box"><svg class="icon"><use href="#i-diamond" /></svg><input id="pj-jira_site_url" type="url" placeholder="https://your-name.atlassian.net" autocomplete="off" /></span>
+                </label>
                 <label class="pj-field"><span>Jira</span>
                   <span class="pj-box"><svg class="icon"><use href="#i-diamond" /></svg><input id="pj-jira_key" type="text" placeholder="Enter Jira key (e.g. SM)" autocomplete="off" /></span>
                 </label>
@@ -190,7 +193,7 @@
               </div>
             </section>
 
-            <p class="pj-note">Jira site, email and token stay in .env.</p>
+            <p class="pj-note">The Jira email and token stay in .env, so that account must be able to open every project's site.</p>
             <footer class="pj-end">
               <p class="pj-message" id="pj-message" role="status" hidden></p>
               <div class="pj-foot">

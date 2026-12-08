@@ -10,6 +10,7 @@ class ProjectIn(BaseModel):
     jira_key: str = Field(min_length=1)
     repository: str | None = None  # left out on an edit: kept as it is
     docs_dir: str | None = None
+    jira_site_url: str | None = None
     jira_sync: bool | None = None
     status_todo: str | None = None
     status_in_progress: str | None = None
@@ -31,6 +32,7 @@ class ProjectOut(BaseModel):
     base_branch: str
     jira_key: str | None
     docs_dir: str | None
+    jira_site_url: str | None
     jira_sync: bool | None
     status_todo: str | None
     status_in_progress: str | None
@@ -46,6 +48,7 @@ class ProjectDefaultsOut(BaseModel):
     """What an empty value on the form means (from .env). No secrets."""
 
     docs_dir: str
+    jira_site_url: str
     jira_sync: bool
     status_todo: str
     status_in_progress: str

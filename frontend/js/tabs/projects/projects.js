@@ -11,6 +11,7 @@ Brigade.projectsTab = (function () {
   const { $, el, icon, api } = Brigade.dom;
   const TEXTS = ["status_todo", "status_in_progress", "status_in_review", "status_done", "status_error"];
   const NUMBERS = ["max_retries", "max_parallel", "test_timeout"];
+  const DEFAULTED = ["docs_dir", "jira_site_url"]; // also empty for the .env value
   // editing: the project's id, or null while adding one
   const s = { editing: null, defaults: {}, needle: "", syncTouched: false };
 
@@ -67,7 +68,7 @@ Brigade.projectsTab = (function () {
     s.syncTouched = false;
     const project = saved();
     const value = (name) => (project && project[name] !== null ? project[name] : "");
-    for (const name of ["name", "local_path", "docs_dir", "jira_key", ...TEXTS, ...NUMBERS]) field(name).value = value(name);
+    for (const name of ["name", "local_path", "jira_key", ...DEFAULTED, ...TEXTS, ...NUMBERS]) field(name).value = value(name);
     const sync = project && project.jira_sync !== null ? project.jira_sync : s.defaults.jira_sync;
     field("jira_sync").checked = Boolean(sync);
     paintSync();
@@ -87,10 +88,9 @@ Brigade.projectsTab = (function () {
       local_path: text("local_path"),
       base_branch: field("base_branch").value,
       jira_key: text("jira_key"),
-      docs_dir: text("docs_dir") || null,
       jira_sync: s.syncTouched ? field("jira_sync").checked : saved() ? saved().jira_sync : null,
     };
-    for (const name of TEXTS) data[name] = text(name) || null;
+    for (const name of [...DEFAULTED, ...TEXTS]) data[name] = text(name) || null;
     for (const name of NUMBERS) data[name] = text(name) ? Number(text(name)) : null;
     return data;
   }
@@ -147,7 +147,7 @@ Brigade.projectsTab = (function () {
     } catch (error) {
       return say(error.message, true);
     }
-    for (const name of ["docs_dir", ...TEXTS, ...NUMBERS]) field(name).placeholder = s.defaults[name];
+    for (const name of [...DEFAULTED, ...TEXTS, ...NUMBERS]) field(name).placeholder = s.defaults[name] || field(name).placeholder;
     edit(Brigade.projects.current());
   }
 

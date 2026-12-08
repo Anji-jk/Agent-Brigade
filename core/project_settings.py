@@ -2,7 +2,7 @@
 
 Everything downstream takes a Settings, so a use case asks here for its project's copy and the
 rest of the code stays as it is. A project's folder, branch, repository and Jira key come only
-from its row; status names, limits and the docs folder fall back to the shared value.
+from its row; the Jira site, status names, limits and the docs folder fall back to the shared value.
 """
 
 from pathlib import Path
@@ -21,6 +21,7 @@ NO_PROJECT = (
 # columns that fall back to the shared setting when empty: column -> setting
 OPTIONAL = {
     "docs_dir": "docs_dir",
+    "jira_site_url": "jira_site_url",
     "jira_sync": "jira_sync",
     "status_todo": "jira_status_todo",
     "status_in_progress": "jira_status_in_progress",

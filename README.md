@@ -93,14 +93,18 @@ go back, stop Brigade and put the copy back as `brigade.db`.
 
 ## Settings
 
-`.env` holds the sign-ins, the Jira site, the shared defaults and where things live. Everything
-about one project is on the Projects page. The project values in `.env` (key, path, branch, name,
-repository) are read once, to create the first project; after that, edit it on the page. Status
+`.env` holds the sign-ins, the shared defaults and where things live. Everything about one project
+is on the Projects page. The project values in `.env` (key, path, branch, name, repository) are
+read once, to create the first project; after that, edit it on the page. The Jira site, status
 names, limits and the docs folder in `.env` apply to every project that leaves them empty.
+
+Projects may be on different Jira sites. There is one Jira email and token, so that account must be
+able to open every site. A project's site is a Jira Cloud address (`https://name.atlassian.net`),
+because the token is sent to it. Two projects cannot have the same Jira key, even on two sites.
 
 | Setting | Meaning | Default |
 | --- | --- | --- |
-| `JIRA_SITE_URL` | `https://your-site.atlassian.net` | |
+| `JIRA_SITE_URL` | `https://your-site.atlassian.net`, for projects that name no site | |
 | `JIRA_EMAIL`, `JIRA_API_TOKEN` | Jira sign-in (secret) | |
 | `JIRA_PROJECT_KEY` | Jira space key, for example `SM` | |
 | `BRIGADE_PROJECT_PATH` | Full path of the target project | |

@@ -54,6 +54,16 @@ def test_settings_for_takes_identity_from_the_row(session, base, tmp_path):
     assert one.worktrees_dir == base.worktrees_dir / "PAY"
 
 
+def test_a_project_has_its_own_jira_site_or_the_shared_one(session, base, tmp_path):
+    shared = base.model_copy(update={"jira_site_url": "https://x.atlassian.net"})
+    own = add_project(
+        session, "Payroll", tmp_path / "pay", "PAY", jira_site_url="https://pay.atlassian.net"
+    )
+    plain = add_project(session, "Help", tmp_path / "help", "HD")
+    assert settings_for(shared, own).jira_site_url == "https://pay.atlassian.net"
+    assert settings_for(shared, plain).jira_site_url == "https://x.atlassian.net"
+
+
 def test_a_row_without_a_key_borrows_nothing_from_env(session, base, tmp_path):
     row = add_project(session, "Old", tmp_path / "old", None)
     one = settings_for(base, row)

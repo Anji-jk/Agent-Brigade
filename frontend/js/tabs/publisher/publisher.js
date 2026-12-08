@@ -17,7 +17,6 @@ Brigade.publisher = (function () {
     chatId: null,
     displayId: null,
     busy: false,
-    jiraSite: "",
   };
 
   // ---------- sending ----------
@@ -94,7 +93,7 @@ Brigade.publisher = (function () {
       const result = await api("POST", API + "/" + state.chatId + "/confirm");
       bar.remove();
       const keys = result.created.map((c) => c.key);
-      if (keys.length) tree.replaceWith(Brigade.planTree.render(plan, keys, state.jiraSite));
+      if (keys.length) tree.replaceWith(Brigade.planTree.render(plan, keys, projects.jiraSite()));
       thread.outcome(bubble, time, keys, result, result.ok);
       loadChats();
     } catch (error) {
@@ -182,8 +181,7 @@ Brigade.publisher = (function () {
   }
 
   function init(context) {
-    state.jiraSite = context.jiraSite || "";
-    thread.setContext(context.initials, context.jiraSite);
+    thread.setContext(context.initials);
     $("composer").addEventListener("submit", send);
     $("message").addEventListener("input", autoGrow);
     $("message").addEventListener("keydown", (event) => {

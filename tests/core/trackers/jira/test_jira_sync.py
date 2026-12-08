@@ -124,3 +124,22 @@ def test_cli_main_reports_errors_without_a_traceback(tmp_path, monkeypatch, caps
     assert "Jira story failed: SMT-99 was not found" in capsys.readouterr().err
     assert cli.main(["story", "SMT-10"]) == 0
     assert "Story:   SMT-10  Export" in capsys.readouterr().out
+
+
+def test_cli_talks_to_the_projects_own_jira_site(tmp_path, monkeypatch):
+    jira, config, used = board(), settings(tmp_path), []
+    cli.sync(jira.client(), config)  # adds the project row
+    engine = make_engine(config.db_path)
+    with get_session(engine) as session:
+        session.scalars(select(Project)).one().jira_site_url = "https://smt.atlassian.net"
+    engine.dispose()
+
+    def connect(_cls, own):
+        used.append(own.jira_site_url)
+        return jira.client()
+
+    monkeypatch.setattr(cli, "get_settings", lambda: config)
+    monkeypatch.setattr(cli.JiraClient, "from_settings", classmethod(connect))
+    assert cli.main(["sync"]) == 0
+    assert cli.main(["story", "SMT-10"]) == 0
+    assert used == ["https://smt.atlassian.net"] * 2

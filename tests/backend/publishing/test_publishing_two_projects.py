@@ -7,13 +7,17 @@ from tests.backend.publishing.publisher_setup import proposal
 from tests.doubles.projects import add_project
 from tests.pipeline.workspace.repo import make_repo
 
+PAYROLL_SITE = "https://pay.atlassian.net"
+
 
 @pytest.fixture
 def two(world, tmp_path):
     client, claude, jira = world
     jira.add("BB-1", "epic", "Payslips")
     with get_session(client.app.state.engine) as session:
-        other = add_project(session, "Payroll", make_repo(tmp_path / "b"), "BB").id
+        other = add_project(
+            session, "Payroll", make_repo(tmp_path / "b"), "BB", jira_site_url=PAYROLL_SITE
+        ).id
     return client, claude, jira, other
 
 
@@ -50,3 +54,5 @@ def test_confirm_publishes_to_the_chats_own_space(two):
     body = client.post(f"/api/publisher/sessions/{chat}/confirm").json()
     assert body["ok"] is True, body
     assert all(created["key"].startswith("BB-") for created in body["created"]), body["created"]
+    first = body["created"][0]
+    assert first["url"] == f"{PAYROLL_SITE}/browse/{first['key']}"

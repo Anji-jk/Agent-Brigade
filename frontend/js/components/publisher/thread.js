@@ -7,12 +7,11 @@ window.Brigade = window.Brigade || {};
 
 Brigade.thread = (function () {
   const { $, el, icon, when } = Brigade.dom;
-  const context = { initials: "?", jiraSite: "" };
+  const context = { initials: "?" };
   const WITHDRAWN = "Withdrawn: a new message was sent after this proposal.";
 
-  function setContext(initials, jiraSite) {
+  function setContext(initials) {
     context.initials = initials || "?";
-    context.jiraSite = jiraSite || "";
   }
 
   function scrollDown() {
@@ -95,7 +94,8 @@ Brigade.thread = (function () {
   }
 
   function linkItem(key) {
-    return { key, url: context.jiraSite ? context.jiraSite + "/browse/" + key : "#" };
+    const site = Brigade.projects.jiraSite();
+    return { key, url: site ? site + "/browse/" + key : "#" };
   }
 
   /** What publishing did: links to what was written; every step too if it did not all work. */
@@ -113,7 +113,7 @@ Brigade.thread = (function () {
 
   /** A plan inside a Publisher bubble, with Confirm while it is the open proposal. */
   function showPlan(bubble, time, plan, options, onConfirm) {
-    const tree = Brigade.planTree.render(plan, options.keys || null, context.jiraSite);
+    const tree = Brigade.planTree.render(plan, options.keys || null, Brigade.projects.jiraSite());
     bubble.insertBefore(tree, time);
     if (options.keys) {
       const result = plan && plan.result;

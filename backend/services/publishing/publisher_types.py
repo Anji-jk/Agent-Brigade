@@ -46,6 +46,7 @@ class ConfirmResult:
     chat_id: int
     record_id: int | None  # None when nothing was created
     result: PublishResult
+    site: str  # the Jira site of the chat's project, for links to what was created
 
 
 @dataclass(frozen=True)

@@ -1,13 +1,14 @@
 """The Projects use cases: list, add, edit, a folder's branches and the shared defaults.
 
 A Jira space and a folder each belong to one project. The Jira key cannot change once the
-project has Jira items, chats or runs, and the folder cannot change once it has runs, because
-what is stored would then point somewhere else.
+project has Jira items, chats or runs, the Jira site once it has items or runs, and the folder
+once it has runs, because what is stored would then point somewhere else.
 """
 
 import re
 import threading
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session
@@ -21,6 +22,7 @@ from core.settings import Settings, relative_docs_folder
 from pipeline.workspace.vcs.git import GitError, commit_of, repository_root, run_git
 
 JIRA_KEY = re.compile(r"[A-Z][A-Z0-9_]{0,9}")
+CLOUD_HOST = re.compile(r"[a-z0-9-]+\.(atlassian\.net|jira\.com)")
 OUR_BRANCHES = ("agent/", "agent-attempt/")
 # the settings a project may leave empty: sent as they are
 PLAIN = ("jira_sync", "max_retries", "max_parallel", "test_timeout")
@@ -68,6 +70,7 @@ class ProjectService:
         base = self._base
         return ProjectDefaultsOut(
             docs_dir=base.docs_dir,
+            jira_site_url=base.jira_site_url,
             jira_sync=base.jira_sync,
             status_todo=base.jira_status_todo,
             status_in_progress=base.jira_status_in_progress,
@@ -104,11 +107,12 @@ class ProjectService:
             docs = relative_docs_folder(data.docs_dir) if data.docs_dir else None
         except ValueError as exc:
             raise PlanningServiceError(f"Docs folder: {exc}.") from None
+        site = _site(data.jira_site_url, self._base.jira_site_url)
         if row.id is not None:
-            self._check_locks(session, row, key, root)
+            self._check_locks(session, row, key, site, root)
 
         row.name, row.jira_key, row.local_path = name, key, str(root)
-        row.base_branch, row.docs_dir = branch, docs
+        row.base_branch, row.docs_dir, row.jira_site_url = branch, docs, site
         if "repository" in data.model_fields_set:
             row.repository = (data.repository or "").strip() or None
         for field in STATUSES:
@@ -116,7 +120,9 @@ class ProjectService:
         for field in PLAIN:
             setattr(row, field, getattr(data, field))
 
-    def _check_locks(self, session: Session, row: Project, key: str, root: Path) -> None:
+    def _check_locks(
+        self, session: Session, row: Project, key: str, site: str | None, root: Path
+    ) -> None:
         def has(model) -> bool:
             return (
                 session.scalar(select(model).where(model.project_id == row.id).limit(1)) is not None
@@ -130,8 +136,35 @@ class ProjectService:
             raise Conflict(
                 f"The Jira key cannot change: this project already has work under {row.jira_key}."
             )
+        shared = self._base.jira_site_url
+        moved = (site or shared) != (row.jira_site_url or shared)
+        if moved and (has(TrackerItem) or has(StoryRun)):
+            raise Conflict("The Jira site cannot change: this project already has work on it.")
         if _root_of(row.local_path) != root and has(StoryRun):
             raise Conflict("The folder cannot change: this project already has runs in it.")
+
+
+def _site(value: str | None, shared: str) -> str | None:
+    """A project's own Jira site; None means the shared one.
+
+    The Jira email and token from .env are sent to it, so only a Jira Cloud address is taken,
+    or the host .env already uses.
+    """
+    site = (value or "").strip().rstrip("/")
+    if not site or site == shared:
+        return site or None
+    refused = PlanningServiceError(
+        "Give the Jira site as https://your-name.atlassian.net, with nothing after it."
+    )
+    try:
+        parts, own = urlsplit(site), urlsplit(shared)
+    except ValueError:
+        raise refused from None
+    host = parts.netloc.lower()
+    trusted = CLOUD_HOST.fullmatch(host) or (host and host == own.netloc.lower())
+    if parts.scheme != "https" or parts.path or parts.query or parts.fragment or not trusted:
+        raise refused
+    return f"https://{host}"
 
 
 def _repository(folder: str) -> Path:

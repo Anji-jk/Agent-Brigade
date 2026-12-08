@@ -123,7 +123,6 @@ def download(chat_id: int, stored_name: str, request: Request) -> FileResponse:
 @router.post("/sessions/{chat_id}/confirm", response_model=ConfirmOut)
 def confirm(chat_id: int, request: Request) -> ConfirmOut:
     done = run(lambda: service(request).confirm(chat_id))
-    site = request.app.state.settings.jira_site_url
     return ConfirmOut(
         chat_id=done.chat_id,
         record_id=done.record_id,
@@ -134,7 +133,7 @@ def confirm(chat_id: int, request: Request) -> ConfirmOut:
                 key=c.key,
                 summary=c.summary,
                 parent=c.parent,
-                url=f"{site}/browse/{c.key}",
+                url=f"{done.site}/browse/{c.key}",
             )
             for c in done.result.created
         ],

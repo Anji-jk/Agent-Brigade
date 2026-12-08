@@ -45,6 +45,7 @@ class Project(Base):
     jira_key: Mapped[str | None] = mapped_column(String, unique=True, index=True)
     # empty in any of these: the shared setting applies (core.project_settings)
     docs_dir: Mapped[str | None]
+    jira_site_url: Mapped[str | None]
     jira_sync: Mapped[bool | None]
     status_todo: Mapped[str | None]
     status_in_progress: Mapped[str | None]

@@ -46,7 +46,8 @@ def story(client: JiraClient, settings: Settings, key: str) -> list[str]:
     return [format_story(read_story(client, key, own.jira_project_key or None))]
 
 
-def sync(client: JiraClient, settings: Settings) -> list[str]:
+def synced_project(settings: Settings) -> Settings:
+    """The settings of the project `sync` copies: BRIGADE_PROJECT_ID's, or the only one's."""
     engine = init_db(make_engine(settings.db_path))
     try:
         with get_session(engine) as session:
@@ -56,8 +57,17 @@ def sync(client: JiraClient, settings: Settings) -> list[str]:
             except ProjectError as exc:
                 hint = "" if str(exc) == NO_PROJECT else " Set BRIGADE_PROJECT_ID."
                 raise SyncError(f"{exc}{hint}") from None
-            key = settings_for(settings, project).jira_project_key
-            result = sync_board(session, project.id, client, key)
+            return settings_for(settings, project)
+    finally:
+        engine.dispose()
+
+
+def sync(client: JiraClient, settings: Settings) -> list[str]:
+    own = synced_project(settings)
+    engine = init_db(make_engine(settings.db_path))
+    try:
+        with get_session(engine) as session:
+            result = sync_board(session, own.project_id, client, own.jira_project_key)
     finally:
         engine.dispose()
     return [result.describe(), f"Last synced: {result.synced_at:%Y-%m-%d %H:%M} UTC"]
@@ -74,7 +84,14 @@ def main(argv: list[str] | None = None) -> int:
 
     settings = get_settings()
     try:
-        client = JiraClient.from_settings(settings)
+        # each project may be on its own Jira site, so connect with the project's settings
+        if args.command == "story":
+            own = command_settings(settings, issue_key=args.key)
+        elif args.command == "sync":
+            own = synced_project(settings)
+        else:
+            own = settings
+        client = JiraClient.from_settings(own)
         try:
             if args.command == "story":
                 lines = story(client, settings, args.key)

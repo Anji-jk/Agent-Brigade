@@ -24,6 +24,7 @@ Table projects {
   base_branch varchar [not null]
   jira_key varchar [unique, note: 'the Jira space; its worktrees are under <worktree root>/<jira_key>/']
   docs_dir varchar [note: 'this and everything below: empty means the value in .env']
+  jira_site_url varchar [note: 'the Jira Cloud address; the .env email and token are used for it']
   jira_sync boolean
   status_todo varchar
   status_in_progress varchar

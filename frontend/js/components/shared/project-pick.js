@@ -12,6 +12,7 @@ Brigade.projects = (function () {
   const selects = [];
   const heard = [];
   let list = [], id = null, locked = false, loaded = false;
+  let sharedSite = ""; // .env's Jira site, for a project with none of its own
 
   function paint() {
     for (const select of selects) {
@@ -62,6 +63,8 @@ Brigade.projects = (function () {
     mount,
     choose,
     current: () => id,
+    shareSite: (site) => (sharedSite = site || ""),
+    jiraSite: () => (list.find((p) => p.id === id) || {}).jira_site_url || sharedSite,
     list: () => list,
     query: (url) => (id === null ? url : url + (url.includes("?") ? "&" : "?") + "project=" + id),
     onChange: (listener) => heard.push(listener),
