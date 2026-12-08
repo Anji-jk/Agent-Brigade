@@ -67,6 +67,7 @@ Brigade.orchOverview = (function () {
 
   async function readOnce() {
     busy = true;
+    $("orch-all-wrap").hidden = projects.list().length < 2; // a project may have been added
     const asked = scope(), all = allOn();
     try {
       const [data, chart, table] = await Promise.all([
@@ -105,13 +106,11 @@ Brigade.orchOverview = (function () {
   function forget() {
     Object.assign(s, { data: null, chart: null, table: null, chartPage: 0, tablePage: 0 });
     for (const name of ["cards", "facts", "chart", "chartPager", "table", "tablePager"]) parts[name].replaceChildren();
-    $("orch-all-wrap").hidden = projects.list().length < 2;
     read();
   }
 
   function init() {
     $("orch-all").checked = recall(ALL_KEY) === "1";
-    $("orch-all-wrap").hidden = projects.list().length < 2;
     $("orch-all").addEventListener("change", (event) => {
       remember(ALL_KEY, event.target.checked ? "1" : "0");
       forget();

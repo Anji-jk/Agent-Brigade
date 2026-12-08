@@ -1,0 +1,155 @@
+"use strict";
+/*
+ * The Projects tab: the list of projects and the form that adds or edits one. Talks to
+ * /api/projects (backend/api/projects.py), which checks the folder, the branch and the Jira key.
+ * An empty status name or limit is sent as null: the default from .env then applies, and the
+ * field shows that default as its placeholder.
+ */
+window.Brigade = window.Brigade || {};
+
+Brigade.projectsTab = (function () {
+  const { $, el, icon, api } = Brigade.dom;
+  const TEXTS = ["status_todo", "status_in_progress", "status_in_review", "status_done", "status_error"];
+  const NUMBERS = ["max_retries", "max_parallel", "test_timeout"];
+  // editing: the project's id, or null while adding one
+  const s = { editing: null, defaults: {}, needle: "", syncTouched: false };
+
+  const field = (name) => $("pj-" + name);
+  const saved = () => Brigade.projects.list().find((p) => p.id === s.editing) || null;
+
+  function say(text, bad) {
+    const box = $("pj-message");
+    box.textContent = text || "";
+    box.hidden = !text;
+    box.classList.toggle("bad", Boolean(bad));
+  }
+
+  function card(project) {
+    const item = el("li");
+    const button = el("button", "pj-card" + (project.id === s.editing ? " current" : ""));
+    button.type = "button";
+    const active = Boolean(project.local_path && project.jira_key);
+    const state = el("span", "pj-state" + (active ? " active" : ""), active ? "Active" : "Draft");
+    const words = el("span", "pj-words");
+    words.append(el("b", "", project.name), state);
+    button.append(icon("code"), words, el("span", "pj-id", "PRO-" + project.id));
+    button.addEventListener("click", () => edit(project.id));
+    item.append(button);
+    return item;
+  }
+
+  function paintList() {
+    const needle = s.needle.trim().toLowerCase();
+    const shown = Brigade.projects.list().filter((p) => (p.name + " PRO-" + p.id).toLowerCase().includes(needle));
+    $("pj-list").replaceChildren(...shown.map(card));
+    $("pj-none").hidden = shown.length > 0;
+  }
+
+  /** The branch dropdown for the folder typed; `chosen` stays offered even if it is not listed. */
+  async function loadBranches(folder, chosen) {
+    let names = [];
+    if (folder) {
+      try {
+        names = (await api("GET", "/api/projects/branches?folder=" + encodeURIComponent(folder))).branches;
+        if (folder !== field("local_path").value.trim()) return;
+      } catch (error) {
+        if (folder !== field("local_path").value.trim()) return;
+        say(error.message, true);
+      }
+    }
+    if (chosen && !names.includes(chosen)) names = [chosen, ...names];
+    field("base_branch").replaceChildren(...names.map((name) => new Option(name, name)));
+    field("base_branch").value = chosen || (names.includes("main") ? "main" : names[0] || "");
+  }
+
+  function edit(id) {
+    s.editing = id;
+    s.syncTouched = false;
+    const project = saved();
+    const value = (name) => (project && project[name] !== null ? project[name] : "");
+    for (const name of ["name", "local_path", "docs_dir", "jira_key", ...TEXTS, ...NUMBERS]) field(name).value = value(name);
+    const sync = project && project.jira_sync !== null ? project.jira_sync : s.defaults.jira_sync;
+    field("jira_sync").checked = Boolean(sync);
+    paintSync();
+    $("pj-title").textContent = project ? "Edit Project" : "Add Project";
+    say("");
+    loadBranches(value("local_path"), value("base_branch"));
+    paintList();
+  }
+
+  const paintSync = () => ($("pj-sync-word").textContent = field("jira_sync").checked ? "Yes" : "No");
+
+  /** What the form holds, as the API takes it. The repository is not on the form: it is kept. */
+  function body() {
+    const text = (name) => field(name).value.trim();
+    const data = {
+      name: text("name"),
+      local_path: text("local_path"),
+      base_branch: field("base_branch").value,
+      jira_key: text("jira_key"),
+      docs_dir: text("docs_dir") || null,
+      jira_sync: s.syncTouched ? field("jira_sync").checked : saved() ? saved().jira_sync : null,
+    };
+    for (const name of TEXTS) data[name] = text(name) || null;
+    for (const name of NUMBERS) data[name] = text(name) ? Number(text(name)) : null;
+    return data;
+  }
+
+  async function save(event) {
+    event.preventDefault();
+    const wrong = NUMBERS.map(field).find((input) => !input.checkValidity());
+    if (wrong) return say(wrong.closest("label").firstElementChild.textContent + ": " + wrong.validationMessage, true);
+    const data = body();
+    if (!data.name || !data.local_path || !data.base_branch || !data.jira_key) {
+      return say("Name, folder, base branch and Jira key are needed.", true);
+    }
+    const button = $("pj-save");
+    button.disabled = true;
+    try {
+      const url = s.editing === null ? "/api/projects" : "/api/projects/" + s.editing;
+      const project = await api(s.editing === null ? "POST" : "PUT", url, data);
+      await Brigade.projects.load(); // every tab's dropdown gets the new list
+      edit(project.id);
+      say("Saved " + project.name + ".");
+    } catch (error) {
+      say(error.message, true);
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  function toggleList() {
+    const closed = $("projects").classList.toggle("list-closed");
+    $("pj-fold").setAttribute("aria-expanded", String(!closed));
+    remember("brigade.projectList", closed ? "closed" : "open");
+  }
+
+  async function init() {
+    $("pj-form").addEventListener("submit", save);
+    $("pj-add").addEventListener("click", () => edit(null));
+    $("pj-cancel").addEventListener("click", () => edit(s.editing === null ? Brigade.projects.current() : s.editing));
+    $("pj-fold").addEventListener("click", toggleList);
+    if (recall("brigade.projectList") === "closed") toggleList();
+    $("pj-search").addEventListener("input", (event) => {
+      s.needle = event.target.value;
+      paintList();
+    });
+    field("local_path").addEventListener("change", () => {
+      say("");
+      loadBranches(field("local_path").value.trim(), "");
+    });
+    field("jira_sync").addEventListener("change", () => {
+      s.syncTouched = true;
+      paintSync();
+    });
+    try {
+      s.defaults = await api("GET", "/api/projects/defaults");
+    } catch (error) {
+      return say(error.message, true);
+    }
+    for (const name of ["docs_dir", ...TEXTS, ...NUMBERS]) field(name).placeholder = s.defaults[name];
+    edit(Brigade.projects.current());
+  }
+
+  return { init };
+})();

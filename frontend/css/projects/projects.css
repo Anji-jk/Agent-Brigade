@@ -1,0 +1,76 @@
+/* The Projects tab: a dark list of projects beside the menu, and the form of the chosen one. */
+#projects { display: grid; grid-template-columns: 262px minmax(0, 1fr); min-height: 0; height: 100%; }
+.content #projects.page { padding: 0; }
+#projects.list-closed { grid-template-columns: 58px minmax(0, 1fr); }
+
+.pj-side { display: flex; flex-direction: column; gap: 12px; min-height: 0; padding: 14px 12px; background: var(--grad-menu); color: #f4f4f6; border-left: 1px solid #2a2b31; }
+.pj-side-head { display: flex; align-items: center; justify-content: space-between; }
+.pj-side-head h2 { margin: 0; font-size: 17px; color: #fff; }
+#pj-fold { border: 1px solid #5b2aa8; color: #fff; }
+#pj-fold .icon { transform: rotate(180deg); }
+.list-closed #pj-fold .icon { transform: none; }
+.list-closed .pj-side > :not(.pj-side-head), .list-closed .pj-side-head h2 { display: none; }
+
+.pj-add { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px; border: 1px solid #a52cf5; border-radius: 12px; background: linear-gradient(90deg, #2c1368, #56105f); box-shadow: 0 0 12px -2px rgba(170, 40, 244, 0.65); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.pj-add .icon { width: 17px; height: 17px; }
+.pj-find { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid #34353d; border-radius: 12px; background: rgba(255, 255, 255, 0.04); }
+.pj-find .icon { width: 17px; height: 17px; }
+.pj-find input { width: 100%; border: 0; background: transparent; color: #fff; font: inherit; outline: 0; }
+.pj-find:focus-within { border-color: #a52cf5; }
+
+.pj-list { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: auto; margin: 0; padding: 0; list-style: none; }
+.pj-card { display: flex; align-items: center; gap: 11px; width: 100%; padding: 9px 10px; border: 1px solid #2c2d35; border-radius: 13px; background: rgba(255, 255, 255, 0.03); color: #fff; font: inherit; text-align: left; cursor: pointer; }
+.pj-card > .icon { flex: none; width: 30px; height: 30px; padding: 6px; border-radius: 9px; background: #4a1ba8; color: #fff; }
+.pj-card.current { border-color: #a52cf5; background: linear-gradient(90deg, rgba(92, 28, 224, 0.35), rgba(228, 28, 240, 0.18)); box-shadow: 0 0 12px -3px rgba(170, 40, 244, 0.7); }
+.pj-words { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.pj-words b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pj-state { font-size: 12px; color: #c9c9d2; }
+.pj-state::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: #3b82f6; }
+.pj-state.active::before { background: var(--ok); }
+.pj-id { font-size: 11px; color: #a9a9b6; white-space: nowrap; }
+.pj-none { margin: 0; color: #a9a9b6; }
+
+.pj-main { display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow: auto; padding: 16px 22px; background: linear-gradient(160deg, #fbfaff 0, #f4eefe 60%, #fbfbfd 100%); }
+.pj-head { display: flex; align-items: center; gap: 16px; }
+.pj-head h1 { margin: 0; font-size: 23px; color: var(--heading); }
+.pj-head p { margin: 2px 0 0; color: var(--muted); }
+.pj-sign { display: grid; flex: none; place-items: center; width: 58px; height: 58px; border-radius: 17px; background: linear-gradient(135deg, #4a14c8, #a52cf5); box-shadow: 0 6px 18px -4px rgba(150, 40, 244, 0.6); color: #fff; }
+.pj-sign .icon { width: 30px; height: 30px; }
+
+.pj-card-box { flex: none; padding: 14px 16px; border: 1px solid #ece6f8; border-radius: 16px; background: #fff; box-shadow: var(--shadow-small); }
+.pj-card-box h2 { margin: 0 0 10px; padding-left: 10px; border-left: 3px solid #b024f0; font-size: 15px; }
+.pj-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px 28px; }
+.pj-field { display: flex; flex-direction: column; gap: 5px; font-weight: 600; }
+.pj-need { color: var(--bad); font-style: normal; }
+.pj-box { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 11px; background: var(--field); font-weight: 400; }
+.pj-box:focus-within { border-color: #b640f2; box-shadow: 0 0 0 3px rgba(182, 64, 242, 0.2); }
+.pj-box .icon { flex: none; width: 17px; height: 17px; color: #7a24e0; }
+.pj-box input, .pj-box select { flex: 1; min-width: 0; border: 0; background: transparent; font: inherit; outline: 0; }
+
+.pj-switch { display: flex; align-items: center; gap: 10px; height: 36px; }
+.pj-switch input { position: absolute; opacity: 0; width: 44px; height: 24px; margin: 0; cursor: pointer; }
+.pj-switch i { position: relative; width: 44px; height: 24px; border-radius: 999px; background: var(--bar-track); pointer-events: none; }
+.pj-switch i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform 0.15s; }
+.pj-switch input:checked + i { background: linear-gradient(90deg, #5a14c8, #8a2cf0); }
+.pj-switch input:checked + i::after { transform: translateX(20px); }
+.pj-switch input:focus-visible + i { outline: 2px solid var(--accent-edge); outline-offset: 2px; }
+.pj-switch b { font-weight: 500; }
+
+.pj-limits { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--accent-soft); }
+.pj-limits p { display: flex; align-items: center; gap: 7px; margin: 0 0 8px; font-weight: 600; }
+.pj-limits p .icon { width: 15px; height: 15px; color: #7a24e0; }
+
+.pj-note { margin: 0; color: var(--muted); font-size: 12.5px; }
+.pj-message { margin: 0; padding: 9px 13px; border: 1px solid var(--ok-line); border-radius: 11px; background: var(--ok-bg); color: var(--ok-text); }
+.pj-message.bad { border-color: var(--bad-line); background: var(--bad-bg); color: var(--bad-text); }
+/* Save and what the server said stay in sight while the form scrolls. */
+.pj-end { position: sticky; bottom: -16px; display: flex; flex-direction: column; gap: 8px; margin: -4px -22px -16px; padding: 10px 22px 14px; background: rgba(250, 247, 255, 0.96); }
+.pj-foot { display: flex; justify-content: space-between; gap: 12px; }
+.pj-cancel { padding: 8px 20px; border: 1px solid #b640f2; border-radius: 999px; background: #fff; color: #6a14b8; font: inherit; font-weight: 600; cursor: pointer; }
+#pj-save { padding: 9px 22px; border-radius: 999px; }
+
+@media (max-width: 900px) {
+  #projects, #projects.list-closed { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .pj-side { max-height: 260px; }
+  .pj-grid { grid-template-columns: minmax(0, 1fr); }
+}

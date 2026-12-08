@@ -2,7 +2,8 @@
 /* Page frame: tabs, the first read of the projects, the user's initials. Each tab has its own module. */
 window.Brigade = window.Brigade || {};
 
-const TABS = ["publisher", "planning", "orchestrator"];
+const TABS = ["projects", "publisher", "planning", "orchestrator"];
+const HOME = "publisher";
 
 function remember(key, value) {
   try {
@@ -31,7 +32,7 @@ function setNav(collapsed) {
 
 function showTab() {
   const wanted = location.hash.slice(1);
-  const current = TABS.includes(wanted) ? wanted : TABS[0];
+  const current = TABS.includes(wanted) ? wanted : HOME;
   for (const name of TABS) {
     document.getElementById(name).hidden = name !== current;
   }
@@ -53,6 +54,7 @@ async function loadProjects() {
   try {
     const projects = await Brigade.projects.load();
     if (projects.length === 0) {
+      if (!location.hash) location.hash = "projects";
       notice.textContent = "No project yet. Add one on the Projects page.";
       notice.hidden = false;
     }
@@ -71,6 +73,7 @@ async function start() {
     /* the project notice reports an unreachable backend */
   }
   await loadProjects(); // the tabs ask for the chosen project, so it is read first
+  Brigade.projectsTab.init();
   Brigade.publisher.init({ initials: health.user_initials, jiraSite: health.jira_site_url });
   Brigade.planning.init();
   Brigade.orchestrator.init();

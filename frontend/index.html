@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="css/base/base.css" />
     <link rel="stylesheet" href="css/layout/layout.css" />
     <link rel="stylesheet" href="css/layout/chrome.css" />
+    <link rel="stylesheet" href="css/projects/projects.css" />
     <link rel="stylesheet" href="css/publisher/rail.css" />
     <link rel="stylesheet" href="css/publisher/chat.css" />
     <link rel="stylesheet" href="css/shared/messages.css" />
@@ -73,6 +74,7 @@
         <symbol id="i-code" viewBox="0 0 24 24"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6M14.5 4l-5 16"/></symbol>
         <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3M7.5 15h9"/></symbol>
         <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 12 0v1M16 4.2a4 4 0 0 1 0 7.6M18 14.5a6 6 0 0 1 4 5.5v1"/></symbol>
+        <symbol id="i-branch" viewBox="0 0 24 24"><path d="M6 3v12"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></symbol>
         <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5zM3 12.5l9 5 9-5M3 16.5l9 5 9-5"/></symbol>
       </defs>
     </svg>
@@ -99,12 +101,106 @@
 
       <nav class="sidebar" id="tabs" aria-label="Main">
         <button type="button" class="icon-btn nav-fold" id="nav-fold" aria-expanded="true" aria-label="Collapse the menu" title="Collapse the menu"><svg class="icon"><use href="#i-chevron" /></svg></button>
+        <a href="#projects" data-tab="projects" title="Projects"><svg class="icon"><use href="#i-folder" /></svg><span class="nav-label">Projects</span></a>
         <a href="#publisher" data-tab="publisher" title="Publisher"><svg class="icon"><use href="#i-grid" /></svg><span class="nav-label">Publisher</span></a>
         <a href="#planning" data-tab="planning" title="Planning"><svg class="icon"><use href="#i-clipboard" /></svg><span class="nav-label">Planning</span></a>
         <a href="#orchestrator" data-tab="orchestrator" title="Orchestrator"><svg class="icon"><use href="#i-layers" /></svg><span class="nav-label">Orchestrator</span></a>
       </nav>
 
       <main class="content">
+        <!-- Projects -->
+        <section class="panel page" id="projects" hidden>
+          <aside class="pj-side">
+            <div class="pj-side-head">
+              <h2>Projects</h2>
+              <button type="button" class="icon-btn" id="pj-fold" aria-expanded="true" aria-label="Show or hide the project list" title="Show or hide the project list"><svg class="icon"><use href="#i-chevron" /></svg></button>
+            </div>
+            <button type="button" class="pj-add" id="pj-add"><svg class="icon"><use href="#i-plus" /></svg>Add Project</button>
+            <label class="pj-find"><svg class="icon"><use href="#i-search" /></svg><span class="sr-only">Search projects</span><input id="pj-search" type="search" placeholder="Search projects..." /></label>
+            <ul class="pj-list" id="pj-list"></ul>
+            <p class="pj-none" id="pj-none" hidden>No project here.</p>
+          </aside>
+
+          <form class="pj-main" id="pj-form" novalidate>
+            <header class="pj-head">
+              <span class="pj-sign"><svg class="icon"><use href="#i-code" /></svg></span>
+              <div>
+                <h1 id="pj-title">Add Project</h1>
+                <p>Configure your project details and set up the execution plan.</p>
+              </div>
+            </header>
+
+            <section class="pj-card-box">
+              <h2>Project Details</h2>
+              <div class="pj-grid">
+                <label class="pj-field"><span>Name <i class="pj-need">*</i></span>
+                  <span class="pj-box"><svg class="icon"><use href="#i-folder" /></svg><input id="pj-name" type="text" placeholder="Enter project name..." autocomplete="off" /></span>
+                </label>
+                <label class="pj-field"><span>Folder</span>
+                  <span class="pj-box"><svg class="icon"><use href="#i-folder" /></svg><input id="pj-local_path" type="text" placeholder="C:/code/my-project" autocomplete="off" /></span>
+                </label>
+                <label class="pj-field"><span>Base branch</span>
+                  <span class="pj-box"><svg class="icon"><use href="#i-branch" /></svg><select id="pj-base_branch"></select></span>
+                </label>
+                <label class="pj-field"><span>Docs folder</span>
+                  <span class="pj-box"><svg class="icon"><use href="#i-file" /></svg><input id="pj-docs_dir" type="text" autocomplete="off" /></span>
+                </label>
+                <label class="pj-field"><span>Jira</span>
+                  <span class="pj-box"><svg class="icon"><use href="#i-diamond" /></svg><input id="pj-jira_key" type="text" placeholder="Enter Jira key (e.g. SM)" autocomplete="off" /></span>
+                </label>
+                <label class="pj-field"><span>Update Jira during builds</span>
+                  <span class="pj-switch"><input id="pj-jira_sync" type="checkbox" role="switch" /><i></i><b id="pj-sync-word">Yes</b></span>
+                </label>
+              </div>
+            </section>
+
+            <section class="pj-card-box">
+              <h2>Status Mapping</h2>
+              <div class="pj-grid">
+                <label class="pj-field"><span>To do status</span>
+                  <span class="pj-box"><svg class="icon"><use href="#i-check" /></svg><input id="pj-status_todo" type="text" list="pj-statuses" autocomplete="off" /></span>
+                </label>
+                <label class="pj-field"><span>In progress status</span>
+                  <span class="pj-box"><svg class="icon"><use href="#i-send" /></svg><input id="pj-status_in_progress" type="text" list="pj-statuses" autocomplete="off" /></span>
+                </label>
+                <label class="pj-field"><span>In review status</span>
+                  <span class="pj-box"><svg class="icon"><use href="#i-refresh" /></svg><input id="pj-status_in_review" type="text" list="pj-statuses" autocomplete="off" /></span>
+                </label>
+                <label class="pj-field"><span>Done status</span>
+                  <span class="pj-box"><svg class="icon"><use href="#i-ok" /></svg><input id="pj-status_done" type="text" list="pj-statuses" autocomplete="off" /></span>
+                </label>
+                <label class="pj-field"><span>Error status</span>
+                  <span class="pj-box"><svg class="icon"><use href="#i-warn" /></svg><input id="pj-status_error" type="text" list="pj-statuses" autocomplete="off" /></span>
+                </label>
+              </div>
+              <datalist id="pj-statuses"><option value="To Do"></option><option value="In Progress"></option><option value="In Review"></option><option value="Done"></option><option value="Error"></option></datalist>
+              <div class="pj-limits">
+                <p><svg class="icon"><use href="#i-help" /></svg>Limits (empty uses the default)</p>
+                <div class="pj-grid">
+                <label class="pj-field"><span>Retries</span>
+                  <span class="pj-box"><svg class="icon"><use href="#i-refresh" /></svg><input id="pj-max_retries" type="number" min="0" max="5" autocomplete="off" /></span>
+                </label>
+                <label class="pj-field"><span>Tasks at once</span>
+                  <span class="pj-box"><svg class="icon"><use href="#i-layers" /></svg><input id="pj-max_parallel" type="number" min="1" max="8" autocomplete="off" /></span>
+                </label>
+                <label class="pj-field"><span>Command timeout, seconds</span>
+                  <span class="pj-box"><svg class="icon"><use href="#i-clock" /></svg><input id="pj-test_timeout" type="number" min="60" max="86400" autocomplete="off" /></span>
+                </label>
+                </div>
+              </div>
+            </section>
+
+            <p class="pj-note">Jira site, email and token stay in .env.</p>
+            <footer class="pj-end">
+              <p class="pj-message" id="pj-message" role="status" hidden></p>
+              <div class="pj-foot">
+                <button type="button" class="pj-cancel" id="pj-cancel">&larr; Cancel</button>
+                <button type="submit" class="btn btn-primary" id="pj-save">Save Project &rarr;</button>
+              </div>
+            </footer>
+          </form>
+        </section>
+
         <!-- Publisher -->
         <section class="panel publisher" id="publisher" hidden>
           <aside class="rail">
@@ -290,6 +386,7 @@
     <script src="js/components/orchestrator/orch-views.js"></script>
     <script src="js/components/orchestrator/orch-fold.js"></script>
     <script src="js/components/orchestrator/orch-counts.js"></script>
+    <script src="js/tabs/projects/projects.js"></script>
     <script src="js/tabs/publisher/publisher.js"></script>
     <script src="js/tabs/planning/plan-panel.js"></script>
     <script src="js/tabs/planning/planning.js"></script>
