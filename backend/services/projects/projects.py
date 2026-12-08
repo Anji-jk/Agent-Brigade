@@ -23,7 +23,7 @@ from pipeline.workspace.vcs.git import GitError, commit_of, repository_root, run
 
 JIRA_KEY = re.compile(r"[A-Z][A-Z0-9_]{0,9}")
 CLOUD_HOST = re.compile(r"[a-z0-9-]+\.(atlassian\.net|jira\.com)")
-OUR_BRANCHES = ("agent/", "agent-attempt/")
+ATTEMPT_BRANCHES = "agent-attempt/"  # one try of one task: never a base branch
 # the settings a project may leave empty: sent as they are
 PLAIN = ("jira_sync", "max_retries", "max_parallel", "test_timeout")
 STATUSES = (
@@ -64,7 +64,7 @@ class ProjectService:
     def branches(self, folder: str) -> list[str]:
         root = _repository(folder)
         names = run_git(root, "for-each-ref", "--format=%(refname:short)", "refs/heads")
-        return sorted(n for n in names.splitlines() if not n.startswith(OUR_BRANCHES))
+        return sorted(n for n in names.splitlines() if not n.startswith(ATTEMPT_BRANCHES))
 
     def defaults(self) -> ProjectDefaultsOut:
         base = self._base

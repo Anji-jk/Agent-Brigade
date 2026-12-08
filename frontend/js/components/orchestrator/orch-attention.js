@@ -1,7 +1,7 @@
 "use strict";
 /*
- * The Needs Attention window of one task: what went wrong, a suggested fix, and an optional
- * instruction for the Builder. open() resolves to { message, retry } when its button was pressed
+ * The Needs Attention window of one task: what went wrong, a suggested fix, and an instruction
+ * for its agent (required for Needs review: Resume stays off until one is typed). open() resolves to { message, retry } when its button was pressed
  * (Resume, or Retry once more for a task with no attempts left), or to undefined when the window
  * was closed. Everything shown is set as text, never as HTML: it was
  * written by agents and by errors.
@@ -11,12 +11,12 @@ window.Brigade = window.Brigade || {};
 Brigade.orchAttention = (function () {
   const { el } = Brigade.dom;
   const MAX = 2000; // the server's limit for an instruction
-  // what each cause is called, and whether the Builder can be given an instruction for it
+  // what each cause is called, and whether its agent can be given an instruction for it
   const KINDS = {
     setup: { label: "Setup failed", instruct: false },
     crash: { label: "Stopped with an error", instruct: true },
     merge: { label: "Merge refused", instruct: false },
-    code: { label: "Needs review", instruct: true },
+    code: { label: "Needs review", instruct: true, required: true },
     unfinished: { label: "Left unfinished", instruct: true },
     dependency: { label: "Waiting for another task", instruct: false },
     // all its attempts failed: the one button adds an attempt instead of resuming one
@@ -44,11 +44,11 @@ Brigade.orchAttention = (function () {
     let field = null;
     if (kind.instruct) {
       const label = el("label", "attn-part");
-      label.append(el("span", "attn-title", "Your instructions (optional)"));
+      label.append(el("span", "attn-title", `Your instructions (${kind.required ? "required" : "optional"})`));
       field = el("textarea", "attn-input");
       field.rows = 4;
       field.maxLength = MAX;
-      field.placeholder = "Tell the Builder what to change, for example: reject empty emails.";
+      field.placeholder = "Say what to change, for example: reject empty emails.";
       label.append(field);
       box.append(label);
     }
@@ -57,7 +57,8 @@ Brigade.orchAttention = (function () {
 
   async function open(task) {
     const { box, field } = body(task.attention);
-    const retry = Boolean(kindOf(task.attention).retry);
+    const kind = kindOf(task.attention);
+    const retry = Boolean(kind.retry);
     const popup = Brigade.popup.open({
       title: task.key + (retry ? " failed" : " needs attention"),
       iconName: "warn",
@@ -67,6 +68,11 @@ Brigade.orchAttention = (function () {
         { label: "Close", value: "close" },
       ],
     });
+    if (kind.required) {
+      const go = popup.button("go");
+      go.disabled = true;
+      field.addEventListener("input", () => (go.disabled = !field.value.trim()));
+    }
     const answer = await popup.closed;
     return answer === "go" ? { message: field ? field.value.trim() : "", retry } : undefined;
   }

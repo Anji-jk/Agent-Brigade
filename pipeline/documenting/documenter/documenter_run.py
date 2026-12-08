@@ -47,8 +47,9 @@ def outside_the_list(wrote: list[str], allowed: list[str]) -> list[str]:
 
 
 def run_documenter(
-    engine: Engine, inputs: Inputs, runner: AgentRunner, facts: StoryFacts, feedback: str = ""
-) -> DocResult:
+    engine: Engine, inputs: Inputs, runner: AgentRunner, facts: StoryFacts, feedback: str = "",
+    instruction: str = "",
+) -> DocResult:  # fmt: skip
     """Ask the Documenter once (with one repeat if the answer is empty). Never commits."""
     result = DocResult(inputs.run_id, inputs.key, inputs.number, limits())
     session_id = str(uuid.uuid4())
@@ -62,7 +63,8 @@ def run_documenter(
         row_id = row.id
     events = agent_events_path(inputs.root, inputs.run_id, inputs.key, inputs.number, "documenter")
     request = documenter_request(
-        documenter_prompt(inputs.task, facts, feedback), inputs.worktree, inputs.root, session_id,
+        documenter_prompt(inputs.task, facts, feedback, instruction),
+        inputs.worktree, inputs.root, session_id,
         events_file=events,
     )  # fmt: skip
     before, project = fingerprints(inputs.worktree), repository_state(inputs.root)

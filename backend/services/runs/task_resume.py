@@ -1,4 +1,4 @@
-"""Resume a task that needs a person, with an optional instruction for the Builder.
+"""Resume a task that needs a person, with the person's instruction for its agent.
 
 A task stopped for a person (the story loop's Needs a person) is final for the loop that stopped
 it, and a Continue refuses it because nobody stopped it. Resume is the person's answer to it,
@@ -13,7 +13,8 @@ Retry once more is the answer to a task that failed every attempt it was allowed
 attempt to that task and starts a new loop, which builds it fresh from the story branch.
 
 
-Refused: a task that is not waiting for a person, a loop that is still running, a run whose
+Refused: a "needs review" attempt without an instruction, a task that is not waiting for a
+person, a loop that is still running, a run whose
 budget is spent, or an attempt whose worktree or branch is gone. A running loop is not asked to
 pick the task up; the person resumes once it has ended.
 """
@@ -56,6 +57,8 @@ class ResumeService(ContinueService):
                 return self._relaunch(run_id, key, folder, "Its merge is tried again.")
             if outcome not in (*OPEN, "needs_review"):
                 raise Conflict(f"Attempt {number} of {key} is {outcome}: it cannot be resumed.")
+            if outcome == "needs_review" and not message.strip():
+                raise Conflict(f"{key} needs review: give an instruction to resume it.")
             return self._resume_attempt(run_id, key, number, outcome, message, root, folder)
 
     def retry_once_more(self, run_id: str, key: str, message: str = "") -> ContinueOut:

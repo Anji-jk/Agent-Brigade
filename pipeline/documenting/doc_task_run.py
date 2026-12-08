@@ -19,8 +19,10 @@ from sqlalchemy import Engine
 
 from core.db import get_session
 from core.db.repositories import attempt_rows, judge_rows
+from core.runs import run_directory
 from core.settings import Settings
 from pipeline.checks.verdict.decide import DONE
+from pipeline.control.signals import guidance
 from pipeline.documenting.documenter.doc_attempt import OpenAttempt, open_attempt
 from pipeline.documenting.documenter.doc_requests import limits
 from pipeline.documenting.documenter.doc_result import format_doc_result, write_doc_result
@@ -54,14 +56,15 @@ class DocTaskOutcome:
 
 def _write(
     settings: Settings, engine: Engine, runner: AgentRunner, opened: OpenAttempt, key: str,
-    number: int, run_id: str, feedback: str, parts: list[str],
+    number: int, run_id: str, feedback: str, instruction: str, parts: list[str],
 ) -> str | None:  # fmt: skip
     """One Documenter pass. Returns an error text, or None when it finished well."""
     root = project_root(settings)
     if not opened.ready.ok:
         return "setup failed in the attempt worktree, so no Documenter was started."
     inputs = load_inputs(settings, run_id, key, number)
-    doc = run_documenter(engine, inputs, runner, collect_facts(engine, root, run_id), feedback)
+    facts = collect_facts(engine, root, run_id)
+    doc = run_documenter(engine, inputs, runner, facts, feedback, instruction)
     parts.append(format_doc_result(doc, write_doc_result(root, doc)))
     with get_session(engine) as session:
         sub, attempt = judge_rows.rows_of_attempt(session, run_id, key, number)
@@ -156,12 +159,15 @@ def run_doc_task(
     opened = open_attempt(settings, run_id, key, number, engine, resume=resume, stage=first)
     parts: list[str] = []
     feedback = previous_feedback(root, run_id, key, number)
+    instruction = guidance.read(run_directory(root, run_id), key, number)
     decision, review, verify = DocDecision("needs_review", ["not run"]), None, []
     for round_no in (1, 2):
         first_round = round_no == 1
         error = None
         if not (first_round and "builder" in done):
-            error = _write(settings, engine, runner, opened, key, number, run_id, feedback, parts)
+            error = _write(
+                settings, engine, runner, opened, key, number, run_id, feedback, instruction, parts
+            )
             if error:
                 decision = decide_doc_task(
                     documenter_error=error, check_failures=[], verify_defects=[], review=None,

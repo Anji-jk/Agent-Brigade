@@ -23,9 +23,13 @@ def _list(items: list[str], empty: str) -> list[str]:
     return [f"- {item}" for item in items] or [empty]
 
 
-def documenter_prompt(task: dict[str, Any], facts: StoryFacts, feedback: str = "") -> str:
+def documenter_prompt(
+    task: dict[str, Any], facts: StoryFacts, feedback: str = "", instruction: str = ""
+) -> str:
     """The first message of a Documenter session for the documentation `task`."""
     lines: list[str] = []
+    if instruction.strip():
+        lines += ["## A person's instruction", _cut(instruction, MAX_FEEDBACK), ""]
     if feedback.strip():
         lines += [
             "## Feedback from the Documentation Reviewer",

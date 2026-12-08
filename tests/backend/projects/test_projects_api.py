@@ -121,8 +121,9 @@ def test_the_branches_of_a_folder(world):
     folder = make_repo(tmp_path / "pay")
     git(folder, "branch", "development")
     git(folder, "branch", "agent/PAY-1-x")
+    git(folder, "branch", "agent-attempt/PAY-1-x/PAY-2-1")
     answer = client.get("/api/projects/branches", params={"folder": str(folder)})
-    assert answer.json() == {"branches": ["development", "main"]}
+    assert answer.json() == {"branches": ["agent/PAY-1-x", "development", "main"]}
     bad = client.get("/api/projects/branches", params={"folder": str(tmp_path / "none")})
     assert bad.status_code == 400
 

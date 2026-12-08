@@ -49,4 +49,4 @@ class ContinueOut(BaseModel):
 
 
 class ResumeIn(BaseModel):
-    message: str = Field(default="", max_length=2000)  # the person's instruction, optional
+    message: str = Field(default="", max_length=2000)  # required for "needs review"

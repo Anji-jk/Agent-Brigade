@@ -9,6 +9,7 @@ from core.db.models import AgentRun
 from core.db.repositories import merge_rows
 from core.files.atomic import write_json_atomic
 from core.runs import run_directory
+from pipeline.control.signals import guidance
 from pipeline.control.signals import task_control as tc
 from pipeline.planning.plan.plan_file import load_plan, plan_path
 from pipeline.runner.agent_types import AgentReply
@@ -193,3 +194,17 @@ def test_the_judge_record_of_a_failed_try_is_readable_by_the_next_attempt(world)
     assert result.judged is not None
     path = write_judge_report(repo, result.judged)
     assert json.loads(path.read_text(encoding="utf-8"))["feedback"].startswith("- ")
+
+
+def test_a_persons_instruction_reaches_the_documenter_under_its_own_heading(world):
+    repo, config, engine = world
+    failing = DocRunner(reviews=[verdict("contradicted", "the code says otherwise")])
+    task_run.run_task(config, RUN, KEY, failing, engine=engine)
+    assert "A person's instruction" not in failing.of("documenter")[0].prompt
+    guidance.save(run_directory(repo, RUN), KEY, 1, "Say Nominate, not Show Interest.")
+    checkpoint.reset(repo, RUN, KEY, 1)
+    again = DocRunner()
+    task_run.run_task(config, RUN, KEY, again, engine=engine, number=1, resume=True)
+    prompt = again.of("documenter")[0].prompt
+    assert "## A person's instruction\nSay Nominate, not Show Interest." in prompt
+    assert "## Feedback from the Documentation Reviewer" not in prompt

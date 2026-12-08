@@ -1,4 +1,4 @@
-"""Resume over HTTP: a task that needs a person goes on, with an optional instruction."""
+"""Resume over HTTP: a task that needs a person goes on, with the person's instruction."""
 
 import json
 
@@ -46,7 +46,7 @@ def resume(client, key="SMT-62", message=None):
 def test_resume_reopens_the_same_attempt_from_the_builder_and_starts_a_loop(world):
     repo, _, _, client, launcher, _ = world
     folder = needing_a_person(world)
-    reply = resume(client)
+    reply = resume(client, message="Fix it.")
     assert reply.status_code == 200
     body = reply.json()
     assert body["continuing"] == ["SMT-62"] and body["loop_started"] is True
@@ -62,12 +62,15 @@ def test_the_instruction_is_kept_for_the_attempt_the_builder_goes_on_in(world):
     assert guidance.read(folder, "SMT-62", 1) == "Reject empty emails."
 
 
-def test_a_resume_without_an_instruction_clears_an_older_one(world):
-    repo, *_, client, _, _ = world
+@pytest.mark.parametrize("message", [None, "", "   "])
+def test_a_task_that_needs_review_is_not_resumed_without_an_instruction(world, message):
+    repo, _, _, client, launcher, _ = world
     folder = needing_a_person(world)
-    guidance.save(folder, "SMT-62", 1, "old word")
-    assert resume(client).status_code == 200
-    assert guidance.read(folder, "SMT-62", 1) == ""
+    done = checkpoint.completed(repo, RUN, "SMT-62", 1)
+    reply = resume(client, message=message)
+    assert reply.status_code == 409 and "instruction" in reply.json()["detail"]
+    assert launcher.calls == [] and cont.wanted(folder, "SMT-62") is None
+    assert checkpoint.completed(repo, RUN, "SMT-62", 1) == done
 
 
 def test_the_real_loop_then_tells_the_builder_what_the_person_said(world):
@@ -121,7 +124,7 @@ def test_a_worktree_that_is_gone_is_said_plainly(world):
     remove_worktree(
         repo, layout.attempt_worktree(config.worktrees_dir, RUN, "SMT-62", 1), discard_changes=True
     )
-    reply = resume(client)
+    reply = resume(client, message="Fix it.")
     assert reply.status_code == 409 and "cannot be continued" in reply.json()["detail"]
 
 
@@ -137,7 +140,7 @@ def test_the_report_names_the_kind_the_page_shows_and_resume_still_starts_a_loop
     report = folder / "story-report.json"
     data = json.loads(report.read_text(encoding="utf-8"))
     assert data["tasks"]["SMT-62"]["attention"]["kind"] == "code"
-    assert resume(client).status_code == 200 and launcher.calls == [RUN]
+    assert resume(client, message="Fix it.").status_code == 200 and launcher.calls == [RUN]
 
 
 def attention_of(client, key="SMT-62"):
@@ -157,7 +160,7 @@ def test_progress_shows_why_a_task_waits_for_a_person(world):
 def test_progress_stops_showing_it_once_the_task_is_resumed(world):
     _, _, _, client, *_ = world
     needing_a_person(world)
-    resume(client)
+    resume(client, message="Fix it.")
     assert attention_of(client) is None
 
 
