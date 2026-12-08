@@ -16,7 +16,6 @@ Brigade.planning = (function () {
   const state = {
     tree: null,
     epicKey: undefined,
-    filter: "all",
     search: "",
     mem: {},
     polls: {},
@@ -34,15 +33,11 @@ Brigade.planning = (function () {
   function shownStories(epic) {
     const query = state.search.trim().toLowerCase();
     const epicHit = query && hit({ key: epic.key || "", summary: epic.summary }, query);
-    return epic.stories.filter((story) => {
-      const { group } = Brigade.storyState.describe(story, memOf(story.key));
-      return Brigade.storyState.inFilter(state.filter, group) && (!query || epicHit || hit(story, query));
-    });
+    return epic.stories.filter((story) => !query || epicHit || hit(story, query));
   }
 
   function epicShown(epic) {
-    const narrowed = state.filter !== "all" || state.search.trim() !== "";
-    return !narrowed || shownStories(epic).length > 0;
+    return !state.search.trim() || shownStories(epic).length > 0;
   }
 
   function notice(text) {
@@ -73,7 +68,7 @@ Brigade.planning = (function () {
     $("plan-epics").parentElement.classList.toggle("left-closed", !state.leftOpen);
     const epic = epics.find((item) => item.key === state.epicKey);
     if (!epic) {
-      const empty = tree.epics.length ? "No story matches the filter or the search." : "Nothing synced yet. Press Sync from JIRA.";
+      const empty = tree.epics.length ? "No story matches the search." : "Nothing synced yet. Press Sync from JIRA.";
       $("plan-main").replaceChildren(el("p", "empty", empty));
       return;
     }
@@ -222,19 +217,10 @@ Brigade.planning = (function () {
     Brigade.planPanel.init({ memOf, poll, render });
     state.leftOpen = recall("brigade.planLeft") !== "closed";
     $("plan-sync").addEventListener("click", sync);
-    $("plan-filter").addEventListener("change", (event) => {
-      state.filter = event.target.value;
-      render();
-    });
     $("plan-search").addEventListener("input", (event) => {
       state.search = event.target.value;
       render();
     });
-    for (const [value, label] of Brigade.storyState.FILTERS) {
-      const option = el("option", "", label);
-      option.value = value;
-      $("plan-filter").append(option);
-    }
     projects.onChange(forget);
     load();
   }

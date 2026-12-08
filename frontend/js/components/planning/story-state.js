@@ -7,16 +7,6 @@
 window.Brigade = window.Brigade || {};
 
 Brigade.storyState = (function () {
-  const FILTERS = [
-    ["all", "All stories"],
-    ["new", "Not checked"],
-    ["passed", "Checks passed"],
-    ["failed", "Needs fixing"],
-    ["planning", "Planning"],
-    ["ready", "Plan ready"],
-    ["approved", "Approved"],
-  ];
-
   const plural = (count, word) => count + " " + word + (count === 1 ? "" : "s");
 
   function newTally() {
@@ -54,9 +44,5 @@ Brigade.storyState = (function () {
     return { group: "new", kind: "idle", text: "Not Checked", action: "check" };
   }
 
-  function inFilter(filter, group) {
-    return filter === "all" || filter === group;
-  }
-
-  return { FILTERS, tally, describe, inFilter, plural };
+  return { tally, describe, plural };
 })();

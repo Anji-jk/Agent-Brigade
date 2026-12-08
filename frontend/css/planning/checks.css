@@ -97,7 +97,3 @@
         flex-wrap: wrap;
     }
 }
-
-.pl-pill:has(select) {
-    flex: none;
-}

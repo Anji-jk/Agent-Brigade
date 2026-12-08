@@ -40,7 +40,6 @@
     box-shadow: var(--shadow-small);
 }
 
-.pl-pill select,
 .pl-pill input {
     border: 0;
     outline: 0;

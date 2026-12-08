@@ -1,34 +1,26 @@
-/* The project and filter drop-downs in the theme: a white card of rounded rows, the chosen one lavender.
+/* The project drop-downs in the theme: a white card of rounded rows, the chosen one lavender.
    Chrome can style the open list through `base-select`; other browsers keep their own list. */
 
 /* The focus ring goes round the whole capsule, not round the words inside it. */
-:is(#publisher, #planning, #orchestrator) .project-pick:focus-within,
-#planning .pl-pill:has(select):focus-within { border-color: #b640f2; box-shadow: 0 0 0 3px rgba(182, 64, 242, 0.2), 0 3px 11px rgba(60, 40, 110, 0.11); }
-:is(#publisher, #planning, #orchestrator) .project-pick select:focus-visible,
-#planning #plan-filter:focus-visible { outline: 0; }
+:is(#publisher, #planning, #orchestrator) .project-pick:focus-within { border-color: #b640f2; box-shadow: 0 0 0 3px rgba(182, 64, 242, 0.2), 0 3px 11px rgba(60, 40, 110, 0.11); }
+:is(#publisher, #planning, #orchestrator) .project-pick select:focus-visible { outline: 0; }
 
 @supports (appearance: base-select) {
   :is(#publisher, #planning, #orchestrator) .project-pick select,
-  :is(#publisher, #planning, #orchestrator) .project-pick select::picker(select),
-  #planning #plan-filter,
-  #planning #plan-filter::picker(select) { appearance: base-select; }
+  :is(#publisher, #planning, #orchestrator) .project-pick select::picker(select) { appearance: base-select; }
 
-  #planning #plan-filter,
   :is(#publisher, #planning, #orchestrator) .project-pick select { align-items: center; gap: 8px; min-height: 0; height: 100%; padding: 0; border: 0; background: transparent; }
-  #planning #plan-filter::picker-icon,
   :is(#publisher, #planning, #orchestrator) .project-pick select::picker-icon { content: ""; width: 7px; height: 7px; margin: 0 2px 3px 0; border: solid var(--ink); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform 0.15s; }
-  #planning #plan-filter:open::picker-icon,
   :is(#publisher, #planning, #orchestrator) .project-pick select:open::picker-icon { margin-bottom: -3px; transform: rotate(225deg); }
 
-  #planning #plan-filter::picker(select),
   :is(#publisher, #planning, #orchestrator) .project-pick select::picker(select) { min-width: 220px; max-height: 280px; margin-top: 12px; padding: 6px; border: 1px solid #ece6f8; border-radius: 14px; background: #fff; box-shadow: 0 10px 28px rgba(60, 40, 110, 0.18), 0 0 12px rgba(180, 60, 244, 0.16); }
-  :is(.project-pick, #planning .pl-pill) option { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 34px; padding: 6px 12px; border: 1px solid transparent; border-radius: 9px; background: transparent; color: var(--heading); font-weight: 500; white-space: nowrap; cursor: pointer; }
-  :is(.project-pick, #planning .pl-pill) option + option { margin-top: 3px; }
-  :is(.project-pick, #planning .pl-pill) option:hover,
-  :is(.project-pick, #planning .pl-pill) option:focus-visible { outline: 0; background: #f6f0fe; }
-  :is(.project-pick, #planning .pl-pill) option:checked { background: #eee1fd; border-color: #b640f2; box-shadow: 0 0 9px rgba(180, 60, 244, 0.3); font-weight: 700; }
+  .project-pick option { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 34px; padding: 6px 12px; border: 1px solid transparent; border-radius: 9px; background: transparent; color: var(--heading); font-weight: 500; white-space: nowrap; cursor: pointer; }
+  .project-pick option + option { margin-top: 3px; }
+  .project-pick option:hover,
+  .project-pick option:focus-visible { outline: 0; background: #f6f0fe; }
+  .project-pick option:checked { background: #eee1fd; border-color: #b640f2; box-shadow: 0 0 9px rgba(180, 60, 244, 0.3); font-weight: 700; }
   /* the tick of the chosen row sits at its right */
-  :is(.project-pick, #planning .pl-pill) option::checkmark { order: 1; color: #a315e8; }
+  .project-pick option::checkmark { order: 1; color: #a315e8; }
 }
 
 /* The dropdown in the Planning and Orchestrator headers, and the Overview's All projects switch. */
