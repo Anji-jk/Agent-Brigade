@@ -1,4 +1,24 @@
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class ProjectIn(BaseModel):
+    """A project as the Projects tab sends it. Empty optional values use the shared setting."""
+
+    name: str = Field(min_length=1, max_length=80)
+    local_path: str = Field(min_length=1)
+    base_branch: str = Field(min_length=1)
+    jira_key: str = Field(min_length=1)
+    repository: str | None = None  # left out on an edit: kept as it is
+    docs_dir: str | None = None
+    jira_sync: bool | None = None
+    status_todo: str | None = None
+    status_in_progress: str | None = None
+    status_in_review: str | None = None
+    status_done: str | None = None
+    status_error: str | None = None
+    max_retries: int | None = Field(None, ge=0, le=5)
+    max_parallel: int | None = Field(None, ge=1, le=8)
+    test_timeout: int | None = Field(None, ge=60, le=86400)
 
 
 class ProjectOut(BaseModel):
@@ -9,6 +29,36 @@ class ProjectOut(BaseModel):
     repository: str | None
     local_path: str
     base_branch: str
+    jira_key: str | None
+    docs_dir: str | None
+    jira_sync: bool | None
+    status_todo: str | None
+    status_in_progress: str | None
+    status_in_review: str | None
+    status_done: str | None
+    status_error: str | None
+    max_retries: int | None
+    max_parallel: int | None
+    test_timeout: int | None
+
+
+class ProjectDefaultsOut(BaseModel):
+    """What an empty value on the form means (from .env). No secrets."""
+
+    docs_dir: str
+    jira_sync: bool
+    status_todo: str
+    status_in_progress: str
+    status_in_review: str
+    status_done: str
+    status_error: str
+    max_retries: int
+    max_parallel: int
+    test_timeout: int
+
+
+class BranchesOut(BaseModel):
+    branches: list[str]
 
 
 class HealthOut(BaseModel):

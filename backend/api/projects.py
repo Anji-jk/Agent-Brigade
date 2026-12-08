@@ -1,21 +1,52 @@
-from collections.abc import Iterator
-from typing import Annotated
+"""Project endpoints, for the Projects tab and the project dropdown."""
 
-from fastapi import APIRouter, Depends, Request
-from sqlalchemy.orm import Session
+from collections.abc import Callable
+from typing import TypeVar
 
-import core.db.repositories.projects as service
-from backend.schemas.project import ProjectOut
-from core.db import get_session
+from fastapi import APIRouter, HTTPException, Request
+
+from backend.schemas.project import BranchesOut, ProjectDefaultsOut, ProjectIn, ProjectOut
+from backend.services.common.planning_types import PlanningServiceError
+from backend.services.projects.projects import ProjectService
+from pipeline.workspace.vcs.git import GitError
 
 router = APIRouter()
+T = TypeVar("T")
 
 
-def db_session(request: Request) -> Iterator[Session]:
-    with get_session(request.app.state.engine) as session:
-        yield session
+def service(request: Request) -> ProjectService:
+    return request.app.state.projects
 
 
-@router.get("/projects", response_model=list[ProjectOut])
-def list_projects(session: Annotated[Session, Depends(db_session)]) -> list[ProjectOut]:
-    return [ProjectOut.model_validate(p) for p in service.list_projects(session)]
+def run(action: Callable[[], T]) -> T:
+    try:
+        return action()
+    except PlanningServiceError as exc:
+        raise HTTPException(exc.status, str(exc)) from None
+    except GitError as exc:
+        raise HTTPException(400, str(exc)) from None
+
+
+@router.get("/projects")
+def list_projects(request: Request) -> list[ProjectOut]:
+    return [ProjectOut.model_validate(p) for p in service(request).projects()]
+
+
+@router.post("/projects", status_code=201)
+def add_project(data: ProjectIn, request: Request) -> ProjectOut:
+    return ProjectOut.model_validate(run(lambda: service(request).add(data)))
+
+
+@router.put("/projects/{project_id}")
+def edit_project(project_id: int, data: ProjectIn, request: Request) -> ProjectOut:
+    return ProjectOut.model_validate(run(lambda: service(request).update(project_id, data)))
+
+
+@router.get("/projects/branches")
+def branches(folder: str, request: Request) -> BranchesOut:
+    return BranchesOut(branches=run(lambda: service(request).branches(folder)))
+
+
+@router.get("/projects/defaults")
+def defaults(request: Request) -> ProjectDefaultsOut:
+    return service(request).defaults()

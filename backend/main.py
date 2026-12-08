@@ -15,6 +15,7 @@ from pydantic import ValidationError
 from backend.api import health, orchestrator, planning, projects, publisher, run_control
 from backend.services.orchestrator.overview import OverviewService
 from backend.services.orchestrator.progress import ProgressService
+from backend.services.projects.projects import ProjectService
 from backend.services.publishing.publisher import PublisherService
 from backend.services.runs.run_control import Launcher, RunControlService
 from backend.services.runs.task_continue import ContinueService
@@ -22,7 +23,7 @@ from backend.services.runs.task_control import TaskControlService
 from backend.services.runs.task_resume import ResumeService
 from backend.services.story_planning.planning import Executor, PlanningService
 from core.db import get_session, init_db, make_engine
-from core.db.repositories.projects import sync_env_project
+from core.project_settings import seed_env_project
 from core.settings import Settings, get_settings
 from core.trackers.jira.client import JiraClient
 from pipeline.control.process.launch import launch_loop
@@ -71,8 +72,9 @@ def create_app(
         settings.ensure_dirs()
         engine = init_db(make_engine(settings.db_path))
         with get_session(engine) as session:
-            sync_env_project(session, settings)
+            seed_env_project(session, settings)
         app.state.engine = engine
+        app.state.projects = ProjectService(settings, engine)
         agents = runner or ClaudeCliRunner()
         app.state.publisher = PublisherService(
             settings, engine, agents, jira_factory, claude_home, lines=command_line

@@ -53,13 +53,14 @@ def test_the_env_project_is_listed(client, tmp_path):
     assert projects[0]["base_branch"] == "development"
 
 
-def test_starting_twice_does_not_duplicate_and_picks_up_changes(tmp_path):
+def test_starting_twice_does_not_duplicate_or_overwrite_the_project(tmp_path):
     with TestClient(create_app(make_settings(tmp_path))):
         pass
     with TestClient(create_app(make_settings(tmp_path, base_branch="main"))) as client:
         projects = client.get("/api/projects").json()
     assert len(projects) == 1
-    assert projects[0]["base_branch"] == "main"
+    # after the first start the project is edited on the page, not in .env
+    assert projects[0]["base_branch"] == "development"
 
 
 def test_local_only_project_is_named_after_its_folder(tmp_path):
