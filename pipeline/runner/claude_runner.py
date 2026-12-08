@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any, NoReturn
 
 from core.runs import utc_now
+from core.settings import child_environment
 from pipeline.runner.agent_file import AgentFileError, agent_definitions
 from pipeline.runner.agent_record import recorded
 from pipeline.runner.agent_types import (
@@ -30,6 +31,11 @@ from pipeline.runner.reply import output_text, parse_reply
 from pipeline.runner.session_cost import earlier_result
 from pipeline.runner.stop_watch import DONE, STOPPED, wait_for
 from pipeline.workspace.runtime.commands import kill_tree
+
+
+def _environment(request: AgentRequest) -> dict[str, Any]:
+    """`env=` for the process, only when the request adds variables."""
+    return {"env": child_environment(dict(request.env))} if request.env else {}
 
 
 class ClaudeCliRunner:
@@ -68,7 +74,7 @@ class ClaudeCliRunner:
         try:
             process = self._popen(
                 command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                cwd=request.cwd, **own_group,
+                cwd=request.cwd, **own_group, **_environment(request),
             )  # fmt: skip
         except OSError as exc:
             raise AgentError(f"Claude Code could not be started: {exc}") from exc
@@ -157,6 +163,7 @@ class ClaudeCliRunner:
                     capture_output=True,
                     cwd=request.cwd,
                     timeout=request.timeout,
+                    **_environment(request),
                 )
             except subprocess.TimeoutExpired:
                 seconds = f"{request.timeout:.0f}"

@@ -124,7 +124,7 @@ def test_a_confirm_that_only_edits_is_kept_and_told_to_the_agent_once(world):
 def planned(client, key="SMT-10"):
     """A story run being planned, as the Planning tab would leave it."""
     with get_session(client.app.state.engine) as session:
-        project = client.app.state.publisher._project_id(session)
+        project = client.app.state.publisher._of_project(None).project_id
         session.add(
             TrackerItem(key=key, project_id=project, type="story", summary="Course waiting list")
         )

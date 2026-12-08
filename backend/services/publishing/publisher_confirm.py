@@ -33,11 +33,12 @@ class PublisherConfirm:
             if plan is None:  # cannot happen for a stored proposal
                 result = PublishResult(error="The stored proposal is not a valid plan.")
             else:
-                facts = self._facts()
+                own = self._of_chat(chat_id)
+                facts = self._facts(own)
                 asked = chat_memory.load(self._settings.data_dir, chat_id).asked
-                client = self._client_factory(self._settings)
+                client = self._client_factory(own)
                 try:
-                    space = self._settings.jira_project_key
+                    space = own.jira_project_key
                     result = publish(plan, client, space, items.get("basis"), facts, asked)
                 finally:
                     client.close()

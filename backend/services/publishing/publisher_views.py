@@ -27,11 +27,12 @@ TITLE_CHARS = 80
 class PublisherViews:
     """`self` is the PublisherService."""
 
-    def list_chats(self) -> list[ChatSummary]:
+    def list_chats(self, project_id: int | None = None) -> list[ChatSummary]:
+        own = self._of_project(project_id)
         with get_session(self._engine) as session:
             rows = session.scalars(
                 select(ChatSession)
-                .where(ChatSession.project_id == self._project_id(session))
+                .where(ChatSession.project_id == own.project_id)
                 .order_by(*in_id_order(ChatSession.id, newest_first=True))
                 .limit(MAX_LISTED_CHATS)
             ).all()

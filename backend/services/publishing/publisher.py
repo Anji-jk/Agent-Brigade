@@ -41,8 +41,13 @@ from backend.services.publishing.turn_memory import after_turn, before_turn
 from backend.services.publishing.work_facts import work_facts
 from core.db import get_session
 from core.db.models import ChatSession, Project
-from core.db.repositories.projects import sync_env_project
 from core.files import uploads
+from core.project_settings import (
+    ProjectError,
+    UnknownProject,
+    find_project,
+    settings_for,
+)
 from core.settings import Settings
 from core.trackers.jira.client import JiraClient
 from pipeline.control.process.processes import CommandLine, command_line
@@ -67,29 +72,31 @@ class PublisherService(PublisherViews, PublisherConfirm):
     ) -> None:
         self._settings = settings
         self._engine = engine
+        self._runner = runner
         self._client_factory = client_factory
         self._claude_home = claude_home
         self._cwd = cwd
         self._now = now
         self._command_line = lines
         self._uploads_dir = settings.data_dir / "uploads"
-        self._chat = PublisherChat(settings, runner, client_factory, repo_root=cwd)
         self._locks: dict[int, threading.Lock] = {}
         self._locks_guard = threading.Lock()
 
     # ---------- use cases ----------
 
-    def start(self, message: str, files: list[Upload] | None = None) -> TurnResult:
+    def start(
+        self, message: str, files: list[Upload] | None = None, project_id: int | None = None
+    ) -> TurnResult:
         """A new chat. The row and the files are written only after the agent answered, so a
         failed start leaves nothing behind."""
-        self._project_id()  # fail early when .env names no project
+        own = self._of_project(project_id)  # fail early when there is no such project
         prepared = prepare_files(message, files or [], already=0)
-        turn = self._chat.send(
-            message_with_files(message, [(n, t) for n, t, _ in prepared]), facts=self._facts()
+        turn = self._chat_for(own).send(
+            message_with_files(message, [(n, t) for n, t, _ in prepared]), facts=self._facts(own)
         )
         with get_session(self._engine) as session:
             row = ChatSession(
-                project_id=self._project_id(session),
+                project_id=own.project_id,
                 claude_session_id=turn.session_id,
                 created_at=self._now(),
             )
@@ -102,6 +109,7 @@ class PublisherService(PublisherViews, PublisherConfirm):
 
     def send(self, chat_id: int, message: str, files: list[Upload] | None = None) -> TurnResult:
         with self._lock(chat_id):
+            own = self._of_chat(chat_id)
             with get_session(self._engine) as session:
                 row = self._chat_row(session, chat_id)
                 session_id = row.claude_session_id
@@ -115,10 +123,10 @@ class PublisherService(PublisherViews, PublisherConfirm):
                 prompt = f"{note}\n\n{prompt}"
             transcript = find_transcript(session_id, self._cwd, self._claude_home)
             memory = before_turn(self._settings.data_dir, chat_id, transcript)
-            turn = self._chat.send(
+            turn = self._chat_for(own).send(
                 prompt,
                 session_id,
-                facts=self._facts(),
+                facts=self._facts(own),
                 memory=memory.sent,
                 asked=memory.asked,
                 matched=memory.matched,
@@ -138,25 +146,35 @@ class PublisherService(PublisherViews, PublisherConfirm):
 
     # ---------- helpers ----------
 
-    def _project_id(self, session: Session | None = None) -> int:
-        if session is None:
-            with get_session(self._engine) as own:
-                return self._project_id(own)
-        project: Project | None = sync_env_project(session, self._settings)
-        if project is None:
-            raise PublisherError("No project: BRIGADE_PROJECT_PATH is empty in .env.")
-        return project.id
+    def _of_project(self, project_id: int | None) -> Settings:
+        """The settings of the project the page chose (the only one when it chose none)."""
+        try:
+            with get_session(self._engine) as session:
+                project = find_project(session, self._settings, project_id)
+                return settings_for(self._settings, project)
+        except UnknownProject as exc:
+            raise NotFound(str(exc)) from None
+        except ProjectError as exc:
+            raise PublisherError(str(exc)) from None
+
+    def _of_chat(self, chat_id: int) -> Settings:
+        """The settings of the project a chat was started in."""
+        with get_session(self._engine) as session:
+            row = self._chat_row(session, chat_id)
+            return settings_for(self._settings, session.get(Project, row.project_id))
+
+    def _chat_for(self, own: Settings) -> PublisherChat:
+        return PublisherChat(own, self._runner, self._client_factory, repo_root=self._cwd)
 
     def _chat_row(self, session: Session, chat_id: int) -> ChatSession:
         row = session.get(ChatSession, chat_id)
-        if row is None or row.project_id != self._project_id(session):
+        if row is None:
             raise NotFound(f"Chat {display_id(chat_id)} was not found in this project.")
         return row
 
-    def _facts(self) -> Facts:
+    def _facts(self, own: Settings) -> Facts:
         with get_session(self._engine) as session:
-            project_id = self._project_id(session)
-            return work_facts(session, project_id, self._settings.project_path, self._command_line)
+            return work_facts(session, own.project_id, own.project_path, self._command_line)
 
     @contextmanager
     def _lock(self, chat_id: int) -> Generator[None, None, None]:

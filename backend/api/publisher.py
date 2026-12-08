@@ -98,9 +98,14 @@ def file_out(chat_id: int, stored_name: str, size: int | None = None) -> FileOut
 
 
 @router.post("/sessions", response_model=TurnOut)
-def start(request: Request, text: Text = "", files: Files = []) -> TurnOut:  # noqa: B006
+def start(
+    request: Request,
+    text: Text = "",
+    files: Files = [],
+    project: int | None = None,  # noqa: B006
+) -> TurnOut:
     uploads = read_uploads(files)
-    return turn_out(run(lambda: service(request).start(text, uploads)))
+    return turn_out(run(lambda: service(request).start(text, uploads, project)))
 
 
 @router.post("/sessions/{chat_id}/messages", response_model=TurnOut)
@@ -140,7 +145,7 @@ def confirm(chat_id: int, request: Request) -> ConfirmOut:
 
 
 @router.get("/sessions", response_model=list[ChatSummaryOut])
-def list_chats(request: Request) -> list[ChatSummaryOut]:
+def list_chats(request: Request, project: int | None = None) -> list[ChatSummaryOut]:
     return [
         ChatSummaryOut(
             chat_id=c.chat_id,
@@ -149,7 +154,7 @@ def list_chats(request: Request) -> list[ChatSummaryOut]:
             title=c.title,
             created_keys=c.created_keys,
         )
-        for c in run(lambda: service(request).list_chats())
+        for c in run(lambda: service(request).list_chats(project))
     ]
 
 

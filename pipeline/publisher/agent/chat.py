@@ -172,6 +172,7 @@ class PublisherChat:
                 session_id=session_id,
                 resume=resume,
                 allowed_bash=ALLOWED_COMMANDS,
+                env=self._settings.agent_env,
             )
         )
 

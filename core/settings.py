@@ -153,6 +153,11 @@ class Settings(BaseSettings):
         return "".join(p[0] for p in parts[:2]).upper() or "?"
 
     @property
+    def agent_env(self) -> tuple[tuple[str, str], ...]:
+        """What the commands an agent runs need to find this project again."""
+        return () if self.project_id is None else (("BRIGADE_PROJECT_ID", str(self.project_id)),)
+
+    @property
     def db_path(self) -> Path:
         return self.data_dir / "brigade.db"
 

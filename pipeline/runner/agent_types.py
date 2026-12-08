@@ -52,6 +52,7 @@ class AgentRequest:
     events_file: Path | None = None  # keep Claude's event stream here, one line at a time, live
     stop_file: Path | None = None  # if this file exists the agent is not started, or is killed
     record_file: Path | None = None  # while the agent runs, its process is noted here
+    env: tuple[tuple[str, str], ...] = ()  # variables added to the agent's environment
 
 
 @dataclass(frozen=True)

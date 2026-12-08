@@ -16,6 +16,8 @@ import sys
 from collections.abc import Callable
 from typing import Any
 
+from core.db import get_session, make_engine
+from core.project_settings import ProjectError, find_project, settings_for
 from core.settings import Settings, get_settings
 from core.trackers.errors import TrackerError
 from core.trackers.jira.client import JiraClient
@@ -117,6 +119,18 @@ def parse(argv: list[str]) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
+def _of_project(settings: Settings) -> Settings:
+    """The settings of the project this command was started for, if Brigade named one."""
+    if settings.project_id is None:
+        return settings
+    engine = make_engine(settings.db_path)
+    try:
+        with get_session(engine) as session:
+            return settings_for(settings, find_project(session, settings, settings.project_id))
+    finally:
+        engine.dispose()
+
+
 def run(
     argv: list[str],
     settings: Settings | None = None,
@@ -132,6 +146,10 @@ def run(
         }
 
     settings = settings or get_settings()
+    try:
+        settings = _of_project(settings)
+    except ProjectError as exc:
+        return 1, {"ok": False, "error": str(exc)}
     space = settings.jira_project_key
     if not space:
         return 1, {"ok": False, "error": "JIRA_PROJECT_KEY is empty in .env."}

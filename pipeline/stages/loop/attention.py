@@ -98,6 +98,7 @@ def from_attempt(key: str, number: int, outcome: str | None) -> Attention:
         f"Resume {key}: it goes on in the same attempt from the stage it had reached.",
     )
 
+
 def from_exhausted(key: str, number: int, reasons: str) -> Attention:
     """The task failed its last allowed attempt: it is Failed, and a person may add one more."""
     why = f" Why the last one failed: {reasons}" if reasons else ""
@@ -108,7 +109,6 @@ def from_exhausted(key: str, number: int, reasons: str) -> Attention:
         "Builder what to change, press Retry once more: it adds one attempt, built fresh from "
         "the story branch.",
     )
-
 
 
 def from_dependency(key: str, needed: str) -> Attention:

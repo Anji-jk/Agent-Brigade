@@ -55,6 +55,7 @@ def resume_note(number: int, earlier_feedback: str, guidance: str = "") -> str:
     parts = (RESUME_NOTE, told, earlier_feedback.strip())
     return "\n\n".join(part for part in parts if part)
 
+
 def retry_note(earlier_feedback: str, guidance: str = "") -> str:
     """The Builder's feedback for a new attempt a person added: their instruction first, then
     what failed in the attempt before."""
