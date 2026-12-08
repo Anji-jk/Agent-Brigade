@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from core.db.ids import in_id_order
 from core.db.models import AgentRun, Attempt, Merge, SubTask
 
 
@@ -25,21 +26,25 @@ def rows_of_run(session: Session, story_run_id: int) -> list[TaskRows]:
     """Every sub-task of the run (oldest first) with its attempts, agent runs and merge."""
     subs = list(
         session.scalars(
-            select(SubTask).where(SubTask.story_run_id == story_run_id).order_by(SubTask.id)
+            select(SubTask)
+            .where(SubTask.story_run_id == story_run_id)
+            .order_by(*in_id_order(SubTask.id))
         )
     )
     attempts = list(
         session.scalars(
             select(Attempt)
             .where(Attempt.sub_task_id.in_([sub.id for sub in subs]))
-            .order_by(Attempt.number, Attempt.id)
+            .order_by(Attempt.number, *in_id_order(Attempt.id))
         )
     )
     ids = [attempt.id for attempt in attempts]
     agents = session.scalars(
-        select(AgentRun).where(AgentRun.attempt_id.in_(ids)).order_by(AgentRun.id)
+        select(AgentRun).where(AgentRun.attempt_id.in_(ids)).order_by(*in_id_order(AgentRun.id))
     )
-    merges = session.scalars(select(Merge).where(Merge.attempt_id.in_(ids)).order_by(Merge.id))
+    merges = session.scalars(
+        select(Merge).where(Merge.attempt_id.in_(ids)).order_by(*in_id_order(Merge.id))
+    )
     agents_of: dict[int, list[AgentRun]] = {}
     for agent in agents:
         agents_of.setdefault(agent.attempt_id, []).append(agent)

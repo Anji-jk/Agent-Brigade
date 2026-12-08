@@ -9,6 +9,7 @@ from datetime import datetime
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from core.db.ids import in_id_order
 from core.db.models import AgentRun, Attempt, Check, StoryRun, SubTask, TrackerItem
 
 QUEUED, RUNNING, DONE, ERROR = "queued", "running", "done", "error"
@@ -107,7 +108,9 @@ def finish_agent_run(
 def agent_runs_of(session: Session, attempt_id: int) -> list[AgentRun]:
     return list(
         session.scalars(
-            select(AgentRun).where(AgentRun.attempt_id == attempt_id).order_by(AgentRun.id)
+            select(AgentRun)
+            .where(AgentRun.attempt_id == attempt_id)
+            .order_by(*in_id_order(AgentRun.id))
         )
     )
 
@@ -120,7 +123,7 @@ def attempt_of(session: Session, sub_task: SubTask, number: int) -> Attempt | No
     return session.scalar(
         select(Attempt)
         .where(Attempt.sub_task_id == sub_task.id, Attempt.number == number)
-        .order_by(Attempt.id.desc())
+        .order_by(*in_id_order(Attempt.id, newest_first=True))
     )
 
 
@@ -157,7 +160,9 @@ def record_checks_after_tests(
 
 def checks_of(session: Session, attempt_id: int) -> list[Check]:
     return list(
-        session.scalars(select(Check).where(Check.attempt_id == attempt_id).order_by(Check.id))
+        session.scalars(
+            select(Check).where(Check.attempt_id == attempt_id).order_by(*in_id_order(Check.id))
+        )
     )
 
 

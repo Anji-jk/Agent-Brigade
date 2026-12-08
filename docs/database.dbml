@@ -1,4 +1,5 @@
-// Agent Brigade - database schema (11 tables)
+// Agent Brigade - database schema (11 tables and the id counters)
+// An id carries its table's prefix (PRO-1); a reference to it holds the same text.
 // Paste into https://dbdiagram.io/d to see the diagram.
 // See docs/adr/0001 for the central database.
 
@@ -7,10 +8,16 @@ Project agent_brigade {
   Note: 'One central file for all projects: <BRIGADE_DATA_DIR>/brigade.db (default ~/.agent-brigade/)'
 }
 
+Table id_counters {
+  prefix varchar [pk]
+  last integer [not null]
+  Note: 'The last number given out for each id prefix'
+}
+
 // ---------- Project ----------
 
 Table projects {
-  id integer [pk, increment]
+  id varchar [pk, note: 'PRO-<n>']
   name varchar [not null]
   repository varchar [note: 'owner/repo']
   local_path varchar [not null]
@@ -33,7 +40,7 @@ Table projects {
 
 Table tracker_items {
   key varchar [pk, note: 'Jira key, or GitHub issue number']
-  project_id integer [not null]
+  project_id varchar [not null]
   type varchar [not null, note: 'epic | story | sub-task']
   parent_key varchar [note: 'epic of a story, story of a sub-task']
   summary varchar [not null]
@@ -46,17 +53,17 @@ Table tracker_items {
 // ---------- Publisher ----------
 
 Table chat_sessions {
-  id integer [pk, increment]
-  project_id integer [not null]
+  id varchar [pk, note: 'PUB-<n>']
+  project_id varchar [not null]
   claude_session_id varchar [not null]
   created_at timestamp
   Note: 'Publisher conversations'
 }
 
 Table publish_records {
-  id integer [pk, increment]
-  project_id integer [note: 'copied from the parent row']
-  chat_session_id integer [not null]
+  id varchar [pk, note: 'REC-<n>']
+  project_id varchar [note: 'copied from the parent row']
+  chat_session_id varchar [not null]
   proposed_items json
   confirmed_at timestamp
   created_keys varchar
@@ -66,8 +73,8 @@ Table publish_records {
 // ---------- Planning and building ----------
 
 Table story_runs {
-  id integer [pk, increment]
-  project_id integer [not null]
+  id varchar [pk, note: 'RUN-<n>']
+  project_id varchar [not null]
   story_key varchar [not null]
   run_id varchar [unique, note: 'the plan run id, e.g. SMT-56-20261112-a3f9; the approved one is the story run']
   status varchar [not null, note: 'planning | waiting | approved | superseded | failed']
@@ -86,9 +93,9 @@ Table story_runs {
 }
 
 Table sub_tasks {
-  id integer [pk, increment]
-  project_id integer [note: 'copied from the parent row']
-  story_run_id integer [not null]
+  id varchar [pk, note: 'TSK-<n>']
+  project_id varchar [note: 'copied from the parent row']
+  story_run_id varchar [not null]
   key varchar [not null, note: 'points to tracker_items; title and acceptance criteria are read from there']
   status varchar [not null, note: 'queued | running | blocked | stopped | done | error']
   depends_on varchar [note: 'comma separated keys']
@@ -98,9 +105,9 @@ Table sub_tasks {
 }
 
 Table attempts {
-  id integer [pk, increment]
-  project_id integer [note: 'copied from the parent row']
-  sub_task_id integer [not null]
+  id varchar [pk, note: 'ATT-<n>']
+  project_id varchar [note: 'copied from the parent row']
+  sub_task_id varchar [not null]
   number integer [not null]
   branch varchar [note: 'agent-attempt/<run_id>/<KEY>-<n>']
   working_copy varchar [note: 'Git worktree path']
@@ -113,9 +120,9 @@ Table attempts {
 }
 
 Table agent_runs {
-  id integer [pk, increment]
-  project_id integer [note: 'copied from the parent row']
-  attempt_id integer [not null]
+  id varchar [pk, note: 'AGT-<n>']
+  project_id varchar [note: 'copied from the parent row']
+  attempt_id varchar [not null]
   role varchar [not null, note: 'builder | tester | reviewer | planner | documenter']
   model_requested varchar
   model_used varchar
@@ -135,9 +142,9 @@ Table agent_runs {
 }
 
 Table checks {
-  id integer [pk, increment]
-  project_id integer [note: 'copied from the parent row']
-  attempt_id integer [not null]
+  id varchar [pk, note: 'CHK-<n>']
+  project_id varchar [note: 'copied from the parent row']
+  attempt_id varchar [not null]
   kind varchar [not null, note: 'changes | protected | tests | scope | verify | verify_after_tests']
   passed boolean [not null]
   output_tail varchar
@@ -145,9 +152,9 @@ Table checks {
 }
 
 Table merges {
-  id integer [pk, increment]
-  project_id integer [note: 'copied from the parent row']
-  attempt_id integer [not null]
+  id varchar [pk, note: 'MRG-<n>']
+  project_id varchar [note: 'copied from the parent row']
+  attempt_id varchar [not null]
   kind varchar [not null, note: 'fast-forward | real']
   commit varchar
   tests_passed boolean
@@ -156,10 +163,10 @@ Table merges {
 }
 
 Table budget_reservations {
-  id integer [pk, increment]
-  project_id integer [note: 'copied from the parent row']
-  story_run_id integer [not null]
-  agent_run_id integer
+  id varchar [pk, note: 'BUD-<n>']
+  project_id varchar [note: 'copied from the parent row']
+  story_run_id varchar [not null]
+  agent_run_id varchar
   amount decimal [not null]
   released boolean [default: false]
   Note: 'Money held for running agents'

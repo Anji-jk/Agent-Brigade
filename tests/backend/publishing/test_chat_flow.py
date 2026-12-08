@@ -16,7 +16,7 @@ def test_a_new_chat_gets_an_id_and_a_checked_proposal(world):
     claude.say(proposal())
     body = start(client)
 
-    assert body["chat_id"] == 1 and body["display_id"] == "PUB-000001"
+    assert body["chat_id"] == 1 and body["display_id"] == "PUB-1"
     assert "```plan" not in body["reply"] and body["counts"] == {"stories": 1, "subtasks": 2}
     assert body["plan"]["stories"][0]["epic"] == "SMT-2" and body["proposal_id"] == 1
     assert claude.requests[0].resume is False
@@ -91,7 +91,7 @@ def test_open_chat_shows_what_the_user_saw_and_what_was_created(world):
     client.post(f"/api/publisher/sessions/{chat}/messages", data={"text": "Now the docs"})
 
     body = client.get(f"/api/publisher/sessions/{chat}").json()
-    assert body["display_id"] == "PUB-000001" and body["transcript_available"] is True
+    assert body["display_id"] == "PUB-1" and body["transcript_available"] is True
     assert [(b["role"], b["text"][:12]) for b in body["bubbles"]] == [
         ("user", "Remind peopl"),
         ("publisher", "Story: Certi"),
@@ -110,7 +110,7 @@ def test_previous_chats_are_listed_newest_first_and_survive_a_deleted_transcript
     start(client, "Second   requirement\nwith two lines")
 
     chats = client.get("/api/publisher/sessions").json()
-    assert [c["display_id"] for c in chats] == ["PUB-000002", "PUB-000001"]
+    assert [c["display_id"] for c in chats] == ["PUB-2", "PUB-1"]
     assert chats[0]["created_at"].endswith("Z")  # UTC, so the page shows local time correctly
     assert chats[0]["title"] == "Second requirement with two lines"
     assert chats[1]["created_keys"] == ["SMT-100", "SMT-101", "SMT-102"]

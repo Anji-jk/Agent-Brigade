@@ -40,13 +40,13 @@ def test_an_older_database_gets_the_new_columns_and_keeps_its_rows(tmp_path):
 def test_the_new_run_id_column_is_unique(tmp_path):
     engine = init_db(old_database(tmp_path))
     insert = text(
-        "INSERT INTO story_runs (project_id, story_key, status, run_id) "
-        "VALUES (1, 'SMT-1', 'x', 'SMT-1-20261112-a3f9')"
+        "INSERT INTO story_runs (id, project_id, story_key, status, run_id) "
+        "VALUES (:id, 'PRO-1', 'SMT-1', 'x', 'SMT-1-20261112-a3f9')"
     )
     with pytest.raises(IntegrityError), engine.begin() as connection:
         connection.execute(text("PRAGMA foreign_keys=OFF"))
-        connection.execute(insert)
-        connection.execute(insert)
+        connection.execute(insert, {"id": "RUN-8"})
+        connection.execute(insert, {"id": "RUN-9"})
     engine.dispose()
 
 

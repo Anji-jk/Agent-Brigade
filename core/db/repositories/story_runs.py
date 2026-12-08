@@ -11,6 +11,7 @@ from datetime import datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from core.db.ids import in_id_order
 from core.db.models import StoryRun
 
 PLANNING, WAITING, APPROVED, SUPERSEDED, FAILED = (
@@ -68,7 +69,7 @@ def _of_story(project_id: int, story_key: str):
 def runs_of_story(session: Session, project_id: int, story_key: str) -> list[StoryRun]:
     """Newest first."""
     query = _of_story(project_id, story_key).order_by(
-        StoryRun.started_at.desc(), StoryRun.id.desc()
+        StoryRun.started_at.desc(), *in_id_order(StoryRun.id, newest_first=True)
     )
     return list(session.scalars(query))
 
@@ -84,7 +85,7 @@ def latest_runs(session: Session, project_id: int) -> dict[str, StoryRun]:
     query = (
         select(StoryRun)
         .where(StoryRun.project_id == project_id)
-        .order_by(StoryRun.started_at, StoryRun.id)
+        .order_by(StoryRun.started_at, *in_id_order(StoryRun.id))
     )
     return {row.story_key: row for row in session.scalars(query)}
 

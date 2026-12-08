@@ -29,6 +29,7 @@ TABLES = {
     "checks",
     "merges",
     "budget_reservations",
+    "id_counters",
 }
 
 
@@ -46,14 +47,14 @@ def add_project(session) -> Project:
     return project
 
 
-def test_all_11_tables_exist(engine, tmp_path):
+def test_all_tables_exist(engine, tmp_path):
     assert (tmp_path / "data" / "brigade.db").is_file()
     assert set(inspect(engine).get_table_names()) == TABLES
 
 
 def test_init_db_twice_is_safe(engine):
     init_db(engine)
-    assert len(inspect(engine).get_table_names()) == 11
+    assert len(inspect(engine).get_table_names()) == len(TABLES)
 
 
 def test_wal_foreign_keys_and_busy_timeout_are_on(engine):

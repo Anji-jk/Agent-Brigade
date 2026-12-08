@@ -15,6 +15,7 @@ from backend.services.publishing.publisher_records import (
 )
 from backend.services.publishing.publisher_types import ChatSummary, ChatView
 from core.db import get_session
+from core.db.ids import in_id_order
 from core.db.models import ChatSession
 from core.files import uploads
 from pipeline.publisher.agent.transcript import Bubble, read_chat
@@ -31,7 +32,7 @@ class PublisherViews:
             rows = session.scalars(
                 select(ChatSession)
                 .where(ChatSession.project_id == self._project_id(session))
-                .order_by(ChatSession.id.desc())
+                .order_by(*in_id_order(ChatSession.id, newest_first=True))
                 .limit(MAX_LISTED_CHATS)
             ).all()
             keys = {row.id: confirmed_keys(session, row.id) for row in rows}

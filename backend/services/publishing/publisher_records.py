@@ -3,6 +3,7 @@
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from core.db.ids import in_id_order
 from core.db.models import PublishRecord
 from pipeline.publisher.plan.publish import Created
 
@@ -11,7 +12,7 @@ def open_proposal(session: Session, chat_id: int) -> PublishRecord | None:
     return session.scalars(
         select(PublishRecord)
         .where(PublishRecord.chat_session_id == chat_id, PublishRecord.confirmed_at.is_(None))
-        .order_by(PublishRecord.id.desc())
+        .order_by(*in_id_order(PublishRecord.id, newest_first=True))
     ).first()
 
 
@@ -31,7 +32,7 @@ def confirmed_records(session: Session, chat_id: int) -> list[PublishRecord]:
             .where(
                 PublishRecord.chat_session_id == chat_id, PublishRecord.confirmed_at.is_not(None)
             )
-            .order_by(PublishRecord.id)
+            .order_by(*in_id_order(PublishRecord.id))
         )
     )
 
@@ -40,7 +41,7 @@ def last_confirmed(session: Session, chat_id: int) -> PublishRecord | None:
     return session.scalars(
         select(PublishRecord)
         .where(PublishRecord.chat_session_id == chat_id, PublishRecord.confirmed_at.is_not(None))
-        .order_by(PublishRecord.id.desc())
+        .order_by(*in_id_order(PublishRecord.id, newest_first=True))
     ).first()
 
 
@@ -48,7 +49,7 @@ def confirmed_keys(session: Session, chat_id: int) -> list[str]:
     values = session.scalars(
         select(PublishRecord.created_keys)
         .where(PublishRecord.chat_session_id == chat_id, PublishRecord.created_keys.is_not(None))
-        .order_by(PublishRecord.id)
+        .order_by(*in_id_order(PublishRecord.id))
     )
     return [key for value in values for key in (value or "").split(",") if key]
 

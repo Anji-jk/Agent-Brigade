@@ -25,7 +25,7 @@ class Conflict(PublisherError):
 
 
 def display_id(chat_id: int) -> str:
-    return f"{CHAT_PREFIX}{chat_id:06d}"
+    return f"{CHAT_PREFIX}{chat_id}"
 
 
 @dataclass(frozen=True)

@@ -14,7 +14,7 @@ UtcTime = Annotated[datetime | None, AfterValidator(_utc)]
 
 class TurnOut(BaseModel):
     chat_id: int
-    display_id: str  # PUB-000001
+    display_id: str  # PUB-1
     reply: str  # the Publisher's answer, without the plan block
     plan: dict | None  # the checked plan waiting for Confirm
     counts: dict[str, int] | None  # {"stories": 1, "subtasks": 3}

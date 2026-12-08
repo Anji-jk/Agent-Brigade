@@ -12,6 +12,7 @@ from typing import NamedTuple
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from core.db.ids import in_id_order
 from core.db.models import Attempt, Merge, StoryRun, SubTask
 from core.db.repositories import attempt_rows
 
@@ -33,7 +34,7 @@ def attempts_of_run(session: Session, run_id: str) -> list[AttemptFact]:
         .join(Attempt, Attempt.sub_task_id == SubTask.id)
         .join(StoryRun, StoryRun.id == SubTask.story_run_id)
         .where(StoryRun.run_id == run_id)
-        .order_by(Attempt.id)
+        .order_by(*in_id_order(Attempt.id))
     )
     return [AttemptFact(*row) for row in rows]
 
@@ -46,7 +47,9 @@ def newest_attempt(session: Session, run_id: str, key: str) -> tuple[SubTask, At
     if sub is None:
         return None
     attempt = session.scalar(
-        select(Attempt).where(Attempt.sub_task_id == sub.id).order_by(Attempt.id.desc())
+        select(Attempt)
+        .where(Attempt.sub_task_id == sub.id)
+        .order_by(*in_id_order(Attempt.id, newest_first=True))
     )
     return (sub, attempt) if attempt is not None else None
 

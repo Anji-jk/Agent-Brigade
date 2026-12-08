@@ -11,6 +11,7 @@ from datetime import datetime
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from core.db.ids import in_id_order
 from core.db.models import AgentRun, Attempt, Merge, StoryRun, SubTask, TrackerItem
 
 
@@ -68,7 +69,7 @@ def build_runs(session: Session, project_id: int) -> list[tuple[StoryRun, str | 
         select(StoryRun, TrackerItem.summary)
         .outerjoin(TrackerItem, TrackerItem.key == StoryRun.story_key)
         .where(StoryRun.project_id == project_id, StoryRun.id.in_(built))
-        .order_by(StoryRun.started_at.desc(), StoryRun.id.desc())
+        .order_by(StoryRun.started_at.desc(), *in_id_order(StoryRun.id, newest_first=True))
     )
     return [(run, title) for run, title in session.execute(query)]
 

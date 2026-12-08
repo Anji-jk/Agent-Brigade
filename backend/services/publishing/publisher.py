@@ -2,7 +2,7 @@
 
 The agent work (running the Publisher, checking its plan, creating in Jira, reading a transcript)
 is in pipeline.publisher. This service adds what needs the database:
-- a chat is a chat_sessions row, shown as PUB-000001, holding Claude's session id;
+- a chat is a chat_sessions row, shown as PUB-1, holding Claude's session id;
 - a checked plan is a publish_records row without confirmed_at: the proposal Confirm creates.
   Any new message withdraws it, because the agent may change the plan in its answer;
 - Confirm stores the confirm time, every publish step and the created keys (in creation order:
