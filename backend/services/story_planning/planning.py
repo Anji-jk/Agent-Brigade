@@ -27,12 +27,18 @@ from backend.services.common.planning_types import (
     RunView,
     run_id_of,
 )
+from backend.services.common.run_lookup import open_run
 from backend.services.story_planning.planning_jobs import JobContext, PlanningJob, run_job
 from backend.services.story_planning.planning_reads import PlanningReads
 from core.db import get_session
 from core.db.models import StoryRun, TrackerItem
 from core.db.repositories import story_runs as runs
-from core.db.repositories.projects import sync_env_project
+from core.project_settings import (
+    NO_PROJECT,
+    find_project,
+    project_for_key,
+    settings_for,
+)
 from core.runs import new_run_id, run_directory
 from core.settings import Settings
 from core.trackers.jira.client import JiraClient
@@ -75,34 +81,34 @@ class PlanningService(PlanningReads):
 
     # ---------- the board ----------
 
-    def sync(self) -> SyncResult:
-        client = self._client_factory(self._settings)
+    def sync(self, project_id: int | None = None) -> SyncResult:
+        with get_session(self._engine) as session:
+            own = self._of_project(session, project_id)
+        client = self._client_factory(own)
         try:
             with get_session(self._engine) as session:
-                project_id = self._project_id(session)
-                return sync_board(session, project_id, client, self._settings.jira_project_key)
+                return sync_board(session, own.project_id, client, own.jira_project_key)
         finally:
             client.close()
 
     # ---------- planning ----------
 
     def plan(self, key: str, budget: float | None) -> StoryRun:
-        key = check_story_key(key, self._settings.jira_project_key or None)
         with self._lock, get_session(self._engine) as session:
-            project_id = self._project_id(session)
+            own = self._of_key(session, key)
+            key = check_story_key(key, own.jira_project_key or None)
             item = session.get(TrackerItem, key)
-            if item is None or item.project_id != project_id or item.type != "story":
+            if item is None or item.project_id != own.project_id or item.type != "story":
                 raise NotFound(f"{key} is not a story on the board: Sync from Jira first.")
-            row = self._start(session, project_id, key, budget)
-        return self._submit(PlanningJob(project_id, key, run_id_of(row), budget))
+            row = self._start(session, own, key, budget)
+        return self._submit(PlanningJob(row.project_id, key, run_id_of(row), budget))
 
     def replan(self, run_id: str, changes: str, budget: float | None) -> StoryRun:
         changes = (changes or "").strip()
         if not changes:
             raise PlanningServiceError("Say what should change: a re-plan needs your idea.")
         with self._lock, get_session(self._engine) as session:
-            project_id = self._project_id(session)
-            old = self._row(session, project_id, run_id)
+            old, own = open_run(session, self._settings, run_id)
             if old.status != runs.WAITING:
                 hint = " Plan the story again instead." if old.status == runs.APPROVED else ""
                 raise Conflict(
@@ -110,15 +116,15 @@ class PlanningService(PlanningReads):
                     f"re-planned.{hint}"
                 )
             budget = budget if budget is not None else old.budget
-            row = self._start(session, project_id, old.story_key, budget)
-        job = PlanningJob(project_id, row.story_key, run_id_of(row), budget, run_id, changes)
+            row = self._start(session, own, old.story_key, budget)
+        job = PlanningJob(row.project_id, row.story_key, run_id_of(row), budget, run_id, changes)
         return self._submit(job)
 
     def approve(self, run_id: str) -> RunView:
         with self._lock:
             with get_session(self._engine) as session:
-                project_id = self._project_id(session)
-                row = self._row(session, project_id, run_id)
+                row, own = open_run(session, self._settings, run_id)
+                project_id = row.project_id
                 if row.status != runs.WAITING:
                     raise Conflict(
                         f"Run {run_id} is {row.status}: only a waiting plan can be approved."
@@ -129,10 +135,12 @@ class PlanningService(PlanningReads):
                         session, project_id, row.story_key, runs.APPROVED
                     )
                 ]
-            root = repository_root(self._project_folder())
-            client = self._client_factory(self._settings)
+            if own.project_path is None:
+                raise PlanningServiceError(NO_PROJECT)
+            root = repository_root(own.project_path)
+            client = self._client_factory(own)
             try:
-                approve_plan(root, run_id, client, self._settings.jira_project_key or None)
+                approve_plan(root, run_id, client, own.jira_project_key or None)
             finally:
                 client.close()
             with get_session(self._engine) as session:
@@ -143,17 +151,13 @@ class PlanningService(PlanningReads):
 
     # ---------- helpers ----------
 
-    def _project_id(self, session: Session) -> int:
-        project = sync_env_project(session, self._settings)
-        if project is None:
-            raise PlanningServiceError("No project: BRIGADE_PROJECT_PATH is empty in .env.")
-        return project.id
+    def _of_project(self, session: Session, project_id: int | None) -> Settings:
+        """The settings of the project the page chose (the only one when it chose none)."""
+        return settings_for(self._settings, find_project(session, self._settings, project_id))
 
-    def _project_folder(self) -> Path:
-        folder = self._settings.project_path
-        if folder is None:
-            raise PlanningServiceError("No project: BRIGADE_PROJECT_PATH is empty in .env.")
-        return folder
+    def _of_key(self, session: Session, key: str) -> Settings:
+        """The settings of the project a story key belongs to."""
+        return settings_for(self._settings, project_for_key(session, self._settings, key))
 
     def _row(self, session: Session, project_id: int, run_id: str) -> StoryRun:
         row = runs.get_run(session, project_id, run_id)
@@ -161,10 +165,11 @@ class PlanningService(PlanningReads):
             raise NotFound(f"Run {run_id} was not found in this project.")
         return row
 
-    def _start(self, session: Session, project_id: int, key: str, budget: float | None) -> StoryRun:
+    def _start(self, session: Session, own: Settings, key: str, budget: float | None) -> StoryRun:
+        project_id = own.project_id
         if runs.runs_with_status(session, project_id, key, runs.PLANNING):
             raise Conflict(f"{key} is already being planned: wait for that run to finish.")
-        folder = self._settings.project_path
+        folder = own.project_path
 
         def taken(candidate: str) -> bool:
             on_disk = folder is not None and run_directory(folder, candidate).exists()

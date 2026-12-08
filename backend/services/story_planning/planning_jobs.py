@@ -15,7 +15,9 @@ from datetime import datetime
 from sqlalchemy import Engine
 
 from core.db import get_session
+from core.db.models import Project
 from core.db.repositories.story_runs import FAILED, SUPERSEDED, WAITING, get_run
+from core.project_settings import settings_for
 from core.settings import Settings
 from core.trackers.errors import TrackerError
 from core.trackers.jira.client import JiraClient
@@ -49,22 +51,24 @@ class JobContext:
 
 
 def _plan(job: PlanningJob, context: JobContext) -> PlanResult:
-    client = context.client_factory(context.settings)
+    with get_session(context.engine) as session:
+        settings = settings_for(context.settings, session.get(Project, job.project_id))
+    client = context.client_factory(settings)
     try:
-        story = read_story(client, job.story_key, context.settings.jira_project_key or None)
+        story = read_story(client, job.story_key, settings.jira_project_key or None)
     finally:
         client.close()
     if job.previous_run_id:
         return replan_story(
             story,
-            context.settings,
+            settings,
             context.runner,
             job.previous_run_id,
             job.changes or "",
             budget=job.budget,
             run_id=job.run_id,
         )
-    return plan_story(story, context.settings, context.runner, budget=job.budget, run_id=job.run_id)
+    return plan_story(story, settings, context.runner, budget=job.budget, run_id=job.run_id)
 
 
 def _planning_total(record: dict, name: str) -> float | None:

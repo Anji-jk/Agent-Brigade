@@ -7,6 +7,7 @@ the checks these use.
 from pathlib import Path
 
 from backend.services.common.planning_types import RunView
+from backend.services.common.run_lookup import open_run
 from backend.services.story_planning.planning_tree import TreeView, build_tree
 from core.db import get_session
 from core.db.models import StoryRun
@@ -20,34 +21,38 @@ from pipeline.planning.ready.readiness import StoryCheck, run_checks
 class PlanningReads:
     """`self` is the PlanningService."""
 
-    def tree(self) -> TreeView:
+    def tree(self, project_id: int | None = None) -> TreeView:
         with get_session(self._engine) as session:
-            project_id = self._project_id(session)
+            own = self._of_project(session, project_id)
             return build_tree(
-                self._settings.jira_project_key,
-                board(session, project_id),
-                runs.latest_runs(session, project_id),
-                last_synced(session, project_id),
+                own.jira_project_key,
+                board(session, own.project_id),
+                runs.latest_runs(session, own.project_id),
+                last_synced(session, own.project_id),
             )
 
     def checks(self, key: str) -> StoryCheck:
         """The checks before planning (they read Jira and Git and start nothing)."""
-        key = check_story_key(key, self._settings.jira_project_key or None)
-        client = self._client_factory(self._settings)
+        with get_session(self._engine) as session:
+            own = self._of_key(session, key)
+        key = check_story_key(key, own.jira_project_key or None)
+        client = self._client_factory(own)
         try:
-            story = read_story(client, key, self._settings.jira_project_key or None)
+            story = read_story(client, key, own.jira_project_key or None)
         finally:
             client.close()
-        return run_checks(story, self._settings)
+        return run_checks(story, own)
 
-    def checks_context(self) -> tuple[str, str]:
+    def checks_context(self, key: str) -> tuple[str, str]:
         """The project folder (empty if none is set) and the base branch the checks look at."""
-        folder = self._settings.project_path
-        return (str(folder) if folder else "", self._settings.base_branch)
+        with get_session(self._engine) as session:
+            own = self._of_key(session, key)
+        folder = own.project_path
+        return (str(folder) if folder else "", own.base_branch)
 
     def run(self, run_id: str) -> RunView:
         with get_session(self._engine) as session:
-            row = self._row(session, self._project_id(session), run_id)
+            row = open_run(session, self._settings, run_id)[0]
         if not row.plan_file or row.status == runs.FAILED:
             return RunView(row, None)
         plan_file = Path(row.plan_file)
@@ -57,6 +62,7 @@ class PlanningReads:
             return RunView(row, None, f"The plan file could not be read: {exc}")
 
     def story_runs(self, key: str) -> list[StoryRun]:
-        key = check_story_key(key, self._settings.jira_project_key or None)
         with get_session(self._engine) as session:
-            return runs.runs_of_story(session, self._project_id(session), key)
+            own = self._of_key(session, key)
+            key = check_story_key(key, own.jira_project_key or None)
+            return runs.runs_of_story(session, own.project_id, key)

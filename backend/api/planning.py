@@ -27,6 +27,7 @@ from backend.services.story_planning.planning import (
     run_id_of,
 )
 from core.db.models import StoryRun
+from core.project_settings import ProjectError, UnknownProject
 from core.trackers.errors import TrackerError
 from core.trackers.jira.story import StoryError
 from core.trackers.jira.sync import SyncError
@@ -49,7 +50,9 @@ def run(action: Callable[[], T]) -> T:
         return action()
     except PlanningServiceError as exc:
         raise HTTPException(exc.status, str(exc)) from None
-    except (StoryError, SyncError, GitError) as exc:
+    except UnknownProject as exc:
+        raise HTTPException(404, str(exc)) from None
+    except (StoryError, SyncError, GitError, ProjectError) as exc:
         raise HTTPException(400, str(exc)) from None
     except JiraWriteError as exc:
         raise HTTPException(502, str(exc)) from None
@@ -86,8 +89,8 @@ def run_out(view: RunView) -> RunOut:
 
 
 @router.post("/tracker/sync")
-def sync(request: Request) -> SyncOut:
-    result = run(service(request).sync)
+def sync(request: Request, project: int | None = None) -> SyncOut:
+    result = run(lambda: service(request).sync(project))
     counts = result.counts
     return SyncOut(
         space=result.space,
@@ -105,8 +108,8 @@ def sync(request: Request) -> SyncOut:
 
 
 @router.get("/tracker/tree")
-def tree(request: Request) -> TreeOut:
-    view = run(service(request).tree)
+def tree(request: Request, project: int | None = None) -> TreeOut:
+    view = run(lambda: service(request).tree(project))
 
     def item(row) -> ItemOut:
         return ItemOut(key=row.key, summary=row.summary, status=row.status)
@@ -136,7 +139,7 @@ def tree(request: Request) -> TreeOut:
 def checks(key: str, request: Request) -> ChecksOut:
     planning = service(request)
     result = run(lambda: planning.checks(key))
-    folder, base_branch = planning.checks_context()
+    folder, base_branch = run(lambda: planning.checks_context(key))
     return ChecksOut(
         story_key=result.story_key,
         folder=folder,
