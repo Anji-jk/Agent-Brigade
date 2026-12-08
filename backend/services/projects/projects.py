@@ -93,7 +93,9 @@ class ProjectService:
         if any(p.jira_key == key for p in others):
             raise Conflict(f"The Jira key {key} already belongs to another project.")
         root = _repository(data.local_path)
-        if any(p.local_path and _root_of(p.local_path) == root for p in others):
+        # only a folder being taken is refused: older rows may already share one
+        taken = row.id is None or _root_of(row.local_path) != root
+        if taken and any(p.local_path and _root_of(p.local_path) == root for p in others):
             raise Conflict("That folder already belongs to another project.")
         branch = data.base_branch.strip()
         if commit_of(root, f"refs/heads/{branch}") is None:
