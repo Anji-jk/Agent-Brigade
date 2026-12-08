@@ -4,7 +4,7 @@
  * /api/projects (backend/api/projects.py), which checks the folder, the branch and the Jira key.
  * The tab opens on an empty form. A project picked from the list is read-only until
  * Update Project is pressed.
- * An empty status name or limit is sent as null: the default from .env then applies, and the
+ * An empty status name or limit is sent as null: the shared default then applies, and the
  * field shows that default as its placeholder.
  */
 window.Brigade = window.Brigade || {};
@@ -191,6 +191,7 @@ Brigade.projectsTab = (function () {
       return say(error.message, true);
     }
     for (const name of [...DEFAULTED, ...TEXTS, ...NUMBERS]) field(name).placeholder = s.defaults[name] || field(name).placeholder;
+    $("pj-site-need").hidden = Boolean(s.defaults.jira_site_url); // needed when .env names none
     s.ready = true;
     show(null);
   }

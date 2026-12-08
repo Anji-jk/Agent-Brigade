@@ -130,7 +130,7 @@ def _doc_target(review: _Review, key: str, target: Any, docs_dir: str) -> Any:
     """A doc target must be inside the docs folder; with no docs folder there is none."""
     if target and not docs_dir:
         review.notes.append(
-            f"{key}: no docs folder is set (BRIGADE_DOCS_DIR), so its doc_target {target} "
+            f"{key}: no docs folder is set (Projects page), so its doc_target {target} "
             "was left out."
         )
         return None

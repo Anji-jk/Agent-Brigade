@@ -36,7 +36,7 @@ from pipeline.workspace.vcs.git import GitError, repository_root
 def _project_root(run_id: str) -> Path:
     path = command_settings(get_settings(), run_id=run_id).project_path
     if path is None:
-        raise GitError("BRIGADE_PROJECT_PATH is empty in .env.")
+        raise GitError("This project has no folder: set it on the Projects page.")
     return repository_root(path)
 
 

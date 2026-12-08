@@ -11,7 +11,7 @@ def test_good_base_branches(ref):
 
 @pytest.mark.parametrize("ref", ["", "-x", "a..b", "main/", "x.lock", "has space", "a;b"])
 def test_bad_base_branches_are_refused(ref):
-    with pytest.raises(g.GitError, match="BRIGADE_BASE_BRANCH"):
+    with pytest.raises(g.GitError, match="base branch"):
         g.validate_base_ref(ref)
 
 

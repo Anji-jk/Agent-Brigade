@@ -137,7 +137,8 @@ class ProjectService:
                 f"The Jira key cannot change: this project already has work under {row.jira_key}."
             )
         shared = self._base.jira_site_url
-        moved = (site or shared) != (row.jira_site_url or shared)
+        old = row.jira_site_url or shared
+        moved = old and (site or shared) != old  # a project with no site yet may be given one
         if moved and (has(TrackerItem) or has(StoryRun)):
             raise Conflict("The Jira site cannot change: this project already has work on it.")
         if _root_of(row.local_path) != root and has(StoryRun):
@@ -151,6 +152,10 @@ def _site(value: str | None, shared: str) -> str | None:
     or the host .env already uses.
     """
     site = (value or "").strip().rstrip("/")
+    if not site and not shared:
+        raise PlanningServiceError(
+            "Give the project's Jira site, such as https://your-name.atlassian.net."
+        )
     if not site or site == shared:
         return site or None
     refused = PlanningServiceError(

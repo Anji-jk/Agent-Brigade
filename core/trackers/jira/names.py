@@ -1,7 +1,7 @@
 """What Brigade means by a status, and the Jira names that stand for it in this space.
 
-The code only knows five meanings. Their names in Jira come from .env, so a space whose
-"In Review" is called "Needs review" changes a setting, not the code.
+The code only knows five meanings. Their names in Jira come from the project's settings,
+so a space whose "In Review" is called "Needs review" changes a setting, not the code.
 """
 
 from dataclasses import dataclass

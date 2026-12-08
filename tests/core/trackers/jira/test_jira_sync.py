@@ -1,6 +1,7 @@
 from datetime import UTC, datetime
 
 import pytest
+from pydantic import SecretStr
 from sqlalchemy import select
 
 from core.db import get_session, init_db, make_engine
@@ -8,6 +9,8 @@ from core.db.models import Project, TrackerItem
 from core.settings import Settings
 from core.trackers.jira import __main__ as cli
 from core.trackers.jira import sync as sync_module
+from core.trackers.jira.client import JiraClient
+from core.trackers.jira.errors import JiraError
 from core.trackers.jira.sync import SyncError, board_items, sync_board
 from tests.doubles.jira import FakeJira
 
@@ -83,7 +86,7 @@ def test_a_space_over_the_limit_is_refused(engine, project_id, monkeypatch):
 
 
 def test_an_empty_space_key_is_refused(engine, project_id):
-    with pytest.raises(SyncError, match="JIRA_PROJECT_KEY is empty"):
+    with pytest.raises(SyncError, match="no Jira key"):
         with get_session(engine) as s:
             sync_board(s, project_id, board().client(), "")
 
@@ -112,7 +115,7 @@ def test_cli_sync_and_story(tmp_path):
 
 
 def test_cli_sync_needs_a_project(tmp_path):
-    with pytest.raises(SyncError, match="BRIGADE_PROJECT_PATH is empty"):
+    with pytest.raises(SyncError, match="No project yet"):
         cli.sync(board().client(), settings(tmp_path, with_project=False))
 
 
@@ -143,3 +146,21 @@ def test_cli_talks_to_the_projects_own_jira_site(tmp_path, monkeypatch):
     assert cli.main(["sync"]) == 0
     assert cli.main(["story", "SMT-10"]) == 0
     assert used == ["https://smt.atlassian.net"] * 2
+
+
+def test_cli_check_reads_the_projects_space_not_envs(tmp_path, monkeypatch, capsys):
+    jira, config = board(), settings(tmp_path)
+    cli.sync(jira.client(), config)  # adds the project row
+    bare = config.model_copy(update={"jira_project_key": ""})  # .env names no space
+    monkeypatch.setattr(cli, "get_settings", lambda: bare)
+    monkeypatch.setattr(cli.JiraClient, "from_settings", classmethod(lambda c, s: jira.client()))
+    assert cli.main(["check"]) == 0
+    assert "Space SMT" in capsys.readouterr().out
+
+
+def test_a_project_with_no_site_is_sent_to_the_projects_page():
+    config = Settings.model_construct(
+        jira_site_url="", jira_email="a@b.c", jira_api_token=SecretStr("t")
+    )
+    with pytest.raises(JiraError, match="no Jira site: add it on the Projects page"):
+        JiraClient.from_settings(config)

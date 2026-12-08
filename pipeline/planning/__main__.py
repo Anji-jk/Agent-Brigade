@@ -1,4 +1,4 @@
-"""Planning from the command line, for the project and Jira space in .env:
+"""Planning from the command line, for the project of the run or story key given:
 
 python -m pipeline.planning plan SMT-56 [--budget 12]
     check, plan and save a story; --budget is dollars for planning and building it together
@@ -37,7 +37,7 @@ HANDLED = (GitError, PlanFileError, ApprovalError, TrackerError, ValueError)
 
 def project_root(settings: Settings) -> Path:
     if settings.project_path is None:
-        raise GitError("BRIGADE_PROJECT_PATH is empty in .env.")
+        raise GitError("This project has no folder: set it on the Projects page.")
     return repository_root(settings.project_path)
 
 

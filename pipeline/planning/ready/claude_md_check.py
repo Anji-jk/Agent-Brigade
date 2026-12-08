@@ -82,14 +82,14 @@ def _docs(root: Path, docs_dir: str) -> Finding:
     if not docs_dir:
         return Finding(
             False,
-            "no docs folder (BRIGADE_DOCS_DIR in .env): the planner uses the file list, "
+            "no docs folder (Docs folder on the Projects page): the planner uses the file list, "
             "and no feature doc is written",
         )
     if (root / docs_dir).is_dir():
         return Finding(True, f"docs folder {docs_dir}/ found")
     return Finding(
         False,
-        f"docs folder {docs_dir}/ (BRIGADE_DOCS_DIR in .env) does not exist yet: the planner "
+        f"docs folder {docs_dir}/ (set on the Projects page) does not exist yet: the planner "
         "has no docs to read, and the first feature doc makes the folder",
     )
 

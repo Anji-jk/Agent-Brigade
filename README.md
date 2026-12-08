@@ -95,10 +95,9 @@ go back, stop Brigade and put the copy back as `brigade.db`.
 
 ## Settings
 
-`.env` holds the sign-ins, the shared defaults and where things live. Everything about one project
-is on the Projects page. The project values in `.env` (key, path, branch, name, repository) are
-read once, to create the first project; after that, edit it on the page. The Jira site, status
-names, limits and the docs folder in `.env` apply to every project that leaves them empty.
+`.env` holds only what is the same for every project. Everything about one project (folder, base
+branch, docs folder, Jira site and key, status names, retries, tasks at once, command timeout) is
+on the Projects page.
 
 Projects may be on different Jira sites. There is one Jira email and token, so that account must be
 able to open every site. A project's site is a Jira Cloud address (`https://name.atlassian.net`),
@@ -106,24 +105,21 @@ because the token is sent to it. Two projects cannot have the same Jira key, eve
 
 | Setting | Meaning | Default |
 | --- | --- | --- |
-| `JIRA_SITE_URL` | `https://your-site.atlassian.net`, for projects that name no site | |
 | `JIRA_EMAIL`, `JIRA_API_TOKEN` | Jira sign-in (secret) | |
-| `JIRA_PROJECT_KEY` | Jira space key, for example `SM` | |
-| `BRIGADE_PROJECT_PATH` | Full path of the target project | |
-| `BRIGADE_BASE_BRANCH` | Branch that stories start from | `main` |
-| `BRIGADE_DOCS_DIR` | The project's docs folder | `docs` |
-| `BRIGADE_PROJECT_NAME` | Name shown on the page | repository or folder name |
-| `BRIGADE_REPOSITORY` | GitHub `owner/name` | empty |
-| `JIRA_STATUS_TODO`, `_IN_PROGRESS`, `_IN_REVIEW`, `_DONE`, `_ERROR` | Status names in your space | `To Do`, `In Progress`, `In Review`, `Done`, `Error` |
-| `BRIGADE_JIRA_SYNC` | Let builds write statuses, labels and comments | `true` |
+| `BRIGADE_GITHUB_TOKEN` | For push and pull requests; nothing uses it yet | empty |
 | `BRIGADE_DATA_DIR` | Database and uploads | `~/.agent-brigade` |
 | `BRIGADE_WORKTREE_ROOT` | Git worktrees, one folder per project. Use a short path on Windows | `<data dir>/worktrees` |
-| `BRIGADE_PROJECT_ID` | Command line only: the project `core.trackers.jira sync` works on | the only project |
-| `BRIGADE_MAX_RETRIES` | Retries after a failed attempt (0 to 5) | `2` |
-| `BRIGADE_MAX_PARALLEL` | Sub-tasks at once (1 to 8) | `3` |
-| `BRIGADE_TEST_TIMEOUT` | Seconds one command may take | `1200` |
 | `BRIGADE_PUBLISHER_JIRA_READ` | `auto` or `matched_epics` | `auto` |
 | `BRIGADE_PUBLISHER_JIRA_MAX_CHARS` | Largest Jira copy sent to the Publisher | `400000` |
+
+An older `.env` may still hold project values. They keep working: `JIRA_SITE_URL`, the status
+names (`JIRA_STATUS_*`), `BRIGADE_JIRA_SYNC`, `BRIGADE_DOCS_DIR`, `BRIGADE_MAX_RETRIES`,
+`BRIGADE_MAX_PARALLEL` and `BRIGADE_TEST_TIMEOUT` apply to every project that leaves that field
+empty, and `BRIGADE_PROJECT_PATH`, with `JIRA_PROJECT_KEY`, `BRIGADE_BASE_BRANCH` and
+`BRIGADE_PROJECT_NAME`, creates the first project when the database has none.
+
+On the command line, `BRIGADE_PROJECT_ID` (the project's number) says which project
+`core.trackers.jira check` and `sync` work on when there are several.
 
 Agent models, turns, time and money limits are in
 [pipeline/planning/profiles.toml](pipeline/planning/profiles.toml).

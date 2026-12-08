@@ -21,7 +21,7 @@ def check_checkout(folder: Path, base_branch: str) -> list[Check]:
                 "Checkout",
                 FAILED,
                 f"The base branch {base_branch} exists",
-                f"{base_branch!r} is not a branch here (BRIGADE_BASE_BRANCH in .env).",
+                f"{base_branch!r} is not a branch here (the project's base branch, Projects page).",
             )
         ]
     found = [Check("Checkout", OK, f"The base branch {base_branch} exists", base[:12])]

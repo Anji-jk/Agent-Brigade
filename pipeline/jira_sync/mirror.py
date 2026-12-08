@@ -50,7 +50,7 @@ class _Mirror:
         if target.lower() in gone:
             said = (
                 f"Jira space {space} has no status named '{target}', so {key} cannot move there. "
-                f"Statuses are named in .env (JIRA_STATUS_*): {', '.join(self.names.all())}."
+                f"Statuses are named on the Projects page: {', '.join(self.names.all())}."
             )
             if not self.journal.has_note(said):
                 self.journal.log(key, "note", False, said)

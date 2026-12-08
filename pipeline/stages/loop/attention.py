@@ -47,8 +47,8 @@ def _setup(key: str, message: str) -> Attention:
         )
     else:
         fix = (
-            "Fix what the message names (a setting in .env, the project folder or its Git "
-            f"state), then resume {key}."
+            "Fix what the message names (a project setting or sign-in, the project folder or its "
+            f"Git state), then resume {key}."
         )
     return Attention(SETUP, f"{key} could not be set up: {message}", fix)
 

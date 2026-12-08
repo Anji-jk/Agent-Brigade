@@ -34,7 +34,7 @@ class PrepareError(RuntimeError):
 
 def project_root(settings: Settings) -> Path:
     if settings.project_path is None:
-        raise PrepareError("BRIGADE_PROJECT_PATH is empty in .env.")
+        raise PrepareError("This project has no folder: set it on the Projects page.")
     return repository_root(settings.project_path)
 
 

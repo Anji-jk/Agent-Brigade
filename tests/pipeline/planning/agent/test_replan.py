@@ -99,5 +99,5 @@ def test_a_plan_of_another_story_or_a_missing_run_is_named(tmp_path):
 def test_a_replan_needs_a_project(tmp_path):
     repo, settings, fake, first = first_plan(tmp_path)
     nowhere = settings.model_copy(update={"project_path": None})
-    with pytest.raises(PlanningError, match="BRIGADE_PROJECT_PATH is empty"):
+    with pytest.raises(PlanningError, match="has no folder"):
         replan_story(story(), nowhere, fake, first.run_id, "Docs first.")

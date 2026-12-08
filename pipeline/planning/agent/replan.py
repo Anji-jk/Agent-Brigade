@@ -31,7 +31,7 @@ def replan_story(
     if not changes:
         raise PlanningError("Say what should change: a re-plan needs your idea.")
     if settings.project_path is None:
-        raise PlanningError("BRIGADE_PROJECT_PATH is empty in .env.")
+        raise PlanningError("This project has no folder: set it on the Projects page.")
     try:
         root = repository_root(settings.project_path)
         previous = load_plan(root, previous_run_id)

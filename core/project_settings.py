@@ -14,9 +14,7 @@ from core.db import get_session, init_db, make_engine
 from core.db.models import Project, StoryRun
 from core.settings import Settings
 
-NO_PROJECT = (
-    "No project: BRIGADE_PROJECT_PATH is empty in .env and none was added on the Projects page."
-)
+NO_PROJECT = "No project yet: add one on the Projects page."
 
 # columns that fall back to the shared setting when empty: column -> setting
 OPTIONAL = {

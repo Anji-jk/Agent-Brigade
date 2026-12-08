@@ -1,4 +1,4 @@
-"""The build stages from the command line, for the project in .env:
+"""The build stages from the command line, for the project of the run or story key given:
 
 python -m pipeline.stages prepare <run_id>
     story branch, story worktree, the plan's setup lines, then the baseline checks
@@ -27,7 +27,7 @@ python -m pipeline.stages merge <run_id> <KEY> [--number N]
 python -m pipeline.stages retry <run_id> <KEY>
     the next attempt of a Failed sub-task, in a fresh worktree from the story tip, with the
     feedback of the failed one: build, check, test and judge (spends money). At most
-    BRIGADE_MAX_RETRIES retries (.env)
+    the project's number of retries
 python -m pipeline.stages story <run_id>
     the whole story: every task built, merged and retried until none can move, up to
     BRIGADE_MAX_PARALLEL tasks at once when the plan allows it (spends money, within each task's
@@ -40,7 +40,7 @@ python -m pipeline.stages loop <run_id>
 python -m pipeline.stages jira-mirror <run_id>
     make Jira show where a finished run ended (statuses, labels, comments), from its story
     report. The build does this itself after every step; use this when Jira was unreachable or
-    a status name was wrong (JIRA_STATUS_* in .env). Writes only to Jira; no agent, no cost
+    a status name was wrong (Projects page). Writes only to Jira; no agent, no cost
 python -m pipeline.stages rows <run_id>
     the sub_tasks, attempts, agent_runs and checks rows the builds of this run wrote
 python -m pipeline.stages clean <run_id> [--discard]

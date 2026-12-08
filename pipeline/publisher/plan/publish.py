@@ -17,6 +17,7 @@ import sys
 from dataclasses import replace
 from typing import Any
 
+from core.project_settings import ProjectError, command_settings
 from core.settings import get_settings
 from core.trackers.errors import TrackerError
 from core.trackers.jira.backlog import read_backlog
@@ -122,7 +123,8 @@ def _last_plan(session: str) -> Plan | None:
 
 
 def _create(plan: Plan) -> int:
-    settings = get_settings()
+    key = plan.stories[0].epic if plan.stories else plan.updates[0].story
+    settings = command_settings(get_settings(), issue_key=key)
     client = JiraClient.from_settings(settings)
     try:
         space = settings.jira_project_key
@@ -158,7 +160,11 @@ def main(argv: list[str] | None = None) -> int:
     if not args.yes:
         print("\nDry run: nothing created. Add --yes to create these in Jira.")
         return 0
-    return _create(plan)
+    try:
+        return _create(plan)
+    except (ProjectError, TrackerError) as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":

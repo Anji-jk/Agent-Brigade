@@ -70,7 +70,7 @@ def sync_board(
     Jira is read completely before the first write, so a Jira error changes nothing.
     """
     if not space:
-        raise SyncError("JIRA_PROJECT_KEY is empty in .env: no Jira space to sync.")
+        raise SyncError("This project has no Jira key: no Jira space to sync.")
     items = board_items(client, space)
     stamp = now().replace(tzinfo=None)  # the database keeps UTC without a zone
     counts = replace_board(session, project_id, items, stamp)

@@ -2,6 +2,8 @@ import json
 
 import pytest
 
+from core.db import get_session, init_db, make_engine
+from core.settings import Settings
 from pipeline.publisher.agent import transcript
 from pipeline.publisher.agent.transcript import parse_transcript
 from pipeline.publisher.jira_copy.states import Facts
@@ -11,6 +13,7 @@ from pipeline.publisher.plan.publish import created_note, work_types
 from pipeline.publisher.plan.publish import publish as publish_plan
 from pipeline.publisher.plan.stale import basis_of
 from tests.doubles.jira import FakeJira
+from tests.doubles.projects import add_project
 from tests.pipeline.publisher.plan.plan_setup import plan as plan_json
 from tests.pipeline.publisher.plan.plan_setup import story, view
 
@@ -200,3 +203,26 @@ def test_the_command_creates_the_last_plan_of_the_chat_under_a_test_epic(command
     out = capsys.readouterr().out
     assert code == 0 and command.creates == 3
     assert "Created story SMT-100 under SMT-7" in out and "read back from Jira as planned" in out
+
+
+def test_the_command_creates_in_the_project_of_the_epic(tmp_path, monkeypatch):
+    config = Settings(_env_file=None, data_dir=tmp_path / "data")
+    engine = init_db(make_engine(config.db_path))
+    with get_session(engine) as session:
+        add_project(session, "Skills", tmp_path / "a", "SMT")
+        add_project(session, "Payroll", tmp_path / "b", "PAY")
+    engine.dispose()
+    used = []
+
+    class Stop(Exception):
+        pass
+
+    def connect(_cls, own):
+        used.append(own.jira_project_key)
+        raise Stop
+
+    monkeypatch.setattr(publish_module, "get_settings", lambda: config)
+    monkeypatch.setattr(publish_module.JiraClient, "from_settings", classmethod(connect))
+    with pytest.raises(Stop):
+        publish_module._create(plan(epic="PAY-1"))
+    assert used == ["PAY"]

@@ -91,8 +91,7 @@ class ContinueService:
         if not again:
             why = " ".join(skipped) or (
                 "No task is stopped, so there is nothing to continue. A Failed task is retried "
-                "only while it has attempts left (Retries on the Projects page, else "
-                "BRIGADE_MAX_RETRIES in .env)."
+                "only while it has attempts left (Retries on the Projects page)."
             )
             raise Conflict(f"Run {run_id}: {why}")
         if not budget_left:

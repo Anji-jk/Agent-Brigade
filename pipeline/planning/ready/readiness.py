@@ -64,7 +64,12 @@ def run_checks(story: Story, settings: Settings) -> StoryCheck:
     folder = settings.project_path
     if folder is None:
         checks.append(
-            Check("Checkout", FAILED, "A project folder is set", "BRIGADE_PROJECT_PATH is empty.")
+            Check(
+                "Checkout",
+                FAILED,
+                "A project folder is set",
+                "Set the folder on the Projects page.",
+            )
         )
     else:
         checks += check_checkout(folder, settings.base_branch)

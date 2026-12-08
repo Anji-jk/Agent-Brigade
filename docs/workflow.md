@@ -88,7 +88,7 @@ Three rules hold everywhere:
 
 | Table | Holds |
 | --- | --- |
-| `projects` | Each project: name, folder, base branch, Jira key, and its own status names, limits and docs folder (empty uses `.env`) |
+| `projects` | Each project: name, folder, base branch, Jira key, and its own Jira site, status names, limits and docs folder (empty uses the shared default) |
 | `tracker_items` | The copy of Jira: key, type, parent, summary, status, when synced |
 | `chat_sessions` | Publisher chats and their Claude session ids |
 | `publish_records` | What was proposed, when it was confirmed, which keys were created |
@@ -163,9 +163,9 @@ python -m uvicorn backend.main:create_app --factory --port 8000
    "Brigade cannot start. Fix these settings in .env".
 2. The data folders and the database are created. A newer version **adds** columns. A database
    with the old number ids is converted once, after a copy is saved as `brigade-before-ids.db`.
-3. If there is no project yet, the one in `.env` is written to `projects`. Its name is
-   `BRIGADE_PROJECT_NAME`, else the repository name, the folder name or the Jira key. After that
-   projects are added and edited on the Projects page, and `.env` does not overwrite them.
+3. Projects are added and edited on the Projects page. An older `.env` that still names a project
+   folder creates the first one when there is none: its name is `BRIGADE_PROJECT_NAME`, else the
+   repository name, the folder name or the Jira key. `.env` never overwrites a saved project.
 4. **Recovery:** any run still marked `planning` is marked `failed` with "Brigade stopped while
    this run was planning. Plan the story again."
 5. The API is served under `/api` and the page at `/`.
@@ -342,7 +342,7 @@ where it stopped.
 5. Results are saved to `build/prepare.json`.
 
 Commands run through the shell; the last 4,000 characters of output are kept; a timeout
-(`BRIGADE_TEST_TIMEOUT`) kills the whole process tree.
+(the project's Command timeout) kills the whole process tree.
 
 The base commit is the one recorded **at planning time**. Commits added to your base branch later
 are not in the story branch.
@@ -376,11 +376,11 @@ For each task, in this order:
 6. A Continue request: resume the same attempt.
 7. Newest attempt is `done`: merge it.
 8. Newest attempt is `failed`: start a new attempt while attempts are left
-   (1 + `BRIGADE_MAX_RETRIES` + any you added), else **Failed**.
+   (1 + the project's Retries + any you added), else **Failed**.
 9. Any other finished outcome: **Needs a person**. It is not retried automatically.
 10. Never built: start it.
 
-**A task starts only when:** a parallel slot is free (`BRIGADE_MAX_PARALLEL`), its dependencies
+**A task starts only when:** a parallel slot is free (the project's Tasks at once), its dependencies
 are merged, no running or not yet merged task may touch the same files, and, if it is not
 parallel-safe, nothing else is running.
 
@@ -610,7 +610,7 @@ python -m pipeline.stages clean <run_id>
 ### 13.1 Automatic retry
 
 A `failed` attempt is not repaired in place. The next one is a fresh worktree from the story tip,
-told why the last one failed. `BRIGADE_MAX_RETRIES` (default 2) means three attempts in total.
+told why the last one failed. Retries 2, the default, means three attempts in total.
 `needs_review` is **not** retried automatically.
 
 ### 13.2 The buttons
@@ -673,7 +673,7 @@ again.
 
 ## 14. How Jira is kept in step
 
-Only when `BRIGADE_JIRA_SYNC=true` and Jira is configured. It runs in a background thread and
+Only when the project has Update Jira during builds on and Jira is configured. It runs in a background thread and
 **never stops a build**.
 
 | In Brigade | In Jira |
@@ -688,7 +688,7 @@ Only when `BRIGADE_JIRA_SYNC=true` and Jira is configured. It runs in a backgrou
 | Any task failed | Story In Review, label `brigade-error` |
 | Epic | Moved only from To Do to In Progress |
 
-Status names come from `JIRA_STATUS_*`. A missing status is noted once. Brigade never deletes
+Status names come from the project's settings. A missing status is noted once. Brigade never deletes
 anything in Jira. If Jira was unreachable, catch up with:
 
 ```powershell
@@ -797,8 +797,8 @@ Not built: pushing, pull requests and a GitHub tracker. `BRIGADE_GITHUB_TOKEN` a
 
 Exit codes of `pipeline.stages`: 0 done, 1 refused, 2 something failed.
 
-A command with a run id or a story key works in that project. `python -m core.trackers.jira sync`
-takes the project number from `BRIGADE_PROJECT_ID` when there are several.
+A command with a run id or a story key works in that project. `python -m core.trackers.jira check` and
+`sync` take the project number from `BRIGADE_PROJECT_ID` when there are several.
 
 ### HTTP API (all under `/api`)
 

@@ -114,7 +114,7 @@ def test_the_only_project_is_the_choice(session, base):
 
 def test_no_project_at_all(session, base):
     empty = base.model_copy(update={"project_path": None})
-    with pytest.raises(ProjectError, match="BRIGADE_PROJECT_PATH is empty"):
+    with pytest.raises(ProjectError, match="No project yet"):
         find_project(session, empty, None)
 
 

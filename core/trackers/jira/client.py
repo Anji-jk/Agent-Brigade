@@ -59,10 +59,11 @@ class JiraClient(JiraWrites):
 
     @classmethod
     def from_settings(cls, settings: Settings) -> "JiraClient":
+        if not settings.jira_site_url:
+            raise JiraError("This project has no Jira site: add it on the Projects page.")
         missing = [
             name
             for name, value in (
-                ("JIRA_SITE_URL", settings.jira_site_url),
                 ("JIRA_EMAIL", settings.jira_email),
                 ("JIRA_API_TOKEN", settings.jira_api_token.get_secret_value()),
             )

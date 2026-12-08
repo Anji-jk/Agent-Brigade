@@ -52,7 +52,7 @@ def check_story_key(key: str, space: str | None = None) -> str:
         raise StoryError(f"{key or '(empty)'} is not a Jira key such as SMT-9.")
     if space and key.split("-")[0] != space.upper():
         raise StoryError(
-            f"{key} is not in the Jira space {space.upper()} (JIRA_PROJECT_KEY in .env)."
+            f"{key} is not in the Jira space {space.upper()} (the project's Jira key)."
         )
     return key
 

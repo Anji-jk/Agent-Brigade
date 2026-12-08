@@ -1,7 +1,8 @@
 """Catch the board up from a finished run's story report (the jira-mirror command).
 
 For a run whose Jira calls failed while it ran (Jira was down, a status was missing and has
-been fixed in .env): the report says where every task ended, and the mirror makes Jira match.
+been fixed on the Projects page): the report says where every task ended, and the mirror makes
+Jira match.
 """
 
 import json
@@ -37,8 +38,8 @@ def catch_up(
     sync = make_sync(settings, folder, run_id, plan, init_db(engine), client)
     if sync is None:
         raise BuildError(
-            "Jira is not used for this run: BRIGADE_JIRA_SYNC is off, or JIRA_SITE_URL, "
-            "JIRA_EMAIL and JIRA_API_TOKEN are not set in .env."
+            "Jira is not used for this run: Update Jira during builds is off or the project has "
+            "no Jira site (Projects page), or JIRA_EMAIL and JIRA_API_TOKEN are not set in .env."
         )
     tasks = {
         key: TaskOutcome(

@@ -3,12 +3,14 @@ import json
 import pytest
 from pydantic import SecretStr
 
+from core.db import get_session, init_db, make_engine
 from core.settings import Settings
 from pipeline.publisher.agent import chat as chat_module
 from pipeline.publisher.agent.chat import ChatError, PublisherChat
 from pipeline.publisher.plan.guard import ALLOWED_COMMANDS
 from pipeline.runner.agent_types import AgentError, AgentReply
 from tests.doubles.jira import SITE, FakeJira
+from tests.doubles.projects import add_project
 
 SESSION = "11111111-2222-3333-4444-555555555555"
 CRITERIA = "Acceptance criteria:\n- done"
@@ -141,3 +143,24 @@ def test_empty_or_huge_messages_are_refused(jira, message):
     with pytest.raises(ChatError):
         make_chat(jira, runner).send(message)
     assert runner.requests == []
+
+
+def test_the_command_works_with_the_project_of_the_projects_page(tmp_path, monkeypatch):
+    config = Settings(_env_file=None, data_dir=tmp_path / "data")
+    engine = init_db(make_engine(config.db_path))
+    with get_session(engine) as session:
+        add_project(session, "Payroll", tmp_path, "PAY")
+    engine.dispose()
+    used = []
+
+    class Stop:
+        def __init__(self, own, runner):
+            used.append(own.jira_project_key)
+
+        def send(self, message, session_id):
+            raise chat_module.ChatError("stop here")
+
+    monkeypatch.setattr(chat_module, "get_settings", lambda: config)
+    monkeypatch.setattr(chat_module, "PublisherChat", Stop)
+    assert chat_module.main(["hello"]) == 1
+    assert used == ["PAY"]

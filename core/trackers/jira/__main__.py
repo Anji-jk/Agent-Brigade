@@ -4,8 +4,8 @@ python -m core.trackers.jira              check the connection and list the epic
 python -m core.trackers.jira story KEY    read one story with its sub-tasks (read-only)
 python -m core.trackers.jira sync         copy a project's board into tracker_items
 
-The check reads the space in .env. A story is read with the space of its project. With several
-projects, sync needs BRIGADE_PROJECT_ID (the number of the project).
+A story is read with the space of its project. With several projects, check and sync need
+BRIGADE_PROJECT_ID (the number of the project).
 """
 
 import argparse
@@ -32,7 +32,7 @@ def check(client: JiraClient, settings: Settings) -> list[str]:
     lines = [f"Connected to {client.site_url} as {me.get('displayName', '?')}"]
     key = settings.jira_project_key
     if not key:
-        return [*lines, "JIRA_PROJECT_KEY is empty in .env: no space to read."]
+        return [*lines, "This project has no Jira key: no space to read."]
     project = client.project(key)
     lines.append(f"Space {project.get('key')}: {project.get('name')}")
     epics = client.epics(key)
@@ -47,7 +47,7 @@ def story(client: JiraClient, settings: Settings, key: str) -> list[str]:
 
 
 def synced_project(settings: Settings) -> Settings:
-    """The settings of the project `sync` copies: BRIGADE_PROJECT_ID's, or the only one's."""
+    """The settings of the project check and sync read: BRIGADE_PROJECT_ID's, or the only one's."""
     engine = init_db(make_engine(settings.db_path))
     try:
         with get_session(engine) as session:
@@ -87,10 +87,8 @@ def main(argv: list[str] | None = None) -> int:
         # each project may be on its own Jira site, so connect with the project's settings
         if args.command == "story":
             own = command_settings(settings, issue_key=args.key)
-        elif args.command == "sync":
-            own = synced_project(settings)
         else:
-            own = settings
+            own = synced_project(settings)
         client = JiraClient.from_settings(own)
         try:
             if args.command == "story":
@@ -98,7 +96,7 @@ def main(argv: list[str] | None = None) -> int:
             elif args.command == "sync":
                 lines = sync(client, settings)
             else:
-                lines = check(client, settings)
+                lines = check(client, own)
         finally:
             client.close()
     except (TrackerError, ProjectError) as exc:

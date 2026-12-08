@@ -1,8 +1,14 @@
 """A project's own Jira site: which addresses are saved, and when the site is fixed."""
 
 import pytest
+from fastapi.testclient import TestClient
 
+from backend.main import create_app
+from core.db import get_session
 from tests.backend.projects.test_projects_api import add, body, give_a_run, world  # noqa: F401
+from tests.backend.test_app import make_settings
+from tests.doubles.projects import add_project
+from tests.pipeline.workspace.repo import make_repo
 
 SHARED = "https://x.atlassian.net"  # JIRA_SITE_URL in these tests
 OWN = "https://pay.atlassian.net"
@@ -61,3 +67,30 @@ def test_the_site_can_change_while_the_project_has_no_work(world):  # noqa: F811
     client, tmp_path = world
     made = add(client, tmp_path, jira_site_url="https://pya.atlassian.net").json()
     assert edit(client, made, jira_site_url=OWN).json()["jira_site_url"] == OWN
+
+
+@pytest.fixture
+def no_shared_site(tmp_path):
+    """.env names no Jira site, as .env.example does not."""
+    settings = make_settings(tmp_path, jira_site_url="", project_path=None)
+    with TestClient(create_app(settings)) as client:
+        yield client, tmp_path
+
+
+def test_without_a_shared_site_every_project_names_its_own(no_shared_site):
+    client, tmp_path = no_shared_site
+    folder = make_repo(tmp_path / "pay")
+    refused = client.post("/api/projects", json=body(folder))
+    assert refused.status_code == 400 and "Jira site" in refused.json()["detail"]
+    made = client.post("/api/projects", json=body(folder, jira_site_url=OWN))
+    assert made.status_code == 201, made.text
+
+
+def test_a_project_with_work_and_no_site_can_be_given_one(no_shared_site):
+    client, tmp_path = no_shared_site
+    folder = make_repo(tmp_path / "pay")
+    with get_session(client.app.state.engine) as session:
+        made = add_project(session, "Payroll", folder, "PAY").id
+    give_a_run(client, made, "PAY-1")
+    sent = body(folder, jira_site_url=OWN)
+    assert client.put(f"/api/projects/{made}", json=sent).status_code == 200

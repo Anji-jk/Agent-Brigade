@@ -36,7 +36,8 @@ def step_result(result: CommandResult) -> StepResult:
         status = FAILED
     tail = result.output_tail
     if result.timed_out:
-        tail += f"\nStopped: it did not finish in {round(result.seconds)}s (BRIGADE_TEST_TIMEOUT)."
+        seconds = round(result.seconds)
+        tail += f"\nStopped: it did not finish in {seconds}s (Command timeout, Projects page)."
     return StepResult(line, status, result.exit_code, round(result.seconds, 1), tail)
 
 

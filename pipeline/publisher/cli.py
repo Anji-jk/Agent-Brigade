@@ -1,11 +1,11 @@
-"""The Publisher agent's only tool: read-only Jira lookups in the space named in .env.
+"""The Publisher agent's only tool: read-only Jira lookups in the project's space.
 
     python -m pipeline.publisher.cli epics
     python -m pipeline.publisher.cli epic --key SMT-4
     python -m pipeline.publisher.cli search --text "training"
 
 Prints JSON. Nothing here creates, edits or deletes: the server creates the confirmed plan
-(the "Confirm and create" step). The space always comes from .env; the agent cannot choose
+(the "Confirm and create" step). The space always comes from the project; the agent cannot choose
 another one, and `epic` reads Epics of that space only.
 """
 
@@ -152,7 +152,10 @@ def run(
         return 1, {"ok": False, "error": str(exc)}
     space = settings.jira_project_key
     if not space:
-        return 1, {"ok": False, "error": "JIRA_PROJECT_KEY is empty in .env."}
+        return 1, {
+            "ok": False,
+            "error": "This project has no Jira key: set it on the Projects page.",
+        }
 
     try:
         client = client_factory(settings)

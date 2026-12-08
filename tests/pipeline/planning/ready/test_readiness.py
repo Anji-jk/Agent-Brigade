@@ -107,7 +107,7 @@ def test_not_a_repository(tmp_path):
 def test_unknown_base_branch(tmp_path):
     repo = make_repo(tmp_path / "proj")
     (only,) = r.check_checkout(repo, "develop")
-    assert only.status == r.FAILED and "BRIGADE_BASE_BRANCH" in only.detail
+    assert only.status == r.FAILED and "base branch" in only.detail
 
 
 def test_uncommitted_changes_and_another_branch(tmp_path):

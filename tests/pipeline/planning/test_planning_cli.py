@@ -63,7 +63,7 @@ def test_show_prints_a_saved_plan_and_names_a_missing_one(tmp_path, monkeypatch,
 def test_show_needs_a_project(tmp_path, monkeypatch, capsys):
     use(monkeypatch, make_settings(tmp_path))
     assert cli.main(["show", "run-1"]) == 1
-    assert "BRIGADE_PROJECT_PATH is empty" in capsys.readouterr().err
+    assert "has no folder" in capsys.readouterr().err
 
 
 def test_plan_takes_a_budget(tmp_path, monkeypatch, capsys, jira):

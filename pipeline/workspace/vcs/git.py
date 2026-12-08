@@ -25,7 +25,7 @@ def validate_base_ref(base_ref: str) -> str:
         or ".." in base_ref
         or base_ref.endswith(("/", ".lock"))
     ):
-        raise GitError(f"Invalid base branch: {base_ref!r} (BRIGADE_BASE_BRANCH in .env).")
+        raise GitError(f"Invalid base branch: {base_ref!r} (the project's base branch).")
     return base_ref
 
 
@@ -56,7 +56,7 @@ def run_git(folder: Path, *args: str, timeout: int = GIT_TIMEOUT_SECONDS) -> str
 def repository_root(folder: Path) -> Path:
     """The top folder of the Git repository that holds `folder`."""
     if not Path(folder).is_dir():
-        raise GitError(f"{folder} is not a folder (BRIGADE_PROJECT_PATH in .env).")
+        raise GitError(f"{folder} is not a folder (the project's folder on the Projects page).")
     try:
         top = run_git(Path(folder), "rev-parse", "--show-toplevel")
     except GitError as exc:

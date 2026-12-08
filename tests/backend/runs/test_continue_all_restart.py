@@ -36,7 +36,7 @@ def test_with_a_retry_left_a_new_loop_is_started_to_retry_it(tmp_path):
     assert reply.status_code == 200
     body = reply.json()
     assert body["loop_started"] is True and body["continuing"] == ["SMT-62"]
-    assert "retr" in body["detail"].lower() and "BRIGADE_MAX_RETRIES" not in body["detail"]
+    assert "retr" in body["detail"].lower() and "attempts left" not in body["detail"]
     assert launcher.calls == [RUN]
 
 
@@ -46,7 +46,8 @@ def test_with_no_retry_left_it_says_why_and_starts_nothing(tmp_path):
         reply = post(client)
     assert reply.status_code == 409
     assert "no task is stopped" in reply.json()["detail"].lower()
-    assert "BRIGADE_MAX_RETRIES" in reply.json()["detail"]
+    assert "Retries on the Projects page" in reply.json()["detail"]
+    assert "BRIGADE_" not in reply.json()["detail"]
     assert launcher.calls == []
 
 

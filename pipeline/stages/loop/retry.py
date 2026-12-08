@@ -3,7 +3,7 @@
 An attempt that Failed (the checks, the Tester or the Reviewer found a defect, or it could not be
 merged) is not repaired in place. The next attempt is a fresh worktree from the story tip as it
 is now, and its Builder gets the feedback of the failed attempt: the judge's, or the merge's.
-A task has its first attempt and at most BRIGADE_MAX_RETRIES retries (.env); after that it is
+A task has its first attempt and at most the project's number of retries; after that it is
 Failed for good.
 """
 
@@ -79,7 +79,7 @@ def next_attempt_number(
     if attempt.number >= limit:
         raise BuildError(
             f"{key} has used all {limit} attempts (the first and {limit - 1} retries, "
-            "BRIGADE_MAX_RETRIES in .env and any a person added): it is Failed for good. The "
+            "Retries on the Projects page, and any a person added): it is Failed for good. The "
             "tasks that depend on it cannot start."
         )
     return attempt.number + 1

@@ -18,6 +18,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from core.project_settings import ProjectError, command_settings
 from core.settings import Settings, get_settings
 from core.trackers.errors import TrackerError
 from core.trackers.jira.backlog import read_backlog
@@ -109,7 +110,7 @@ class PublisherChat:
             raise ChatError(f"The message is longer than {MAX_MESSAGE_CHARS} characters.")
         space = self._settings.jira_project_key
         if not space:
-            raise ChatError("JIRA_PROJECT_KEY is empty in .env.")
+            raise ChatError("This project has no Jira key: set it on the Projects page.")
 
         resume = session_id is not None
         reading = Reading(
@@ -211,10 +212,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--session", help="continue the chat with this Claude session id")
     args = parser.parse_args(argv)
 
-    chat = PublisherChat(get_settings(), ClaudeCliRunner())
     try:
+        chat = PublisherChat(command_settings(get_settings()), ClaudeCliRunner())
         turn = chat.send(args.message, args.session)
-    except (ChatError, AgentError, TrackerError) as exc:
+    except (ChatError, AgentError, TrackerError, ProjectError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
 
