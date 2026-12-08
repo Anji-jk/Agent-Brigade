@@ -17,7 +17,7 @@ from sqlalchemy import Engine
 
 from backend.schemas.run_control import StopAllOut, TaskControlOut
 from backend.services.common.planning_types import Conflict, NotFound
-from backend.services.common.run_lookup import find_run, project_root
+from backend.services.common.run_lookup import open_run, project_root
 from core.db import get_session
 from core.db.repositories import merge_rows
 from core.runs import run_directory
@@ -81,9 +81,9 @@ class TaskControlService:
         )
 
     def stop_all(self, run_id: str) -> StopAllOut:
-        root = project_root(self._settings)
         with get_session(self._engine) as session:
-            find_run(session, self._settings, run_id)
+            settings = open_run(session, self._settings, run_id)[1]
+        root = project_root(settings)
         folder = run_directory(root, run_id)
         keys = self._plan_keys(root, run_id)
         running = [
@@ -103,9 +103,9 @@ class TaskControlService:
     # ---------- helpers ----------
 
     def _open(self, run_id: str, key: str) -> tuple[Path, Path]:
-        root = project_root(self._settings)
         with get_session(self._engine) as session:
-            find_run(session, self._settings, run_id)
+            settings = open_run(session, self._settings, run_id)[1]
+        root = project_root(settings)
         if key not in self._plan_keys(root, run_id):
             raise NotFound(f"Run {run_id} has no task {key}.")
         return root, run_directory(root, run_id)

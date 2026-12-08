@@ -71,7 +71,8 @@ class ResumeService(ContinueService):
             if not budget_left:
                 raise Conflict(f"The budget of run {run_id} is used up: raise it, then retry.")
             extra = extra_attempts.read(folder, key)
-            last = used_all_attempts(self._engine, run_id, key, self._settings.max_retries, extra)
+            retries = self._of(run_id).max_retries
+            last = used_all_attempts(self._engine, run_id, key, retries, extra)
             if last is None:
                 raise Conflict(f"{key} has attempts left: it is not Failed for good.")
             extra_attempts.grant(folder, key)
@@ -102,7 +103,7 @@ class ResumeService(ContinueService):
         root: Path, folder: Path,
     ) -> ContinueOut:  # fmt: skip
         try:
-            resume_ready(self._settings, run_id, key, number)
+            resume_ready(self._of(run_id), run_id, key, number)
         except BuildError as exc:
             raise Conflict(str(exc)) from None
         told = message.strip()

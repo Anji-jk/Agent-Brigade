@@ -20,7 +20,6 @@ from core.db import get_session, init_db
 from core.db.models import AgentRun, Attempt, SubTask
 from core.db.repositories import attempt_rows
 from core.db.repositories import story_runs as runs
-from core.db.repositories.projects import sync_env_project
 from core.runs import run_directory
 from core.settings import Settings
 from pipeline.control.signals import guidance
@@ -88,15 +87,12 @@ def _usage(reply: AgentReply) -> dict[str, Any]:
     }
 
 
-def _sub_task_id(
-    engine: Engine, settings: Settings, plan: dict[str, Any], task: dict[str, Any], run_id: str
-) -> int:
+def _sub_task_id(engine: Engine, plan: dict[str, Any], task: dict[str, Any], run_id: str) -> int:
     """The sub_tasks row for this task, made if needed. Refuses a run the database lacks."""
     by_id = {t["id"]: t.get("jira_key") or t["id"] for t in plan["tasks"]}
     waits_for = [by_id.get(i, i) for i in task.get("depends_on", [])]
     with get_session(engine) as session:
-        project = sync_env_project(session, settings)
-        story = runs.get_run(session, project.id, run_id) if project else None
+        story = runs.run_by_id(session, run_id)
         if story is None or story.status != runs.APPROVED:
             raise BuildError(f"Run {run_id} is not an approved run in the database: plan it first.")
         try:
@@ -148,6 +144,7 @@ def _start_rows(engine: Engine, sub_task_id: int, number: int, ready: Any) -> in
         )  # fmt: skip
         return attempt.id
 
+
 def _feedback(root: Path, run_id: str, key: str, number: int, resume: bool) -> str:
     earlier = previous_feedback(root, run_id, key, number)
     told = guidance.read(run_directory(root, run_id), key, number)
@@ -174,7 +171,7 @@ def build_attempt(
     plan = approved_plan(root, run_id)
     task = _task(plan, key)
     engine = init_db(engine)
-    sub_task_id = _sub_task_id(engine, settings, plan, task, run_id)
+    sub_task_id = _sub_task_id(engine, plan, task, run_id)
     log = AttemptLog(root, run_id, key, number)
     # A new Builder session changes what the Tester starts from.
     tester_snapshot_path(root, run_id, key, number).unlink(missing_ok=True)

@@ -13,7 +13,7 @@ from sqlalchemy import Engine, select
 
 from backend.schemas.run_control import RunLineOut, StartedOut, StoryLineOut
 from backend.services.common.planning_types import Conflict
-from backend.services.common.run_lookup import find_run, project_root
+from backend.services.common.run_lookup import open_run, project_root
 from core.db import get_session
 from core.db.models import TrackerItem
 from core.db.repositories import story_runs as runs
@@ -61,9 +61,9 @@ class RunControlService:
         self._one_start_at_a_time = threading.Lock()
 
     def start(self, run_id: str) -> StartedOut:
-        root = project_root(self._settings)
         with self._one_start_at_a_time, get_session(self._engine) as session:
-            row = find_run(session, self._settings, run_id)
+            row, settings = open_run(session, self._settings, run_id)
+            root = project_root(settings)
             if row.status != runs.APPROVED:
                 raise Conflict(f"Run {run_id} is {row.status}: only an approved plan is started.")
             try:

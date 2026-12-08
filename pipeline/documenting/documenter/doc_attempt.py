@@ -35,7 +35,7 @@ def open_attempt(
     root = project_root(settings)
     plan = approved_plan(root, run_id)
     task = find_task(plan, key)
-    sub_task_id = _sub_task_id(engine, settings, plan, task, run_id)
+    sub_task_id = _sub_task_id(engine, plan, task, run_id)
     log = AttemptLog(root, run_id, key, number)
     if resume:
         ready = resume_ready(settings, run_id, key, number)

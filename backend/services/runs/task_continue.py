@@ -18,7 +18,7 @@ from sqlalchemy import Engine
 
 from backend.schemas.run_control import ContinueOut
 from backend.services.common.planning_types import Conflict, NotFound
-from backend.services.common.run_lookup import find_run, project_root
+from backend.services.common.run_lookup import open_run, project_root
 from backend.services.runs.run_control import BRIGADE_FOLDER, Launcher
 from core.db import get_session
 from core.db.repositories import merge_rows
@@ -86,11 +86,13 @@ class ContinueService:
         again = []
         if build_state(folder, run_id, self._lines) == STOPPED:
             keys = self._plan_keys(root, run_id)
-            again = retryable_keys(self._engine, root, run_id, keys, self._settings.max_retries)
+            retries = self._of(run_id).max_retries
+            again = retryable_keys(self._engine, root, run_id, keys, retries)
         if not again:
             why = " ".join(skipped) or (
                 "No task is stopped, so there is nothing to continue. A Failed task is retried "
-                "only while it has attempts left (BRIGADE_MAX_RETRIES in .env)."
+                "only while it has attempts left (Retries on the Projects page, else "
+                "BRIGADE_MAX_RETRIES in .env)."
             )
             raise Conflict(f"Run {run_id}: {why}")
         if not budget_left:
@@ -107,12 +109,17 @@ class ContinueService:
 
     # ---------- helpers ----------
 
+    def _of(self, run_id: str) -> Settings:
+        """The settings of the run's project."""
+        with get_session(self._engine) as session:
+            return open_run(session, self._settings, run_id)[1]
+
     def _open(self, run_id: str) -> tuple[Path, Path, bool]:
         """(the project, the run's folder, is there budget left). Finds interrupted tasks first,
         so that a run whose loop died can be continued without anyone reading it before."""
-        root = project_root(self._settings)
         with get_session(self._engine) as session:
-            story = find_run(session, self._settings, run_id)
+            story, settings = open_run(session, self._settings, run_id)
+            root = project_root(settings)
             spent = sum(
                 agent.cost or 0.0
                 for task in rows_of_run(session, story.id)
@@ -160,7 +167,7 @@ class ContinueService:
             state = found[1].outcome if found else "missing"
             raise Conflict(f"Attempt {number} of {key} is {state}: it cannot be continued.")
         try:
-            resume_ready(self._settings, run_id, key, number)
+            resume_ready(self._of(run_id), run_id, key, number)
         except BuildError as exc:
             raise Conflict(str(exc)) from None
         return number, checkpoint.resume_stage(root, run_id, key, number)

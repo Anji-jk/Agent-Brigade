@@ -10,7 +10,6 @@ from pathlib import Path
 from typing import Any
 
 from sqlalchemy import Engine
-from sqlalchemy.orm import Session
 
 from backend.schemas.orchestrator import (
     AgentOut,
@@ -20,7 +19,7 @@ from backend.schemas.orchestrator import (
     ProgressOut,
     TaskOut,
 )
-from backend.services.common.run_lookup import find_run, project_root
+from backend.services.common.run_lookup import open_run, project_root
 from core.db import get_session
 from core.db.models import StoryRun
 from core.db.repositories.progress_rows import AttemptRows, TaskRows, rows_of_run
@@ -66,12 +65,11 @@ class ProgressService:
     # ---------- the state ----------
 
     def progress(self, run_id: str) -> ProgressOut:
-        root = self._root()
+        story, root = self._open(run_id)
         notice(
             self._engine, root, run_id, self._lines, quick=True
         )  # a dead loop's tasks become "stopped"
         with get_session(self._engine) as session:
-            story = self._story(session, run_id)
             rows = rows_of_run(session, story.id)
         plan = self._plan(root, run_id)
         tasks = [self._task(root, run_id, one, rows) for one in plan] if plan else []
@@ -172,17 +170,13 @@ class ProgressService:
     # ---------- the event feeds ----------
 
     def story_log(self, run_id: str, after: int, full: bool) -> dict[str, Any]:
-        root = self._root()
-        with get_session(self._engine) as session:
-            self._story(session, run_id)
+        _, root = self._open(run_id)
         return feed(sources.story_log_items(root, run_id), after, full=full)
 
     def attempt_events(
         self, run_id: str, key: str, number: int, source: str, after: int, full: bool
     ) -> dict[str, Any]:
-        root = self._root()
-        with get_session(self._engine) as session:
-            self._story(session, run_id)
+        _, root = self._open(run_id)
         items = sources.attempt_items(root, run_id, key, number, source)
         return {
             **feed(items, after, full=full),
@@ -191,18 +185,16 @@ class ProgressService:
 
     def stage_report(self, run_id: str, key: str, number: int, stage: str) -> dict[str, Any]:
         """What the agent of `stage` (build, test, judge) did, from its report."""
-        root = self._root()
-        with get_session(self._engine) as session:
-            self._story(session, run_id)
+        _, root = self._open(run_id)
         return reports.stage_report(root, run_id, key, number, stage)
 
     # ---------- helpers ----------
 
-    def _root(self) -> Path:
-        return project_root(self._settings)
-
-    def _story(self, session: Session, run_id: str) -> StoryRun:
-        return find_run(session, self._settings, run_id)
+    def _open(self, run_id: str) -> tuple[StoryRun, Path]:
+        """The run's row and the repository of its project."""
+        with get_session(self._engine) as session:
+            story, settings = open_run(session, self._settings, run_id)
+        return story, project_root(settings)
 
     @staticmethod
     def _plan(root: Path, run_id: str) -> list[dict]:
