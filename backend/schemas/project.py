@@ -60,6 +60,14 @@ class ProjectDefaultsOut(BaseModel):
     test_timeout: int
 
 
+class FolderIn(BaseModel):
+    start: str = ""  # where the window opens: what the field holds
+
+
+class FolderOut(BaseModel):
+    folder: str | None  # None when the window was closed without a choice
+
+
 class BranchesOut(BaseModel):
     branches: list[str]
 

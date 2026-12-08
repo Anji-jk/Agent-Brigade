@@ -5,8 +5,16 @@ from typing import TypeVar
 
 from fastapi import APIRouter, HTTPException, Request
 
-from backend.schemas.project import BranchesOut, ProjectDefaultsOut, ProjectIn, ProjectOut
+from backend.schemas.project import (
+    BranchesOut,
+    FolderIn,
+    FolderOut,
+    ProjectDefaultsOut,
+    ProjectIn,
+    ProjectOut,
+)
 from backend.services.common.planning_types import PlanningServiceError
+from backend.services.projects.folder_picker import pick_folder
 from backend.services.projects.projects import ProjectService
 from pipeline.workspace.vcs.git import GitError
 
@@ -40,6 +48,12 @@ def add_project(data: ProjectIn, request: Request) -> ProjectOut:
 @router.put("/projects/{project_id}")
 def edit_project(project_id: int, data: ProjectIn, request: Request) -> ProjectOut:
     return ProjectOut.model_validate(run(lambda: service(request).update(project_id, data)))
+
+
+@router.post("/projects/folder")
+def choose_folder(data: FolderIn) -> FolderOut:
+    """Opens the computer's folder window and waits for the choice."""
+    return FolderOut(folder=run(lambda: pick_folder(data.start)))
 
 
 @router.get("/projects/branches")

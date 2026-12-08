@@ -14,8 +14,9 @@ Brigade.projectsTab = (function () {
   const TEXTS = ["status_todo", "status_in_progress", "status_in_review", "status_done", "status_error"];
   const NUMBERS = ["max_retries", "max_parallel", "test_timeout"];
   const DEFAULTED = ["docs_dir", "jira_site_url"]; // also empty for the .env value
-  // editing: the project shown, or null while adding one; open: the fields take typing
-  const s = { editing: null, open: true, defaults: {}, needle: "", syncTouched: false, ready: false };
+  // editing: the project shown, or null while adding one; open: the fields take typing;
+  // shown: moves with every form drawn, so a late folder answer is not written into another one
+  const s = { editing: null, open: true, defaults: {}, needle: "", syncTouched: false, ready: false, shown: 0 };
 
   const field = (name) => $("pj-" + name);
   const saved = () => Brigade.projects.list().find((p) => p.id === s.editing) || null;
@@ -70,6 +71,7 @@ Brigade.projectsTab = (function () {
     s.editing = id;
     s.open = id === null || Boolean(open);
     s.syncTouched = false;
+    s.shown += 1;
     const project = saved();
     const value = (name) => (project && project[name] !== null ? project[name] : "");
     for (const name of ["name", "local_path", "jira_key", ...DEFAULTED, ...TEXTS, ...NUMBERS]) field(name).value = value(name);
@@ -80,6 +82,26 @@ Brigade.projectsTab = (function () {
     say("");
     loadBranches(value("local_path"), value("base_branch"));
     paintList();
+  }
+
+  /** The folder window of this computer (the server opens it: a page cannot read full paths). */
+  async function browse() {
+    const asked = s.shown;
+    const button = $("pj-browse");
+    button.disabled = true;
+    say("Choose the folder in the window that opened. It may be behind the browser.");
+    try {
+      const { folder } = await api("POST", "/api/projects/folder", { start: field("local_path").value.trim() });
+      if (asked !== s.shown) return;
+      say("");
+      if (!folder) return;
+      field("local_path").value = folder;
+      loadBranches(folder, "");
+    } catch (error) {
+      if (asked === s.shown) say(error.message, true);
+    } finally {
+      button.disabled = false;
+    }
   }
 
   function paintMode(project) {
@@ -148,6 +170,7 @@ Brigade.projectsTab = (function () {
       field("name").focus();
     });
     $("pj-cancel").addEventListener("click", () => show(s.editing));
+    $("pj-browse").addEventListener("click", browse);
     $("pj-fold").addEventListener("click", toggleList);
     if (recall("brigade.projectList") === "closed") toggleList();
     $("pj-search").addEventListener("input", (event) => {

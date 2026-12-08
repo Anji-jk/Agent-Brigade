@@ -53,6 +53,11 @@
 .pj-box .icon { flex: none; width: 17px; height: 17px; color: #7a24e0; }
 .pj-box input, .pj-box select { flex: 1; min-width: 0; border: 0; background: transparent; font: inherit; outline: 0; }
 
+.pj-browse { flex: none; padding: 3px 11px; border: 1px solid #b640f2; border-radius: 8px; background: #fff; color: #6a14b8; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.pj-browse:disabled { opacity: 0.55; cursor: default; }
+.pj-fields:disabled .pj-browse { display: none; }
+.pj-box:has(.pj-browse) { padding-right: 5px; }
+
 .pj-switch { display: flex; align-items: center; gap: 10px; height: 36px; }
 .pj-switch input { position: absolute; opacity: 0; width: 44px; height: 24px; margin: 0; cursor: pointer; }
 .pj-switch i { position: relative; width: 44px; height: 24px; border-radius: 999px; background: var(--bar-track); pointer-events: none; }
