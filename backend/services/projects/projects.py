@@ -93,7 +93,7 @@ class ProjectService:
         if any(p.jira_key == key for p in others):
             raise Conflict(f"The Jira key {key} already belongs to another project.")
         root = _repository(data.local_path)
-        if any(p.local_path and Path(p.local_path).resolve() == root for p in others):
+        if any(p.local_path and _root_of(p.local_path) == root for p in others):
             raise Conflict("That folder already belongs to another project.")
         branch = data.base_branch.strip()
         if commit_of(root, f"refs/heads/{branch}") is None:
@@ -128,7 +128,7 @@ class ProjectService:
             raise Conflict(
                 f"The Jira key cannot change: this project already has work under {row.jira_key}."
             )
-        if Path(row.local_path).resolve() != root and has(StoryRun):
+        if _root_of(row.local_path) != root and has(StoryRun):
             raise Conflict("The folder cannot change: this project already has runs in it.")
 
 
@@ -140,3 +140,11 @@ def _repository(folder: str) -> Path:
         return repository_root(path)
     except GitError:
         raise PlanningServiceError(f"{folder} is not inside a Git repository.") from None
+
+
+def _root_of(saved: str) -> Path:
+    """The repository a saved folder is in (.env may name a folder inside it); else the folder."""
+    try:
+        return _repository(saved)
+    except PlanningServiceError:
+        return Path(saved).resolve()
