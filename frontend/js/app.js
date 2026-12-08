@@ -39,6 +39,7 @@ function showTab() {
   for (const link of document.querySelectorAll("#tabs a")) {
     link.classList.toggle("active", link.dataset.tab === current);
   }
+  if (current === "projects") Brigade.projectsTab.open();
 }
 
 async function getJson(url) {

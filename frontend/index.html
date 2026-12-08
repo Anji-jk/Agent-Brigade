@@ -126,10 +126,11 @@
               <span class="pj-sign"><svg class="icon"><use href="#i-code" /></svg></span>
               <div>
                 <h1 id="pj-title">Add Project</h1>
-                <p>Configure your project details and set up the execution plan.</p>
+                <p id="pj-sub">Configure your project details and set up the execution plan.</p>
               </div>
             </header>
 
+            <fieldset class="pj-fields" id="pj-fields">
             <section class="pj-card-box">
               <h2>Project Details</h2>
               <div class="pj-grid">
@@ -192,12 +193,14 @@
                 </div>
               </div>
             </section>
+            </fieldset>
 
             <p class="pj-note">The Jira email and token stay in .env, so that account must be able to open every project's site.</p>
             <footer class="pj-end">
               <p class="pj-message" id="pj-message" role="status" hidden></p>
               <div class="pj-foot">
                 <button type="button" class="pj-cancel" id="pj-cancel">&larr; Cancel</button>
+                <button type="button" class="btn btn-primary" id="pj-edit" hidden>Update Project</button>
                 <button type="submit" class="btn btn-primary" id="pj-save">Save Project &rarr;</button>
               </div>
             </footer>

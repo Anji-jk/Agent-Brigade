@@ -2,6 +2,8 @@
 /*
  * The Projects tab: the list of projects and the form that adds or edits one. Talks to
  * /api/projects (backend/api/projects.py), which checks the folder, the branch and the Jira key.
+ * The tab opens on an empty form. A project picked from the list is read-only until
+ * Update Project is pressed.
  * An empty status name or limit is sent as null: the default from .env then applies, and the
  * field shows that default as its placeholder.
  */
@@ -12,8 +14,8 @@ Brigade.projectsTab = (function () {
   const TEXTS = ["status_todo", "status_in_progress", "status_in_review", "status_done", "status_error"];
   const NUMBERS = ["max_retries", "max_parallel", "test_timeout"];
   const DEFAULTED = ["docs_dir", "jira_site_url"]; // also empty for the .env value
-  // editing: the project's id, or null while adding one
-  const s = { editing: null, defaults: {}, needle: "", syncTouched: false };
+  // editing: the project shown, or null while adding one; open: the fields take typing
+  const s = { editing: null, open: true, defaults: {}, needle: "", syncTouched: false, ready: false };
 
   const field = (name) => $("pj-" + name);
   const saved = () => Brigade.projects.list().find((p) => p.id === s.editing) || null;
@@ -34,7 +36,7 @@ Brigade.projectsTab = (function () {
     const words = el("span", "pj-words");
     words.append(el("b", "", project.name), state);
     button.append(icon("code"), words, el("span", "pj-id", "PRO-" + project.id));
-    button.addEventListener("click", () => edit(project.id));
+    button.addEventListener("click", () => show(project.id));
     item.append(button);
     return item;
   }
@@ -63,8 +65,10 @@ Brigade.projectsTab = (function () {
     field("base_branch").value = chosen || (names.includes("main") ? "main" : names[0] || "");
   }
 
-  function edit(id) {
+  /** The form for `id`, read-only unless `open`; an empty form to add one when `id` is null. */
+  function show(id, open) {
     s.editing = id;
+    s.open = id === null || Boolean(open);
     s.syncTouched = false;
     const project = saved();
     const value = (name) => (project && project[name] !== null ? project[name] : "");
@@ -72,10 +76,22 @@ Brigade.projectsTab = (function () {
     const sync = project && project.jira_sync !== null ? project.jira_sync : s.defaults.jira_sync;
     field("jira_sync").checked = Boolean(sync);
     paintSync();
-    $("pj-title").textContent = project ? "Edit Project" : "Add Project";
+    paintMode(project);
     say("");
     loadBranches(value("local_path"), value("base_branch"));
     paintList();
+  }
+
+  function paintMode(project) {
+    $("pj-fields").disabled = !s.open;
+    $("pj-edit").hidden = s.open;
+    $("pj-cancel").hidden = !s.open;
+    $("pj-save").hidden = !s.open;
+    $("pj-save").textContent = project ? "Save Changes →" : "Save Project →";
+    $("pj-title").textContent = !project ? "Add Project" : s.open ? "Edit Project" : project.name;
+    $("pj-sub").textContent = s.open
+      ? "Configure your project details and set up the execution plan."
+      : "Press Update Project to change these settings.";
   }
 
   const paintSync = () => ($("pj-sync-word").textContent = field("jira_sync").checked ? "Yes" : "No");
@@ -109,7 +125,7 @@ Brigade.projectsTab = (function () {
       const url = s.editing === null ? "/api/projects" : "/api/projects/" + s.editing;
       const project = await api(s.editing === null ? "POST" : "PUT", url, data);
       await Brigade.projects.load(); // every tab's dropdown gets the new list
-      edit(project.id);
+      show(project.id);
       say("Saved " + project.name + ".");
     } catch (error) {
       say(error.message, true);
@@ -126,8 +142,12 @@ Brigade.projectsTab = (function () {
 
   async function init() {
     $("pj-form").addEventListener("submit", save);
-    $("pj-add").addEventListener("click", () => edit(null));
-    $("pj-cancel").addEventListener("click", () => edit(s.editing === null ? Brigade.projects.current() : s.editing));
+    $("pj-add").addEventListener("click", () => show(null));
+    $("pj-edit").addEventListener("click", () => {
+      show(s.editing, true);
+      field("name").focus();
+    });
+    $("pj-cancel").addEventListener("click", () => show(s.editing));
     $("pj-fold").addEventListener("click", toggleList);
     if (recall("brigade.projectList") === "closed") toggleList();
     $("pj-search").addEventListener("input", (event) => {
@@ -148,8 +168,12 @@ Brigade.projectsTab = (function () {
       return say(error.message, true);
     }
     for (const name of [...DEFAULTED, ...TEXTS, ...NUMBERS]) field(name).placeholder = s.defaults[name] || field(name).placeholder;
-    edit(Brigade.projects.current());
+    s.ready = true;
+    show(null);
   }
 
-  return { init };
+  /** The tab was opened again: start from the empty form. */
+  const open = () => s.ready && show(null);
+
+  return { init, open };
 })();

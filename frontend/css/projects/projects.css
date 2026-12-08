@@ -37,6 +37,12 @@
 .pj-sign { display: grid; flex: none; place-items: center; width: 58px; height: 58px; border-radius: 17px; background: linear-gradient(135deg, #4a14c8, #a52cf5); box-shadow: 0 6px 18px -4px rgba(150, 40, 244, 0.6); color: #fff; }
 .pj-sign .icon { width: 30px; height: 30px; }
 
+/* A saved project is read-only until Update Project: the fieldset switches every field off. */
+.pj-fields { display: flex; flex: none; flex-direction: column; gap: 12px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.pj-fields:disabled .pj-box { border-color: var(--line); background: #f4f3f8; color: var(--muted); }
+.pj-fields:disabled input, .pj-fields:disabled select { color: inherit; opacity: 1; cursor: default; }
+.pj-fields:disabled .pj-switch input { opacity: 0; }
+.pj-fields:disabled .pj-switch i { opacity: 0.6; }
 .pj-card-box { flex: none; padding: 14px 16px; border: 1px solid #ece6f8; border-radius: 16px; background: #fff; box-shadow: var(--shadow-small); }
 .pj-card-box h2 { margin: 0 0 10px; padding-left: 10px; border-left: 3px solid #b024f0; font-size: 15px; }
 .pj-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px 28px; }
@@ -66,8 +72,8 @@
 /* Save and what the server said stay in sight while the form scrolls. */
 .pj-end { position: sticky; bottom: -16px; display: flex; flex-direction: column; gap: 8px; margin: -4px -22px -16px; padding: 10px 22px 14px; background: rgba(250, 247, 255, 0.96); }
 .pj-foot { display: flex; justify-content: space-between; gap: 12px; }
+.pj-foot .btn { margin-left: auto; border-radius: 999px; padding: 9px 22px; }
 .pj-cancel { padding: 8px 20px; border: 1px solid #b640f2; border-radius: 999px; background: #fff; color: #6a14b8; font: inherit; font-weight: 600; cursor: pointer; }
-#pj-save { padding: 9px 22px; border-radius: 999px; }
 
 @media (max-width: 900px) {
   #projects, #projects.list-closed { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
