@@ -9,7 +9,7 @@ from datetime import datetime
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from core.db.models import AgentRun, Attempt, Check, SubTask, TrackerItem
+from core.db.models import AgentRun, Attempt, Check, StoryRun, SubTask, TrackerItem
 
 QUEUED, RUNNING, DONE, ERROR = "queued", "running", "done", "error"
 
@@ -29,7 +29,9 @@ def sub_task_row(
         return row
     if session.get(TrackerItem, key) is None:
         raise BuildRecordError(f"{key} is not on the synced board: press Sync, then try again.")
+    run = session.get(StoryRun, story_run_id)
     row = SubTask(
+        project_id=run.project_id if run else None,
         story_run_id=story_run_id,
         key=key,
         status=QUEUED,
@@ -45,6 +47,7 @@ def start_attempt(
     session: Session, sub_task: SubTask, number: int, branch: str, worktree: str, now: datetime
 ) -> Attempt:
     attempt = Attempt(
+        project_id=sub_task.project_id,
         sub_task_id=sub_task.id,
         number=number,
         branch=branch,
@@ -71,6 +74,7 @@ def start_agent_run(
     now: datetime,
 ) -> AgentRun:  # fmt: skip
     row = AgentRun(
+        project_id=attempt.project_id,
         attempt_id=attempt.id,
         role=role,
         model_requested=model,
@@ -120,13 +124,23 @@ def attempt_of(session: Session, sub_task: SubTask, number: int) -> Attempt | No
     )
 
 
+def _check(attempt: Attempt, kind: str, passed: bool, text: str) -> Check:
+    return Check(
+        project_id=attempt.project_id,
+        attempt_id=attempt.id,
+        kind=kind,
+        passed=passed,
+        output_tail=text,
+    )
+
+
 def record_checks(
     session: Session, attempt: Attempt, sub_task: SubTask, rows: list[tuple[str, bool, str]]
 ) -> None:
     """Replace the attempt's checks with `rows` (kind, passed, text): a re-check is the newest."""
     session.execute(delete(Check).where(Check.attempt_id == attempt.id))
     for kind, passed, text in rows:
-        session.add(Check(attempt_id=attempt.id, kind=kind, passed=passed, output_tail=text))
+        session.add(_check(attempt, kind, passed, text))
     sub_task.current_stage = "checks"
     session.flush()
 
@@ -137,7 +151,7 @@ def record_checks_after_tests(
     """Replace the results measured after the Tester with `rows` (passed, text); keep the rest."""
     session.execute(delete(Check).where(Check.attempt_id == attempt.id, Check.kind == AFTER_TESTS))
     for passed, text in rows:
-        session.add(Check(attempt_id=attempt.id, kind=AFTER_TESTS, passed=passed, output_tail=text))
+        session.add(_check(attempt, AFTER_TESTS, passed, text))
     session.flush()
 
 

@@ -41,3 +41,29 @@ def add_missing_columns(engine: Engine) -> list[str]:
                 for index in table.indexes:
                     index.create(connection, checkfirst=True)
     return added
+
+
+# a table whose rows take their project from a parent row: (table, parent, the column naming it),
+# in an order where a parent is filled before its children
+PARENTS = (
+    ("sub_tasks", "story_runs", "story_run_id"),
+    ("attempts", "sub_tasks", "sub_task_id"),
+    ("agent_runs", "attempts", "attempt_id"),
+    ("checks", "attempts", "attempt_id"),
+    ("merges", "attempts", "attempt_id"),
+    ("publish_records", "chat_sessions", "chat_session_id"),
+    ("budget_reservations", "story_runs", "story_run_id"),
+)
+
+
+def fill_project_ids(engine: Engine) -> None:
+    """Give rows made before these tables had project_id their parent's project."""
+    with engine.begin() as connection:
+        for table, parent, column in PARENTS:
+            connection.execute(
+                text(
+                    f"UPDATE {table} SET project_id = "
+                    f"(SELECT project_id FROM {parent} WHERE {parent}.id = {table}.{column}) "
+                    "WHERE project_id IS NULL"
+                )
+            )

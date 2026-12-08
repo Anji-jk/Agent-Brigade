@@ -1,5 +1,9 @@
 """Publisher chats: a proposal, a new message, confirming it and the chats listed."""
 
+from sqlalchemy import select
+
+from core.db import get_session
+from core.db.models import ChatSession, PublishRecord
 from pipeline.publisher.jira_copy.snapshot import strip_copy
 from pipeline.publisher.plan.publish import NOTE_START
 from pipeline.runner.agent_types import AgentError
@@ -16,6 +20,15 @@ def test_a_new_chat_gets_an_id_and_a_checked_proposal(world):
     assert "```plan" not in body["reply"] and body["counts"] == {"stories": 1, "subtasks": 2}
     assert body["plan"]["stories"][0]["epic"] == "SMT-2" and body["proposal_id"] == 1
     assert claude.requests[0].resume is False
+
+
+def test_a_proposal_is_kept_under_the_project_of_its_chat(world):
+    client, claude, _ = world
+    claude.say(proposal())
+    start(client)
+    with get_session(client.app.state.publisher._engine) as session:
+        record = session.scalars(select(PublishRecord)).one()
+        assert record.project_id == session.get(ChatSession, record.chat_session_id).project_id
 
 
 def test_a_plain_answer_has_no_proposal(world):

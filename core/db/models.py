@@ -69,6 +69,7 @@ class PublishRecord(Base):
     __tablename__ = "publish_records"
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int | None] = mapped_column(ForeignKey("projects.id"), index=True)
     chat_session_id: Mapped[int] = mapped_column(ForeignKey("chat_sessions.id"), index=True)
     proposed_items: Mapped[dict | list | None] = mapped_column(JSON)
     confirmed_at: Mapped[datetime | None]
@@ -105,6 +106,7 @@ class SubTask(Base):
     __tablename__ = "sub_tasks"
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int | None] = mapped_column(ForeignKey("projects.id"), index=True)
     story_run_id: Mapped[int] = mapped_column(ForeignKey("story_runs.id"), index=True)
     key: Mapped[str] = mapped_column(ForeignKey("tracker_items.key"), index=True)
     status: Mapped[str]  # queued | running | blocked | stopped | done | error
@@ -117,6 +119,7 @@ class Attempt(Base):
     __tablename__ = "attempts"
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int | None] = mapped_column(ForeignKey("projects.id"), index=True)
     sub_task_id: Mapped[int] = mapped_column(ForeignKey("sub_tasks.id"), index=True)
     number: Mapped[int]
     branch: Mapped[str | None]  # agent-attempt/<run_id>/<KEY>-<n>
@@ -132,6 +135,7 @@ class AgentRun(Base):
     __tablename__ = "agent_runs"
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int | None] = mapped_column(ForeignKey("projects.id"), index=True)
     attempt_id: Mapped[int] = mapped_column(ForeignKey("attempts.id"), index=True)
     role: Mapped[str]  # builder | tester | reviewer | planner | documenter
     model_requested: Mapped[str | None]
@@ -154,6 +158,7 @@ class Check(Base):
     __tablename__ = "checks"
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int | None] = mapped_column(ForeignKey("projects.id"), index=True)
     attempt_id: Mapped[int] = mapped_column(ForeignKey("attempts.id"), index=True)
     kind: Mapped[str]  # changes | protected | tests | scope | verify | verify_after_tests
     passed: Mapped[bool]
@@ -164,6 +169,7 @@ class Merge(Base):
     __tablename__ = "merges"
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int | None] = mapped_column(ForeignKey("projects.id"), index=True)
     attempt_id: Mapped[int] = mapped_column(ForeignKey("attempts.id"), index=True)
     kind: Mapped[str]  # fast-forward | real
     commit: Mapped[str | None]
@@ -175,6 +181,7 @@ class BudgetReservation(Base):
     __tablename__ = "budget_reservations"
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int | None] = mapped_column(ForeignKey("projects.id"), index=True)
     story_run_id: Mapped[int] = mapped_column(ForeignKey("story_runs.id"), index=True)
     agent_run_id: Mapped[int | None] = mapped_column(ForeignKey("agent_runs.id"), unique=True)
     amount: Mapped[float] = mapped_column(Money)

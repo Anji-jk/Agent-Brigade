@@ -55,6 +55,7 @@ Table chat_sessions {
 
 Table publish_records {
   id integer [pk, increment]
+  project_id integer [note: 'copied from the parent row']
   chat_session_id integer [not null]
   proposed_items json
   confirmed_at timestamp
@@ -86,6 +87,7 @@ Table story_runs {
 
 Table sub_tasks {
   id integer [pk, increment]
+  project_id integer [note: 'copied from the parent row']
   story_run_id integer [not null]
   key varchar [not null, note: 'points to tracker_items; title and acceptance criteria are read from there']
   status varchar [not null, note: 'queued | running | blocked | stopped | done | error']
@@ -97,6 +99,7 @@ Table sub_tasks {
 
 Table attempts {
   id integer [pk, increment]
+  project_id integer [note: 'copied from the parent row']
   sub_task_id integer [not null]
   number integer [not null]
   branch varchar [note: 'agent-attempt/<run_id>/<KEY>-<n>']
@@ -111,6 +114,7 @@ Table attempts {
 
 Table agent_runs {
   id integer [pk, increment]
+  project_id integer [note: 'copied from the parent row']
   attempt_id integer [not null]
   role varchar [not null, note: 'builder | tester | reviewer | planner | documenter']
   model_requested varchar
@@ -132,6 +136,7 @@ Table agent_runs {
 
 Table checks {
   id integer [pk, increment]
+  project_id integer [note: 'copied from the parent row']
   attempt_id integer [not null]
   kind varchar [not null, note: 'changes | protected | tests | scope | verify | verify_after_tests']
   passed boolean [not null]
@@ -141,6 +146,7 @@ Table checks {
 
 Table merges {
   id integer [pk, increment]
+  project_id integer [note: 'copied from the parent row']
   attempt_id integer [not null]
   kind varchar [not null, note: 'fast-forward | real']
   commit varchar
@@ -151,6 +157,7 @@ Table merges {
 
 Table budget_reservations {
   id integer [pk, increment]
+  project_id integer [note: 'copied from the parent row']
   story_run_id integer [not null]
   agent_run_id integer
   amount decimal [not null]
@@ -177,3 +184,10 @@ Ref: merges.attempt_id > attempts.id
 
 Ref: budget_reservations.story_run_id > story_runs.id
 Ref: budget_reservations.agent_run_id - agent_runs.id
+Ref: publish_records.project_id > projects.id
+Ref: sub_tasks.project_id > projects.id
+Ref: attempts.project_id > projects.id
+Ref: agent_runs.project_id > projects.id
+Ref: checks.project_id > projects.id
+Ref: merges.project_id > projects.id
+Ref: budget_reservations.project_id > projects.id

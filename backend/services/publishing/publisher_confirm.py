@@ -17,7 +17,7 @@ from backend.services.publishing.publisher_records import (
 )
 from backend.services.publishing.publisher_types import ConfirmResult, Conflict
 from core.db import get_session
-from core.db.models import PublishRecord
+from core.db.models import ChatSession, PublishRecord
 from pipeline.publisher.agent.chat import Turn
 from pipeline.publisher.agent.transcript import find_transcript
 from pipeline.publisher.plan.guard import Plan, parse_plan
@@ -75,7 +75,10 @@ class PublisherConfirm:
         if items is None:
             return None
         with get_session(self._engine) as session:
-            record = PublishRecord(chat_session_id=chat_id, proposed_items=items)
+            chat = session.get(ChatSession, chat_id)
+            record = PublishRecord(
+                project_id=chat.project_id, chat_session_id=chat_id, proposed_items=items
+            )
             session.add(record)
             session.flush()
             return record.id

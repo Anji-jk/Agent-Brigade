@@ -58,8 +58,8 @@ def record_merge(
     """A merge row (kind: fast-forward | real) and the sub-task's stage."""
     session.add(
         Merge(
-            attempt_id=attempt.id, kind=kind, commit=commit, tests_passed=tests_passed,
-            merged_at=now,
+            project_id=attempt.project_id, attempt_id=attempt.id, kind=kind, commit=commit,
+            tests_passed=tests_passed, merged_at=now,
         )
     )  # fmt: skip
     sub_task.current_stage = "merged"
