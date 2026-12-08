@@ -134,7 +134,7 @@
               <label class="project-pick">
                 <svg class="icon"><use href="#i-folder" /></svg>
                 <span class="sr-only">Project</span>
-                <select id="project-select" aria-label="Project"></select>
+                <select class="project-select" aria-label="Project"></select>
               </label>
             </header>
 
@@ -167,6 +167,11 @@
               <p>View JIRA work items and create an execution plan for each story.</p>
             </div>
             <div class="pl-tools">
+              <label class="project-pick">
+                <svg class="icon"><use href="#i-folder" /></svg>
+                <span class="sr-only">Project</span>
+                <select class="project-select" aria-label="Project"></select>
+              </label>
               <div class="pl-sync">
                 <button type="button" id="plan-sync" class="btn btn-outline"><svg class="icon"><use href="#i-refresh" /></svg>Sync from JIRA</button>
                 <span id="plan-synced" class="muted small">Last synced: never</span>
@@ -191,6 +196,11 @@
               <p>Execute planned stories with multi-agent collaboration and track progress in real time.</p>
             </div>
             <div class="orch-head-right">
+              <label class="project-pick">
+                <svg class="icon"><use href="#i-folder" /></svg>
+                <span class="sr-only">Project</span>
+                <select class="project-select" aria-label="Project"></select>
+              </label>
               <span class="orch-pill" id="orch-runpill" hidden></span>
               <span class="muted small" id="orch-updated"></span>
               <button type="button" class="icon-btn" id="orch-refresh" aria-label="Refresh" title="Refresh"><svg class="icon"><use href="#i-refresh" /></svg></button>
@@ -199,6 +209,7 @@
           <nav class="orch-views" aria-label="Orchestrator views">
             <button type="button" class="orch-view" id="orch-view-overview" aria-pressed="false" title="All the runs of the project added up">Overview</button>
             <button type="button" class="orch-view selected" id="orch-view-stories" aria-pressed="true">Stories</button>
+            <label class="orch-all" id="orch-all-wrap" hidden><input type="checkbox" id="orch-all" /> All projects</label>
           </nav>
           <p class="status" id="orch-notice" hidden></p>
           <div class="orch-layout">
@@ -244,6 +255,7 @@
     <script src="js/components/shared/plan-tree.js"></script>
     <script src="js/components/shared/dom.js"></script>
     <script src="js/components/shared/spin.js"></script>
+    <script src="js/components/shared/project-pick.js"></script>
     <script src="js/components/publisher/thread.js"></script>
     <script src="js/components/publisher/attachments.js"></script>
     <script src="js/components/shared/popup.js"></script>

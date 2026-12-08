@@ -1,5 +1,5 @@
 "use strict";
-/* Page frame: tabs, the project selector, the user's initials. Each tab has its own module. */
+/* Page frame: tabs, the first read of the projects, the user's initials. Each tab has its own module. */
 window.Brigade = window.Brigade || {};
 
 const TABS = ["publisher", "planning", "orchestrator"];
@@ -47,24 +47,13 @@ async function getJson(url) {
 }
 
 async function loadProjects() {
-  const select = document.getElementById("project-select");
   const notice = document.getElementById("notice");
+  for (const select of document.querySelectorAll("select.project-select")) Brigade.projects.mount(select);
+  Brigade.projects.onChange(() => (notice.hidden = true));
   try {
-    const projects = await getJson("/api/projects");
-    select.replaceChildren(
-      ...projects.map((p) => {
-        const option = document.createElement("option");
-        option.value = p.id;
-        option.textContent = p.name;
-        option.title = p.local_path;
-        return option;
-      }),
-    );
-    const saved = recall("brigade.project");
-    if (saved && projects.some((p) => String(p.id) === saved)) select.value = saved;
+    const projects = await Brigade.projects.load();
     if (projects.length === 0) {
-      notice.textContent =
-        "No project yet. Set BRIGADE_PROJECT_PATH (and BRIGADE_REPOSITORY) in .env and restart.";
+      notice.textContent = "No project yet. Add one on the Projects page.";
       notice.hidden = false;
     }
   } catch (error) {
@@ -81,14 +70,12 @@ async function start() {
   } catch (error) {
     /* the project notice reports an unreachable backend */
   }
+  await loadProjects(); // the tabs ask for the chosen project, so it is read first
   Brigade.publisher.init({ initials: health.user_initials, jiraSite: health.jira_site_url });
   Brigade.planning.init();
   Brigade.orchestrator.init();
 }
 
-document.getElementById("project-select").addEventListener("change", (event) => {
-  remember("brigade.project", event.target.value);
-});
 window.addEventListener("hashchange", showTab);
 setNav(recall("brigade.nav") === "collapsed");
 document.getElementById("nav-fold").addEventListener("click", () => {
@@ -98,5 +85,4 @@ document.getElementById("nav-fold").addEventListener("click", () => {
 });
 
 showTab();
-loadProjects();
 start();

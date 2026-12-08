@@ -7,7 +7,7 @@ Brigade.orchestrator = (function () {
   const api = Brigade.orchApi;
   const model = Brigade.orchModel;
   const TICK = 2500;
-  const s = { stories: [], counts: {}, needle: "", key: null, runId: null, run: null, task: null, attempt: null, role: "builder", report: null };
+  const s = { stories: [], counts: {}, needle: "", key: null, runId: null, run: null, task: null, attempt: null, role: "builder", report: null, gen: 0 };
   let feed, timer, queue = Promise.resolve(), working = false;
 
   const notice = (text, bad) => {
@@ -142,9 +142,14 @@ Brigade.orchestrator = (function () {
 
   async function readAll() {
     working = true;
+    const gen = s.gen; // moves when the project changes: what was asked before that is dropped
     try {
-      s.stories = await api.stories();
-      if (s.runId) s.run = await api.progress(s.runId);
+      const stories = await api.stories();
+      if (gen !== s.gen) return;
+      s.stories = stories;
+      const run = s.runId ? await api.progress(s.runId) : s.run;
+      if (gen !== s.gen) return;
+      s.run = run;
       paintStories();
       Brigade.orchCounts.read(s, paintStories); // not awaited: the other stories' n / m must not hold up this run
       const t = task();
@@ -153,7 +158,7 @@ Brigade.orchestrator = (function () {
       await readFeed();
       $("orch-updated").textContent = "Last updated " + new Date().toLocaleTimeString();
     } catch (error) {
-      notice(error.message, true);
+      if (gen === s.gen) notice(error.message, true);
     } finally {
       working = false;
     }
@@ -177,7 +182,9 @@ Brigade.orchestrator = (function () {
   async function readFeed() {
     const a = attempt();
     if (!a || !a.sources.includes(s.role)) return;
+    const gen = s.gen;
     const answer = await api.events(s.runId, s.task, a.number, s.role, feed.after());
+    if (gen !== s.gen) return;
     feed.apply(answer);
     if (api.hasReport(s.role) && !(s.report && s.report.exists)) {
       s.report = await api.report(s.runId, s.task, a.number, s.role);
@@ -185,8 +192,20 @@ Brigade.orchestrator = (function () {
     }
   }
 
+  /** Another project: close the open run and read that project's stories. */
+  function forget() {
+    s.gen += 1;
+    Object.assign(s, { stories: [], key: null, runId: null, run: null, task: null, attempt: null });
+    resetAgent();
+    notice("");
+    paintStories();
+    paintRun();
+    refresh();
+  }
+
   function init() {
     Brigade.orchFold.init();
+    Brigade.projects.onChange(forget);
     const list = $("orch-feed");
     const section = el("section", "orch-act");
     list.before(section);

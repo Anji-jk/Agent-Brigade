@@ -80,9 +80,11 @@ Brigade.planPanel = (function () {
     if (!mine || !mine.run) return;
     const changes = await Brigade.replanPopup.ask(mine.key);
     if (changes === undefined) return;
+    const asked = Brigade.projects.current();
     Object.assign(mine, { error: null, fresh: false });
     try {
       const started = await api("POST", "/api/runs/" + mine.run.run_id + "/replan", { changes });
+      if (asked !== Brigade.projects.current()) return; // the page left that project
       const mem = ctx.memOf(mine.key);
       mem.prevRun = mine.run;
       mem.run = started;

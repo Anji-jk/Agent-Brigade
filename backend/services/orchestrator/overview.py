@@ -148,6 +148,7 @@ class OverviewService:
         planned = use.tasks if from_plan is None else from_plan
         return RunRowOut(
             run_id=run.run_id or "",
+            project_id=run.project_id,
             project=name,
             story_key=run.story_key,
             title=title,

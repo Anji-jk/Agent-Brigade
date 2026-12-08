@@ -10,6 +10,7 @@ window.Brigade = window.Brigade || {};
 
 Brigade.planning = (function () {
   const { $, el, when, api } = Brigade.dom;
+  const projects = Brigade.projects;
   const POLL_MS = 3000;
   const MAX_POLL_ERRORS = 3;
   const state = {
@@ -20,6 +21,7 @@ Brigade.planning = (function () {
     mem: {},
     polls: {},
     leftOpen: true,
+    gen: 0, // moves when the project changes: an answer asked for before that is dropped
   };
   const memOf = (key) => (state.mem[key] = state.mem[key] || {});
 
@@ -107,11 +109,14 @@ Brigade.planning = (function () {
   // ---------- actions ----------
 
   async function load() {
+    const gen = state.gen;
     try {
-      state.tree = await api("GET", "/api/tracker/tree");
+      const tree = await api("GET", projects.query("/api/tracker/tree"));
+      if (gen !== state.gen) return;
+      state.tree = tree;
       notice("");
     } catch (error) {
-      notice(error.message);
+      if (gen === state.gen) notice(error.message);
       return;
     }
     for (const epic of state.tree.epics) {
@@ -128,13 +133,14 @@ Brigade.planning = (function () {
 
   async function sync() {
     const button = $("plan-sync");
+    const gen = state.gen;
     button.disabled = true;
     $("plan-synced").textContent = "Syncing...";
     try {
-      await api("POST", "/api/tracker/sync");
-      await load();
+      await api("POST", projects.query("/api/tracker/sync"));
+      if (gen === state.gen) await load();
     } catch (error) {
-      notice(error.message);
+      if (gen === state.gen) notice(error.message);
     } finally {
       button.disabled = false;
       if (state.tree) render();
@@ -162,9 +168,11 @@ Brigade.planning = (function () {
     const budget = await Brigade.budgetPopup.ask(key);
     if (budget === undefined) return; // dismissed: nothing is planned
     const mem = memOf(key);
+    const gen = state.gen;
     mem.planError = null;
     try {
       mem.run = await api("POST", "/api/stories/" + key + "/plan", budget === null ? {} : { budget });
+      if (gen !== state.gen) return;
       mem.open = false;
       poll(key, mem.run.run_id, 0);
     } catch (error) {
@@ -176,10 +184,12 @@ Brigade.planning = (function () {
 
   function poll(key, runId, errors) {
     clearTimeout(state.polls[key]);
+    const gen = state.gen;
     state.polls[key] = setTimeout(async () => {
       const mem = memOf(key);
       try {
         mem.run = await api("GET", "/api/runs/" + runId);
+        if (gen !== state.gen) return;
         if (mem.run.status === "planning") return poll(key, runId, 0);
         mem.open = mem.run.status === "failed";
         Brigade.planPanel.finished(key, mem.run);
@@ -191,6 +201,19 @@ Brigade.planning = (function () {
       delete state.polls[key];
       render();
     }, POLL_MS);
+  }
+
+  /** Another project: everything on this page was the old one's. */
+  function forget() {
+    state.gen += 1;
+    Object.values(state.polls).forEach(clearTimeout);
+    Object.assign(state, { tree: null, epicKey: undefined, mem: {}, polls: {} });
+    Brigade.planPanel.close();
+    notice("");
+    $("plan-synced").textContent = "";
+    $("plan-epics").replaceChildren();
+    $("plan-main").replaceChildren(el("p", "empty", "Loading..."));
+    load();
   }
 
   // ---------- start ----------
@@ -212,6 +235,7 @@ Brigade.planning = (function () {
       option.value = value;
       $("plan-filter").append(option);
     }
+    projects.onChange(forget);
     load();
   }
 

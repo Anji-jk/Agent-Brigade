@@ -43,7 +43,8 @@ def test_the_overview_of_one_project_counts_only_its_runs(world):
         assert body["runs"]["total"] == 1 and body["tasks"]["planned"] == 1
     assert client.get("/api/orchestrator/overview?project=all").json()["runs"]["total"] == 2
     page = client.get(f"/api/orchestrator/overview/runs?project={b}").json()
-    assert [(row["story_key"], row["project"]) for row in page["items"]] == [("BB-2", "B")]
+    (row,) = page["items"]  # the id lets the page switch to a row's project before opening it
+    assert (row["story_key"], row["project"], row["project_id"]) == ("BB-2", "B", b)
 
 
 def test_all_projects_survives_a_missing_folder(world, tmp_path):

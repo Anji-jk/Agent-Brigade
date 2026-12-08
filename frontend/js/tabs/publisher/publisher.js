@@ -11,6 +11,7 @@ Brigade.publisher = (function () {
   const API = "/api/publisher/sessions";
   const { $, el, when, api } = Brigade.dom;
   const thread = Brigade.thread;
+  const projects = Brigade.projects;
 
   const state = {
     chatId: null,
@@ -23,6 +24,7 @@ Brigade.publisher = (function () {
 
   function setBusy(busy) {
     state.busy = busy;
+    projects.lock(busy); // the answer on its way belongs to this project
     $("send").disabled = busy;
     $("attach").disabled = busy;
     $("message").disabled = busy;
@@ -54,7 +56,7 @@ Brigade.publisher = (function () {
     const form = new FormData();
     form.append("text", text);
     files.forEach((file) => form.append("files", file));
-    const url = state.chatId ? API + "/" + state.chatId + "/messages" : API;
+    const url = state.chatId ? API + "/" + state.chatId + "/messages" : projects.query(API);
 
     withdrawProposals();
     thread.userBubble(text, files.map((f) => ({ name: f.name })));
@@ -106,11 +108,13 @@ Brigade.publisher = (function () {
 
   async function loadChats() {
     let chats = [];
+    const asked = projects.current();
     try {
-      chats = await api("GET", API);
+      chats = await api("GET", projects.query(API));
     } catch (error) {
       return; // the project notice already says when the backend is unreachable
     }
+    if (asked !== projects.current()) return;
     const list = $("chat-list");
     list.replaceChildren();
     for (const chat of chats) {
@@ -132,6 +136,7 @@ Brigade.publisher = (function () {
   async function openChat(chatId) {
     if (state.busy) return;
     let chat;
+    const asked = projects.current();
     try {
       chat = await api("GET", API + "/" + chatId);
     } catch (error) {
@@ -139,6 +144,7 @@ Brigade.publisher = (function () {
       thread.notice(bubble, "error", [error.message], time);
       return;
     }
+    if (asked !== projects.current()) return;
     thread.replay(chat, confirm);
     setChat(chat.chat_id, chat.display_id);
     loadChats();
@@ -190,6 +196,7 @@ Brigade.publisher = (function () {
     $("copy-chat-id").addEventListener("click", () => {
       if (state.displayId && navigator.clipboard) navigator.clipboard.writeText(state.displayId);
     });
+    projects.onChange(newChat); // a chat belongs to one project
     loadChats();
   }
 
