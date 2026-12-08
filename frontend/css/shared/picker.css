@@ -23,10 +23,8 @@
   .project-pick option::checkmark { order: 1; color: #a315e8; }
 }
 
-/* The dropdown in the Planning and Orchestrator headers, and the Overview's All projects switch. */
+/* The dropdown in the Planning and Orchestrator headers. */
 #planning .project-pick { height: 39px; border-color: #f1eff7; border-radius: 13px; background: #fff; box-shadow: 0 4px 12px rgba(60, 40, 110, 0.1); font-weight: 700; }
 #orchestrator .project-pick { height: 36px; border-color: #f1eff7; background: #fff; box-shadow: 0 3px 11px rgba(60, 40, 110, 0.11); font-weight: 700; }
 #orchestrator.on-overview .project-pick { margin-right: 14px; }
 .project-select:disabled { cursor: default; opacity: 0.55; }
-#orch-all-wrap { display: none; align-items: center; gap: 7px; margin-left: 14px; font-weight: 600; cursor: pointer; }
-#orchestrator.on-overview #orch-all-wrap:not([hidden]) { display: inline-flex; }

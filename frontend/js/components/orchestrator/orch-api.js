@@ -5,7 +5,6 @@ window.Brigade = window.Brigade || {};
 Brigade.orchApi = (function () {
   const { api } = Brigade.dom;
   const chosen = (url) => Brigade.projects.query(url);
-  const scoped = (url, all) => (all ? url + (url.includes("?") ? "&" : "?") + "project=all" : chosen(url));
   const run = (id) => "/api/runs/" + encodeURIComponent(id);
   const task = (id, key) => run(id) + "/tasks/" + encodeURIComponent(key);
   // the report each agent wrote (the Doc Reviewer's is the judge's: the decision comes from it)
@@ -13,8 +12,8 @@ Brigade.orchApi = (function () {
 
   return {
     stories: () => api("GET", chosen("/api/orchestrator/stories")),
-    overview: (all) => api("GET", scoped("/api/orchestrator/overview", all)),
-    overviewRuns: (page, size, all) => api("GET", scoped("/api/orchestrator/overview/runs?page=" + page + "&size=" + size, all)),
+    overview: () => api("GET", chosen("/api/orchestrator/overview")),
+    overviewRuns: (page, size) => api("GET", chosen("/api/orchestrator/overview/runs?page=" + page + "&size=" + size)),
     progress: (id) => api("GET", run(id) + "/progress"),
     start: (id) => api("POST", run(id) + "/start"),
     stopTask: (id, key) => api("POST", task(id, key) + "/stop"),

@@ -21,7 +21,7 @@ router = APIRouter()
 T = TypeVar("T")
 After = Query(0, ge=0, description="The index to start from: the `next` of the last answer.")
 Full = Query(False, description="Do not cut long texts (secrets are still masked).")
-Of = Query(None, description='A project id, or "all". May be left out when there is one project.')
+Of = Query(None, description="A project id. May be left out when there is one project.")
 
 
 def service(request: Request) -> ProgressService:
@@ -44,8 +44,8 @@ def run(action: Callable[[], T]) -> T:
 
 
 @router.get("/orchestrator/overview")
-def overview(request: Request, project: str | None = Of) -> OverviewOut:
-    """What the runs of the project, or of all projects, add up to."""
+def overview(request: Request, project: int | None = Of) -> OverviewOut:
+    """What all the runs of the project add up to."""
     return run(lambda: overview_service(request).overview(project))
 
 
@@ -54,7 +54,7 @@ def overview_runs(
     request: Request,
     page: int = Query(0, ge=0, description="0 is the newest page."),
     size: int = Query(10, ge=1, le=50, description="Runs per page."),
-    project: str | None = Of,
+    project: int | None = Of,
 ) -> RunPageOut:
     """One page of the runs, newest first (the Overview's graph and table each ask for theirs)."""
     return run(lambda: overview_service(request).run_page(page, size, project))

@@ -1,4 +1,4 @@
-"""The sums behind the Orchestrator's Overview tab: what one project's runs, or all, add up to.
+"""The sums behind the Orchestrator's Overview tab: what all the runs of a project add up to.
 
 Read only, and every number is added up by the database (GROUP BY), never by looping over rows,
 so it stays quick with hundreds of runs. A build run is a story_runs row that has sub_tasks; a
@@ -56,12 +56,12 @@ class AgentGroup:
     output_tokens: int
 
 
-def _of(query, column, project_id: int | None):
-    """The rows of one project, by the table's own project column; None keeps every project."""
-    return query if project_id is None else query.where(column == project_id)
+def _of(query, column, project_id: int):
+    """The rows of one project, by the table's own project column."""
+    return query.where(column == project_id)
 
 
-def build_runs(session: Session, project_id: int | None) -> list[tuple[StoryRun, str | None]]:
+def build_runs(session: Session, project_id: int) -> list[tuple[StoryRun, str | None]]:
     """The runs that were built, newest first, each with its story's title."""
     built = select(SubTask.story_run_id).distinct()
     query = (
@@ -74,7 +74,7 @@ def build_runs(session: Session, project_id: int | None) -> list[tuple[StoryRun,
     return [(run, title) for run, title in session.execute(query)]
 
 
-def stories_approved(session: Session, project_id: int | None) -> int:
+def stories_approved(session: Session, project_id: int) -> int:
     """Stories with an approved plan, or that were ever built (a built run was approved first)."""
     built = select(SubTask.story_run_id).distinct()
     query = select(func.count(func.distinct(StoryRun.story_key))).where(
@@ -83,7 +83,7 @@ def stories_approved(session: Session, project_id: int | None) -> int:
     return session.scalar(_of(query, StoryRun.project_id, project_id)) or 0
 
 
-def usage_by_run(session: Session, project_id: int | None) -> dict[int, RunUsage]:
+def usage_by_run(session: Session, project_id: int) -> dict[int, RunUsage]:
     """Each build run's tasks, attempts, merges and agent totals, by story_runs.id."""
     usage: dict[int, RunUsage] = {}
 
@@ -146,7 +146,7 @@ def usage_by_run(session: Session, project_id: int | None) -> dict[int, RunUsage
     return usage
 
 
-def agents_grouped(session: Session, project_id: int | None, by_model: bool) -> list[AgentGroup]:
+def agents_grouped(session: Session, project_id: int, by_model: bool) -> list[AgentGroup]:
     """Every agent run of the project grouped by role, or by model; the dearest first."""
     key = (
         func.coalesce(AgentRun.model_used, AgentRun.model_requested, "unknown")
@@ -173,7 +173,7 @@ def agents_grouped(session: Session, project_id: int | None, by_model: bool) -> 
     return sorted(groups, key=lambda g: (-g.cost, g.name))
 
 
-def planning_totals(session: Session, project_id: int | None) -> PlanningTotals:
+def planning_totals(session: Session, project_id: int) -> PlanningTotals:
     """What planning cost over every plan run, and how many of them kept tokens and seconds."""
     seen = StoryRun.plan_seconds.is_not(None)
     query = select(

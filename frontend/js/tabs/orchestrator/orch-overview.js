@@ -5,7 +5,6 @@ window.Brigade = window.Brigade || {};
 Brigade.orchOverview = (function () {
   const { $, el } = Brigade.dom;
   const projects = Brigade.projects;
-  const ALL_KEY = "brigade.projectAll";
   const TICK = 5000;
   const CHART_PAGE = 12, TABLE_PAGE = 10; // runs per page; the chart and the table each have their own page
   const MODES = [["both", "Both"], ["tokens", "Tokens"], ["cost", "Cost"]];
@@ -19,11 +18,7 @@ Brigade.orchOverview = (function () {
     parts.notice.hidden = !text;
   }
 
-  const allOn = () => $("orch-all").checked && projects.list().length > 1;
-  const scope = () => (allOn() ? "all" : projects.current());
-
   function open(row) {
-    if (!projects.choose(row.project_id)) return say("Wait for the Publisher to finish before opening a run of another project.");
     Brigade.orchViews.show("stories");
     Brigade.orchestrator.openRun(row.story_key, row.run_id);
   }
@@ -47,7 +42,7 @@ Brigade.orchOverview = (function () {
 
   function drawTable() {
     if (!s.table) return;
-    Brigade.overviewTable.render(parts.table, s.table.items, open, allOn());
+    Brigade.overviewTable.render(parts.table, s.table.items, open);
     Brigade.overviewPager.render(parts.tablePager, s.table, true, (page, key) => go("table", page, key));
   }
 
@@ -67,15 +62,14 @@ Brigade.orchOverview = (function () {
 
   async function readOnce() {
     busy = true;
-    $("orch-all-wrap").hidden = projects.list().length < 2; // a project may have been added
-    const asked = scope(), all = allOn();
+    const asked = projects.current();
     try {
       const [data, chart, table] = await Promise.all([
-        Brigade.orchApi.overview(all),
-        Brigade.orchApi.overviewRuns(s.chartPage, CHART_PAGE, all),
-        Brigade.orchApi.overviewRuns(s.tablePage, TABLE_PAGE, all),
+        Brigade.orchApi.overview(),
+        Brigade.orchApi.overviewRuns(s.chartPage, CHART_PAGE),
+        Brigade.orchApi.overviewRuns(s.tablePage, TABLE_PAGE),
       ]);
-      if (asked !== scope()) return await readOnce(); // the choice moved meanwhile
+      if (asked !== projects.current()) return await readOnce(); // the choice moved meanwhile
       Object.assign(s, { data, chart, table, chartPage: chart.page, tablePage: table.page }); // the server fixes a page past the end
       say("");
       paint();
@@ -102,7 +96,7 @@ Brigade.orchOverview = (function () {
     return bar;
   }
 
-  /** Another project, or All projects switched: the numbers on screen are no longer these. */
+  /** Another project: the numbers on screen are no longer these. */
   function forget() {
     Object.assign(s, { data: null, chart: null, table: null, chartPage: 0, tablePage: 0 });
     for (const name of ["cards", "facts", "chart", "chartPager", "table", "tablePager"]) parts[name].replaceChildren();
@@ -110,11 +104,6 @@ Brigade.orchOverview = (function () {
   }
 
   function init() {
-    $("orch-all").checked = recall(ALL_KEY) === "1";
-    $("orch-all").addEventListener("change", (event) => {
-      remember(ALL_KEY, event.target.checked ? "1" : "0");
-      forget();
-    });
     projects.onChange(forget);
     const root = $("orch-overview");
     parts = { notice: el("p", "status status-error"), cards: el("div", "ov-cards"), facts: el("div", "ov-facts"), chart: el("div", "ov-chart"), chartPager: el("div", "ov-pager"), table: el("div", "ov-tablebox"), tablePager: el("div", "ov-pager") };

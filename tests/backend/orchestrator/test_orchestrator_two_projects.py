@@ -1,4 +1,4 @@
-"""The Orchestrator's lists with two projects: one project at a time, or all of them."""
+"""The Orchestrator's lists with two projects: one project at a time."""
 
 import pytest
 from fastapi.testclient import TestClient
@@ -41,21 +41,24 @@ def test_the_overview_of_one_project_counts_only_its_runs(world):
     for project in (a, b):
         body = client.get(f"/api/orchestrator/overview?project={project}").json()
         assert body["runs"]["total"] == 1 and body["tasks"]["planned"] == 1
-    assert client.get("/api/orchestrator/overview?project=all").json()["runs"]["total"] == 2
     page = client.get(f"/api/orchestrator/overview/runs?project={b}").json()
-    (row,) = page["items"]  # the id lets the page switch to a row's project before opening it
-    assert (row["story_key"], row["project"], row["project_id"]) == ("BB-2", "B", b)
+    (row,) = page["items"]
+    assert row["story_key"] == "BB-2" and "project" not in row
 
 
-def test_all_projects_survives_a_missing_folder(world, tmp_path):
-    client, _, _, folder_b = world
+def test_all_projects_cannot_be_asked_for(world):
+    client, *_ = world
+    for path in ("overview", "overview/runs"):
+        assert client.get(f"/api/orchestrator/{path}?project=all").status_code == 422
+
+
+def test_a_missing_folder_still_shows_the_runs(world, tmp_path):
+    client, _, b, folder_b = world
     folder_b.rename(tmp_path / "gone")
-    answer = client.get("/api/orchestrator/overview/runs?project=all")
+    answer = client.get(f"/api/orchestrator/overview/runs?project={b}")
     assert answer.status_code == 200, answer.text
-    rows = {row["project"]: row for row in answer.json()["items"]}
-    assert set(rows) == {"A", "B"}
-    assert (rows["B"]["state"], rows["B"]["planned_from"]) == ("stopped", "database")
-    assert client.get("/api/orchestrator/overview?project=all").status_code == 200
+    (row,) = answer.json()["items"]
+    assert (row["state"], row["planned_from"]) == ("stopped", "database")
 
 
 def test_the_story_list_is_the_chosen_projects(world):
