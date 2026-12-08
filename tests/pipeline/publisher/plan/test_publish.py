@@ -175,16 +175,15 @@ TITLE = "Email employees 30 days before a certificate expires"
 
 
 @pytest.fixture
-def command(jira, monkeypatch):
+def command(jira, monkeypatch, tmp_path):
     """The command, reading a chat with a plan and talking to the fake Jira."""
     block = plan_json(story(TITLE, closest=None))
     said = [{"type": "text", "text": f"```plan\n{block}\n```"}]
     answer = {"role": "assistant", "id": "m1", "content": said}
     bubbles = parse_transcript([json.dumps({"type": "assistant", "message": answer})])
     monkeypatch.setattr(transcript, "read_chat", lambda _session: bubbles)
-    monkeypatch.setattr(
-        publish_module, "get_settings", lambda: type("S", (), {"jira_project_key": "SMT"})()
-    )
+    config = Settings(_env_file=None, data_dir=tmp_path / "data", jira_project_key="SMT")
+    monkeypatch.setattr(publish_module, "get_settings", lambda: config)
     monkeypatch.setattr(publish_module.JiraClient, "from_settings", lambda _s: jira.client())
     jira.add("SMT-7", "epic", "Platform")
     return jira

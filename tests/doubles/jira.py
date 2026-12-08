@@ -145,8 +145,10 @@ class FakeJira:
         return httpx.Response(404, json={})
 
     def _workflow_call(self, request: httpx.Request, payload: dict) -> httpx.Response | None:
-        """Transitions, label edits and the project's statuses."""
+        """Transitions, label edits, the project's statuses and who is signed in."""
         path = request.url.path
+        if request.method == "GET" and path.endswith("/myself"):
+            return httpx.Response(200, json={"displayName": "Tester"})
         if request.method == "GET" and path.endswith("/statuses"):
             return httpx.Response(200, json=[{"statuses": [{"name": n} for n in self.statuses]}])
         if path.endswith("/transitions"):

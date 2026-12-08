@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main, development, dev]
+    branches: [main, development, dev, multi-project]
   pull_request:
-    branches: [main, development, dev]
+    branches: [main, development, dev, multi-project]
 
 jobs:
   checks:
