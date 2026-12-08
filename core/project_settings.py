@@ -136,7 +136,10 @@ def settings_for_run(session: Session, base: Settings, run_id: str) -> Settings:
     row = session.scalars(select(StoryRun).where(StoryRun.run_id == run_id)).first()
     if row is None:
         return base
-    own = settings_for(base, session.get(Project, row.project_id))
+    project = session.get(Project, row.project_id)
+    if project is None:
+        return base
+    own = settings_for(base, project)
     # a run begun before projects had their own folder has its worktrees directly under the root
     if (base.worktrees_dir / run_id).is_dir():
         return own.model_copy(update={"worktree_root": base.worktrees_dir})
