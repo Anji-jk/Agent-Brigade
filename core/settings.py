@@ -1,10 +1,12 @@
 """The only place that reads .env and the environment.
 
-Everything else asks get_settings(). For now .env also names the one project Brigade works on;
-to work on another project, change those values. Later they move to the projects table.
+Everything else asks get_settings(). Projects are kept in the projects table; the project .env
+names becomes the first one. core.project_settings lays a project's row over these values.
 """
 
+import os
 import re
+from collections.abc import Mapping
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
@@ -14,6 +16,20 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DEFAULT_DATA_DIR = Path.home() / ".agent-brigade"
 ENV_FILE = Path(__file__).resolve().parents[1] / ".env"  # the repo folder, wherever you start from
+
+
+def relative_docs_folder(value: str) -> str:
+    """A docs folder as a path inside the project ("" = none)."""
+    folder = value.strip().replace("\\", "/").strip("/")
+    parts = folder.split("/") if folder else []
+    if folder.startswith("~") or ":" in folder or ".." in parts:
+        raise ValueError("must be a folder inside the project, such as docs")
+    return folder
+
+
+def child_environment(extra: Mapping[str, str]) -> dict[str, str]:
+    """This process's environment with `extra` added, for a program Brigade starts."""
+    return {**os.environ, **extra}
 
 
 class Settings(BaseSettings):
@@ -43,7 +59,9 @@ class Settings(BaseSettings):
     # False: the build never writes to Jira (no status moves, labels or comments).
     jira_sync: bool = Field(True, validation_alias="BRIGADE_JIRA_SYNC")
 
-    # The project Brigade works on (change these to switch project)
+    # The project this copy of the settings is for; set for the agents Brigade starts
+    project_id: int | None = Field(None, validation_alias="BRIGADE_PROJECT_ID")
+    # The first project (read once, into the projects table)
     tracker: Literal["jira", "github"] = Field("jira", validation_alias="BRIGADE_TRACKER")
     jira_project_key: str = Field("", validation_alias="JIRA_PROJECT_KEY")
     repository: str = Field("", validation_alias="BRIGADE_REPOSITORY")  # owner/name
@@ -82,11 +100,7 @@ class Settings(BaseSettings):
     @field_validator("docs_dir")
     @classmethod
     def _relative_folder(cls, value: str) -> str:
-        folder = value.strip().replace("\\", "/").strip("/")
-        parts = folder.split("/") if folder else []
-        if folder.startswith("~") or ":" in folder or ".." in parts:
-            raise ValueError("must be a folder inside the project, such as docs")
-        return folder
+        return relative_docs_folder(value)
 
     @field_validator(
         "jira_status_todo",

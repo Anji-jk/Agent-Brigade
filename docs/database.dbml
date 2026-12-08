@@ -15,7 +15,18 @@ Table projects {
   repository varchar [note: 'owner/repo']
   local_path varchar [not null]
   base_branch varchar [not null]
-  Note: 'The connected project'
+  jira_key varchar [unique, note: 'the Jira space; its worktrees are under <worktree root>/<jira_key>/']
+  docs_dir varchar [note: 'this and everything below: empty means the value in .env']
+  jira_sync boolean
+  status_todo varchar
+  status_in_progress varchar
+  status_in_review varchar
+  status_done varchar
+  status_error varchar
+  max_retries integer
+  max_parallel integer
+  test_timeout integer
+  Note: 'The connected projects, added and edited on the Projects tab'
 }
 
 // ---------- Board (local copy of the tracker) ----------
