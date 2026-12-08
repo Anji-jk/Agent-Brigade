@@ -15,6 +15,7 @@ T0, T1, T2 = (
 
 def agent(attempt, role, cost, tokens, seconds, model="sonnet"):
     return AgentRun(
+        project_id=1,
         attempt_id=attempt.id,
         role=role,
         model_used=model,
@@ -49,19 +50,19 @@ def engine(tmp_path):
         elsewhere.cost = 9.0
         s.add_all([built, plan_only, new_plan, elsewhere])
         s.flush()
-        first = SubTask(story_run_id=built.id, key="SMT-62", status="done")
-        second = SubTask(story_run_id=built.id, key="SMT-63", status="error")
+        first = SubTask(project_id=1, story_run_id=built.id, key="SMT-62", status="done")
+        second = SubTask(project_id=1, story_run_id=built.id, key="SMT-63", status="error")
         s.add_all([first, second])
         s.flush()
-        failed = Attempt(sub_task_id=first.id, number=1, outcome="failed")
+        failed = Attempt(project_id=1, sub_task_id=first.id, number=1, outcome="failed")
         failed.started_at, failed.ended_at = T0, T1
-        fixed = Attempt(sub_task_id=first.id, number=2, outcome="done")
+        fixed = Attempt(project_id=1, sub_task_id=first.id, number=2, outcome="done")
         fixed.started_at, fixed.ended_at = T1, T2
-        broken = Attempt(sub_task_id=second.id, number=1, outcome="error")
+        broken = Attempt(project_id=1, sub_task_id=second.id, number=1, outcome="error")
         broken.started_at, broken.ended_at = T1, T2
         s.add_all([failed, fixed, broken])
         s.flush()
-        s.add(Merge(attempt_id=fixed.id, kind="fast-forward"))
+        s.add(Merge(project_id=1, attempt_id=fixed.id, kind="fast-forward"))
         s.add_all(
             [
                 agent(failed, "builder", 0.1, (10, 20, 300), 60),

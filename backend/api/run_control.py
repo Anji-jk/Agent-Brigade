@@ -15,6 +15,7 @@ from backend.services.runs.run_control import RunControlService
 from backend.services.runs.task_continue import ContinueService
 from backend.services.runs.task_control import TaskControlService
 from backend.services.runs.task_resume import ResumeService
+from core.project_settings import ProjectError, UnknownProject
 
 router = APIRouter()
 
@@ -103,8 +104,12 @@ def continue_run(run_id: str, request: Request) -> ContinueOut:
 
 
 @router.get("/orchestrator/stories")
-def stories(request: Request) -> list[StoryLineOut]:
+def stories(request: Request, project: int | None = None) -> list[StoryLineOut]:
     try:
-        return service(request).stories()
+        return service(request).stories(project)
     except PlanningServiceError as exc:
         raise HTTPException(exc.status, str(exc)) from None
+    except UnknownProject as exc:
+        raise HTTPException(404, str(exc)) from None
+    except ProjectError as exc:
+        raise HTTPException(400, str(exc)) from None

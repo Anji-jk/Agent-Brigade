@@ -18,7 +18,7 @@ from core.db import get_session
 from core.db.models import TrackerItem
 from core.db.repositories import story_runs as runs
 from core.db.repositories.progress_rows import rows_of_run
-from core.db.repositories.projects import sync_env_project
+from core.project_settings import find_project, settings_for
 from core.runs import run_directory
 from core.settings import Settings
 from pipeline.control.process import state as states
@@ -82,13 +82,11 @@ class RunControlService:
             started_at=launch.started_at,
         )
 
-    def stories(self) -> list[StoryLineOut]:
+    def stories(self, project_id: int | None = None) -> list[StoryLineOut]:
         """The stories that have an approved plan, each with its runs (newest first)."""
-        root = project_root(self._settings)
         with get_session(self._engine) as session:
-            project = sync_env_project(session, self._settings)
-            if project is None:
-                return []
+            project = find_project(session, self._settings, project_id)
+            root = project_root(settings_for(self._settings, project))
             keys = runs.story_keys_with_status(session, project.id, runs.APPROVED)
             summaries = dict(
                 session.execute(

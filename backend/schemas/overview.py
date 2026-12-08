@@ -51,6 +51,7 @@ class GroupOut(BaseModel):
 
 class RunRowOut(BaseModel):
     run_id: str
+    project: str  # the project's name
     story_key: str
     title: str | None
     state: str

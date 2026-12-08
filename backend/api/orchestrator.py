@@ -14,12 +14,14 @@ from backend.schemas.overview import OverviewOut, RunPageOut
 from backend.services.common.planning_types import PlanningServiceError
 from backend.services.orchestrator.overview import OverviewService
 from backend.services.orchestrator.progress import ProgressService
+from core.project_settings import ProjectError, UnknownProject
 from pipeline.feed.sources import FeedError
 
 router = APIRouter()
 T = TypeVar("T")
 After = Query(0, ge=0, description="The index to start from: the `next` of the last answer.")
 Full = Query(False, description="Do not cut long texts (secrets are still masked).")
+Of = Query(None, description='A project id, or "all". May be left out when there is one project.')
 
 
 def service(request: Request) -> ProgressService:
@@ -35,14 +37,16 @@ def run(action: Callable[[], T]) -> T:
         return action()
     except PlanningServiceError as exc:
         raise HTTPException(exc.status, str(exc)) from None
-    except FeedError as exc:
+    except UnknownProject as exc:
+        raise HTTPException(404, str(exc)) from None
+    except (FeedError, ProjectError) as exc:
         raise HTTPException(400, str(exc)) from None
 
 
 @router.get("/orchestrator/overview")
-def overview(request: Request) -> OverviewOut:
-    """What all the runs of the project add up to."""
-    return run(lambda: overview_service(request).overview())
+def overview(request: Request, project: str | None = Of) -> OverviewOut:
+    """What the runs of the project, or of all projects, add up to."""
+    return run(lambda: overview_service(request).overview(project))
 
 
 @router.get("/orchestrator/overview/runs")
@@ -50,9 +54,10 @@ def overview_runs(
     request: Request,
     page: int = Query(0, ge=0, description="0 is the newest page."),
     size: int = Query(10, ge=1, le=50, description="Runs per page."),
+    project: str | None = Of,
 ) -> RunPageOut:
     """One page of the runs, newest first (the Overview's graph and table each ask for theirs)."""
-    return run(lambda: overview_service(request).run_page(page, size))
+    return run(lambda: overview_service(request).run_page(page, size, project))
 
 
 @router.get("/runs/{run_id}/progress")
