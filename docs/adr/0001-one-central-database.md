@@ -17,5 +17,7 @@ connected project. The project selector on every screen filters by `project_id`.
 - Files people or agents read directly (`plan.json`, `events.jsonl`, `reports/`) stay in the
   target project's `.agent-brigade/` folder.
 - Copying a project folder no longer carries its history.
+- Done: the project settings are rows in `projects`, edited on the Projects page; `.env` only
+  creates the first one. Every table carries `project_id`, and ids are readable (`PRO-1`, `RUN-1`).
 - Open: `BRIGADE_GITHUB_TOKEN` is one per repository. With several projects on GitHub, store the
   name of an environment variable per project, never the token.

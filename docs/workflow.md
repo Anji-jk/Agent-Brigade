@@ -88,7 +88,7 @@ Three rules hold everywhere:
 
 | Table | Holds |
 | --- | --- |
-| `projects` | The project named in `.env` |
+| `projects` | Each project: name, folder, base branch, Jira key, and its own status names, limits and docs folder (empty uses `.env`) |
 | `tracker_items` | The copy of Jira: key, type, parent, summary, status, when synced |
 | `chat_sessions` | Publisher chats and their Claude session ids |
 | `publish_records` | What was proposed, when it was confirmed, which keys were created |
@@ -99,6 +99,11 @@ Three rules hold everywhere:
 | `checks` | Result and last output of every check |
 | `merges` | Kind (fast-forward or real), commit, whether checks passed |
 | `budget_reservations` | Defined, but nothing writes to it yet |
+
+Every table except `projects` carries a `project_id`. Ids are readable and never reused: `PRO-1`
+(project), `PUB-1` (chat), `REC-1`, `RUN-1`, `TSK-1`, `ATT-1`, `AGT-1`, `CHK-1`, `MRG-1`,
+`BUD-1`; `id_counters` keeps the next numbers. The page and the API use the number alone. Jira
+keys come from Jira.
 
 Statuses:
 
@@ -139,9 +144,11 @@ uploads/PUB-000001/                files attached in a chat
 publisher/<chat>.json              what Jira the Publisher has been shown
 publisher/<chat>.shown.json
 planning/<run_id>/*.events.jsonl   Planner and Plan Reviewer streams
-worktrees/<run_id>/story           (or under BRIGADE_WORKTREE_ROOT)
-worktrees/<run_id>/<KEY>-<n>
+worktrees/<Jira key>/<run_id>/story    (or under BRIGADE_WORKTREE_ROOT)
+worktrees/<Jira key>/<run_id>/<KEY>-<n>
 ```
+
+A run made before projects had their own folder keeps `worktrees/<run_id>`.
 
 Chat transcripts belong to Claude Code (`~/.claude/projects/...`). Claude Code removes old ones
 after about 30 days. After that the page shows only the publish record of that chat.
@@ -154,9 +161,11 @@ python -m uvicorn backend.main:create_app --factory --port 8000
 
 1. Settings are read from `.env` by `core/settings.py`. A bad value stops the start with
    "Brigade cannot start. Fix these settings in .env".
-2. The data folders and the database are created. A newer version only **adds** columns.
-3. The project in `.env` is written to `projects`. Its name is `BRIGADE_PROJECT_NAME`, else the
-   repository name, the folder name or the Jira key.
+2. The data folders and the database are created. A newer version **adds** columns. A database
+   with the old number ids is converted once, after a copy is saved as `brigade-before-ids.db`.
+3. If there is no project yet, the one in `.env` is written to `projects`. Its name is
+   `BRIGADE_PROJECT_NAME`, else the repository name, the folder name or the Jira key. After that
+   projects are added and edited on the Projects page, and `.env` does not overwrite them.
 4. **Recovery:** any run still marked `planning` is marked `failed` with "Brigade stopped while
    this run was planning. Plan the story again."
 5. The API is served under `/api` and the page at `/`.
@@ -244,7 +253,7 @@ message: the Publisher sees what now exists and proposes only the rest.
 
 ### 6.1 Sync from Jira
 
-`POST /api/tracker/sync` reads the whole space and replaces `tracker_items` in one transaction.
+`POST /api/tracker/sync?project=<n>` reads the whole space of the chosen project and replaces `tracker_items` in one transaction.
 A space with more than 5,000 items is refused and nothing changes. An item that is gone from Jira
 is removed, unless a run uses it: then it stays, marked "Removed in Jira".
 
@@ -788,14 +797,22 @@ Not built: pushing, pull requests and a GitHub tracker. `BRIGADE_GITHUB_TOKEN` a
 
 Exit codes of `pipeline.stages`: 0 done, 1 refused, 2 something failed.
 
+A command with a run id or a story key works in that project. `python -m core.trackers.jira sync`
+takes the project number from `BRIGADE_PROJECT_ID` when there are several.
+
 ### HTTP API (all under `/api`)
 
 | Area | Endpoints |
 | --- | --- |
-| General | `GET /health`, `GET /projects` |
+| General | `GET /health` |
+| Projects | `GET\|POST /projects`, `PUT /projects/{id}`, `GET /projects/branches?folder=`, `GET /projects/defaults` |
 | Publisher | `GET\|POST /publisher/sessions`, `GET /publisher/sessions/{id}`, `POST .../messages`, `POST .../confirm`, `GET .../files/{name}` |
 | Planning | `POST /tracker/sync`, `GET /tracker/tree`, `POST /stories/{key}/checks`, `POST /stories/{key}/plan`, `GET /stories/{key}/runs`, `GET /runs/{id}`, `POST /runs/{id}/replan`, `POST /runs/{id}/approve` |
 | Run control | `POST /runs/{id}/start \| stop \| continue`, `POST /runs/{id}/tasks/{key}/stop \| cancel \| continue \| resume \| retry` |
 | Watching | `GET /orchestrator/stories`, `GET /orchestrator/overview`, `GET /orchestrator/overview/runs`, `GET /runs/{id}/progress`, `GET /runs/{id}/log`, `GET /runs/{id}/tasks/{key}/attempts/{n}/events`, `GET .../report/{stage}` |
+
+Lists take `?project=<n>` (new chat, chats, sync, tree, orchestrator stories and overview). It may
+be left out while there is one project. The overview also takes `project=all`. A story key or a run
+id names its own project.
 
 Secrets are masked in what the page shows (`core/masking.py`).

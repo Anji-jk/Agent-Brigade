@@ -6,8 +6,8 @@ You describe what you want in chat. Brigade turns it into Jira stories, plans on
 builder, tester and reviewer agents (Claude Code) on your project. It checks their work itself,
 merges what passes into one story branch and keeps Jira in step.
 
-This repository holds only the platform. The project it works on is a separate Git repository,
-named in `.env`.
+This repository holds only the platform. The projects it works on are separate Git repositories,
+added on the **Projects** page. One Brigade works on several at once.
 
 ## How it works
 
@@ -25,6 +25,9 @@ The full step-by-step description, with every check, failure and recovery, is in
 **[docs/workflow.md](docs/workflow.md)**.
 
 ## Screens
+
+**Projects**: add a project (folder, base branch, Jira key, status names, limits) or edit one.
+Every other page has a project dropdown, and the Overview can add up all projects.
 
 **Publisher**: chat a requirement and review the proposed Jira plan.
 
@@ -81,7 +84,19 @@ On macOS or Linux, activate with `source .venv/bin/activate` and copy with `cp`.
 
 Then fill in `.env`. Never commit it.
 
+### Upgrading an existing install
+
+The first start of this version changes the ids in the database (`PRO-1`, `RUN-1` and so on). An
+older version cannot read the database afterwards. Brigade keeps a copy first,
+`brigade-before-ids.db`, in the data folder. Stop Brigade and any build before that first start. To
+go back, stop Brigade and put the copy back as `brigade.db`.
+
 ## Settings
+
+`.env` holds the sign-ins, the Jira site, the shared defaults and where things live. Everything
+about one project is on the Projects page. The project values in `.env` (key, path, branch, name,
+repository) are read once, to create the first project; after that, edit it on the page. Status
+names, limits and the docs folder in `.env` apply to every project that leaves them empty.
 
 | Setting | Meaning | Default |
 | --- | --- | --- |
@@ -96,7 +111,8 @@ Then fill in `.env`. Never commit it.
 | `JIRA_STATUS_TODO`, `_IN_PROGRESS`, `_IN_REVIEW`, `_DONE`, `_ERROR` | Status names in your space | `To Do`, `In Progress`, `In Review`, `Done`, `Error` |
 | `BRIGADE_JIRA_SYNC` | Let builds write statuses, labels and comments | `true` |
 | `BRIGADE_DATA_DIR` | Database and uploads | `~/.agent-brigade` |
-| `BRIGADE_WORKTREE_ROOT` | Git worktrees. Use a short path on Windows | `<data dir>/worktrees` |
+| `BRIGADE_WORKTREE_ROOT` | Git worktrees, one folder per project. Use a short path on Windows | `<data dir>/worktrees` |
+| `BRIGADE_PROJECT_ID` | Command line only: the project `core.trackers.jira sync` works on | the only project |
 | `BRIGADE_MAX_RETRIES` | Retries after a failed attempt (0 to 5) | `2` |
 | `BRIGADE_MAX_PARALLEL` | Sub-tasks at once (1 to 8) | `3` |
 | `BRIGADE_TEST_TIMEOUT` | Seconds one command may take | `1200` |
@@ -116,6 +132,7 @@ Open <http://localhost:8000>. Brigade has no sign-in of its own, so keep it on y
 
 ## Using it
 
+0. **Projects:** add each project once. Then choose it in the dropdown of the other pages.
 1. **Publisher:** describe the requirement, read the proposal, press Confirm.
 2. **Planning:** press Sync from Jira, pick a Story, plan it, read the plan, approve it. The
    target project must be clean and on its base branch.
