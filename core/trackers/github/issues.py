@@ -22,7 +22,8 @@ class IssuesClient:
     ) -> None:
         if not repository:
             raise ValueError(
-                "No repository given: use --repo OWNER/REPO or set AGENT_LAB_REPOSITORY."
+                "No repository given: set the project's repository (OWNER/REPO) on the "
+                "Projects page."
             )
         if "/" not in repository:
             raise ValueError("Repository must be in OWNER/REPO format.")
@@ -51,7 +52,9 @@ class IssuesClient:
                 return json.loads(response.read().decode("utf-8"))
         except urllib.error.HTTPError as exc:
             # Do not include credentials or request headers in error messages.
-            raise GitHubError(f"GitHub API returned HTTP {exc.code} for {path}.") from None
+            raise GitHubError(
+                f"GitHub API returned HTTP {exc.code} for {path}.", exc.code
+            ) from None
         except (urllib.error.URLError, TimeoutError) as exc:
             raise GitHubError(f"Could not reach GitHub API: {type(exc).__name__}.") from None
         except json.JSONDecodeError:
@@ -95,7 +98,7 @@ class IssuesClient:
     ) -> Any:
         """Send an authenticated JSON request (POST or PATCH)."""
         if not self.token:
-            raise GitHubError("A GITHUB_TOKEN is required for write operations.")
+            raise GitHubError("BRIGADE_GITHUB_TOKEN is not set; writing to GitHub Issues needs it.")
 
         url = f"{self.base_url}/{path.lstrip('/')}"
         body = json.dumps(payload).encode("utf-8")
@@ -119,7 +122,9 @@ class IssuesClient:
                     return None
                 return json.loads(response_body.decode("utf-8"))
         except urllib.error.HTTPError as exc:
-            raise GitHubError(f"GitHub API returned HTTP {exc.code} for {path}.") from None
+            raise GitHubError(
+                f"GitHub API returned HTTP {exc.code} for {path}.", exc.code
+            ) from None
         except (urllib.error.URLError, TimeoutError) as exc:
             raise GitHubError(f"GitHub API request failed: {type(exc).__name__}.") from None
         except json.JSONDecodeError:

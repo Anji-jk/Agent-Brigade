@@ -66,8 +66,10 @@ def test_api_error_does_not_expose_response_body(monkeypatch):
 def test_a_repository_needs_an_owner_and_a_name():
     with pytest.raises(ValueError, match="OWNER/REPO"):
         IssuesClient("just-a-name")
-    with pytest.raises(ValueError, match="No repository"):
+    with pytest.raises(ValueError, match="No repository") as info:
         IssuesClient("")
+    assert "project's repository" in str(info.value)
+    assert "AGENT_LAB" not in str(info.value)
 
 
 def test_the_error_is_a_tracker_error():
@@ -109,9 +111,9 @@ def test_label_payload_adds_rather_than_replaces(capture):
 def test_missing_token_fails_before_any_request(capture):
     client = IssuesClient(REPO)
 
-    with pytest.raises(GitHubError, match="GITHUB_TOKEN"):
+    with pytest.raises(GitHubError, match="BRIGADE_GITHUB_TOKEN"):
         client.add_issue_comment(5, "hello")
-    with pytest.raises(GitHubError, match="GITHUB_TOKEN"):
+    with pytest.raises(GitHubError, match="BRIGADE_GITHUB_TOKEN"):
         client.add_issue_labels(5, ["agent"])
 
     assert capture["requests"] == []

@@ -3,7 +3,9 @@
 Agent-lab has no tests of its own for these methods; these are new.
 """
 
+import io
 import json
+import urllib.error
 
 import pytest
 
@@ -66,3 +68,31 @@ def test_list_sub_issues_follows_pages_until_a_short_one(monkeypatch):
     monkeypatch.setattr(client, "_get", lambda path: {})
     with pytest.raises(GitHubError, match="listing sub-issues"):
         client.list_sub_issues(7)
+
+
+def http_error(code):
+    return urllib.error.HTTPError(
+        "https://api.github.com/x", code, "x", {}, io.BytesIO(SECRET.encode())
+    )
+
+
+def test_a_refused_read_carries_the_http_status(capture):
+    capture["error"] = http_error(404)
+    with pytest.raises(GitHubError) as info:
+        IssuesClient(REPO, token=SECRET).get_issue(7)
+    assert info.value.status == 404
+    assert SECRET not in str(info.value)
+
+
+def test_a_refused_write_carries_the_http_status(capture):
+    capture["error"] = http_error(422)
+    with pytest.raises(GitHubError) as info:
+        IssuesClient(REPO, token=SECRET).create_issue("t", "b")
+    assert info.value.status == 422
+
+
+def test_an_unreachable_github_has_no_status(capture):
+    capture["error"] = urllib.error.URLError("down")
+    with pytest.raises(GitHubError) as info:
+        IssuesClient(REPO, token=SECRET).get_issue(7)
+    assert info.value.status is None
