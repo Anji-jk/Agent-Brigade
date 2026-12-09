@@ -9,22 +9,25 @@ Issue types: GitHub's REST API lists issue types only for an organisation
 (`GET /orgs/{org}/issue-types`); nothing lists a personal account's types. So `work_types`
 takes the names from the repository's newest issues, and falls back to Story and Sub-task.
 
-The writes (create, edit, blocked-by, status, comments, labels) and the setup check are not
-built yet: each raises TrackerError("not built yet").
+Creating items and editing their text are in writes.py and body.py. The other writes
+(blocked-by, status, comments, labels) and the setup check are not built yet: each raises
+TrackerError("not built yet").
 """
 
-from collections.abc import Sequence
+import time
+from collections.abc import Callable, Sequence
 
 from core.db.repositories.tracker_items import BoardItem
 from core.trackers.contract import ItemState, PreparedEdit, SetupReport, WorkTypes
 from core.trackers.errors import TrackerError
-from core.trackers.github import reads, story
+from core.trackers.github import body, reads, story
 from core.trackers.github.board import card_statuses
 from core.trackers.github.clients.issues import IssuesClient
 from core.trackers.github.clients.projects import ProjectClient
-from core.trackers.github.items import Items
+from core.trackers.github.items import Items, body_text
 from core.trackers.github.keys import number_of
 from core.trackers.github.kinds import has_usable_type, kind_of_issue, work_type_names
+from core.trackers.github.writes import Spacing, Writes, type_name
 from core.trackers.models import BacklogItem, Issue, Story
 from core.trackers.names import StatusNames
 
@@ -42,9 +45,15 @@ class GitHubTracker:
     name = NAME
 
     def __init__(
-        self, issues: IssuesClient, project: ProjectClient, code: str, names: StatusNames
+        self,
+        issues: IssuesClient,
+        project: ProjectClient,
+        code: str,
+        names: StatusNames,
+        sleep: Callable[[float], None] = time.sleep,
     ) -> None:
         self.issues, self.project, self.code, self.names = issues, project, code, names
+        self._writes = Writes(issues, project, code, Spacing(sleep))
 
     def close(self) -> None:
         """Nothing to close: every request opens and closes its own connection."""
@@ -104,7 +113,7 @@ class GitHubTracker:
         wanted = text.strip().lower()
 
         def holds(issue: dict) -> bool:
-            return wanted in f"{issue.get('title') or ''}\n{issue.get('body') or ''}".lower()
+            return wanted in f"{issue.get('title') or ''}\n{body_text(issue)}".lower()
 
         return self._matching(holds, limit)
 
@@ -123,10 +132,10 @@ class GitHubTracker:
         return [items.board_item(issue, self._parent(issue)) for issue in found]
 
     def expected_text(self, text: str) -> str:
-        """GitHub keeps a body as it is written."""
-        return text
+        """GitHub keeps a body as it is written; it reads back with plain line ends, trimmed."""
+        return text.replace("\r\n", "\n").strip()
 
-    # ---------- not built yet (writes, Tasks 12 to 14) ----------
+    # ---------- writes ----------
 
     def create_item(
         self,
@@ -137,7 +146,10 @@ class GitHubTracker:
         labels: Sequence[str] = (),
         priority: str | None = None,
     ) -> str:
-        raise _not_built()
+        """Create the issue, or finish one made before a crash. GitHub has no priority:
+        `priority` is kept in the body, hidden."""
+        issue_type = type_name(kind, self.work_types)
+        return self._writes.create(kind, issue_type, summary, text, parent, labels, priority)
 
     def prepare_edit(
         self,
@@ -145,10 +157,14 @@ class GitHubTracker:
         replacements: Sequence[tuple[str, str]],
         add_criteria: Sequence[str] = (),
     ) -> PreparedEdit:
-        raise _not_built()
+        """`native` is the whole new body, with Brigade's hidden lines kept."""
+        text, native = body.edited(item.native, replacements, add_criteria)
+        return PreparedEdit(text, native)
 
     def apply_edit(self, key: str, summary: str | None, prepared: PreparedEdit | None) -> None:
-        raise _not_built()
+        self._writes.edit(key, summary, prepared.native if prepared is not None else None)
+
+    # ---------- not built yet (Tasks 13 and 14) ----------
 
     def add_blocked_by(self, blocker: str, blocked: str) -> None:
         raise _not_built()

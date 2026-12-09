@@ -1,4 +1,5 @@
-"""The GitHub adapter's reads over the fake GitHub; its writes are not built yet."""
+"""The GitHub adapter's reads over the fake GitHub; its status, comment and label writes are
+not built yet."""
 
 import pytest
 
@@ -30,9 +31,6 @@ def test_the_adapter_is_a_tracker_named_github():
     ("method", "args"),
     [
         ("check_setup", ()),
-        ("create_item", ("story", "S", "T")),
-        ("prepare_edit", (None, [])),
-        ("apply_edit", ("SMT-2", "S", None)),
         ("add_blocked_by", ("SMT-2", "SMT-3")),
         ("read_state", ("SMT-2",)),
         ("known_statuses", ()),

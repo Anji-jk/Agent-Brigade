@@ -31,6 +31,13 @@ def test_body_text_has_plain_line_ends_and_no_outer_space():
     assert body_text(issue(body=None)) == ""
 
 
+def test_the_text_of_every_read_leaves_out_brigade_s_marker():
+    marked = issue(body="<!-- brigade item: 0123456789abcdef -->\r\nDo it.")
+    assert items().backlog_item(marked, None).text == "Do it."
+    assert items().issue(marked, None).description == "Do it."
+    assert items().work_item(marked).description == "Do it."
+
+
 def test_checklist_criteria_drop_the_boxes():
     text = "x\n\n### Acceptance criteria\n- [ ] one\n- [x] two\n* [X] three\n\n### Notes\nn"
     assert checklist_criteria(text) == "- one\n- two\n* three"

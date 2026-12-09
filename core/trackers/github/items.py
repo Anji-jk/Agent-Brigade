@@ -1,6 +1,7 @@
 """One GitHub issue as Brigade's items: a backlog item, an issue, a work item, a board row.
 
-The text is the issue body with plain line ends. Acceptance criteria are the
+The text is the issue body with plain line ends and without Brigade's hidden lines (the marker
+and the priority, see body.py). Acceptance criteria are the
 `### Acceptance criteria` checklist of the body, read without its boxes, so `- [ ] it shows`
 reads `- it shows` as a Jira description's criteria do. An issue's status is the Status of its
 card on the board (by the issue's `id`); it is done when it is closed or in the Done column.
@@ -13,6 +14,7 @@ from typing import Any
 
 from core.db.repositories.tracker_items import BoardItem
 from core.trackers.criteria import acceptance_criteria
+from core.trackers.github.body import visible
 from core.trackers.github.keys import make_key
 from core.trackers.github.kinds import kind_of_issue, type_name
 from core.trackers.models import BacklogItem, Issue, WorkItem
@@ -22,8 +24,8 @@ _BOX = re.compile(r"^(\s*[-*+]\s+)\[[ xX]\]\s+", re.MULTILINE)
 
 
 def body_text(issue: Mapping[str, Any]) -> str:
-    """The issue body as text: plain line ends, no space around it."""
-    return str(issue.get("body") or "").replace("\r\n", "\n").strip()
+    """The issue body as text: no hidden lines, plain line ends, no space around it."""
+    return visible(str(issue.get("body") or ""))
 
 
 def checklist_criteria(text: str) -> str | None:

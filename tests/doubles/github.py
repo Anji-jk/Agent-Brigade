@@ -2,7 +2,8 @@
 
 The fake is the opener the clients call instead of urlopen. It keeps issues (with `id`,
 `number`, `type`, `body`, labels, state, a parent pointer and a pull-request marker) and the
-board's cards with their Status, and answers the REST reads the GitHub adapter makes.
+board's cards with their Status, and answers the REST reads the GitHub adapter makes; its
+writes are in github_writes.py.
 """
 
 import copy
@@ -14,6 +15,7 @@ from core.trackers.github.adapter import GitHubTracker
 from core.trackers.github.clients.issues import IssuesClient
 from core.trackers.github.clients.projects import ProjectClient
 from core.trackers.names import StatusNames
+from tests.doubles.github_writes import FakeGitHubWrites, refuse
 
 OWNER, NAME, BOARD = "owner", "app", 3
 REPO = f"{OWNER}/{NAME}"
@@ -37,7 +39,7 @@ class FakeResponse:
         return False
 
 
-class FakeGitHub:
+class FakeGitHub(FakeGitHubWrites):
     def __init__(self) -> None:
         self.issues: dict[int, dict] = {}
         self.parents: dict[int, int] = {}  # sub-issue number -> parent number
@@ -45,6 +47,7 @@ class FakeGitHub:
         self.statuses = ["To Do", "In Progress", "In Review", "Done", "Error"]
         self.status_field = True  # False: the board has no Status field
         self.requests: list[tuple[str, str]] = []
+        self._start_writes(TYPE_NAMES.values())
 
     def add(
         self,
@@ -91,22 +94,29 @@ class FakeGitHub:
     def tracker(self, code: str = "SMT", names: StatusNames | None = None) -> GitHubTracker:
         """The GitHub adapter over this fake, with the board's Status names by default."""
         names = names or StatusNames(*self.statuses)
-        return GitHubTracker(self.issues_client(), self.project_client(), code, names)
+        return GitHubTracker(
+            self.issues_client(), self.project_client(), code, names, sleep=self.sleeps.append
+        )
 
     # ---------- answering requests ----------
 
     def __call__(self, request, timeout=None):
-        self.requests.append((request.get_method(), request.full_url))
-        parts = urllib.parse.urlsplit(request.full_url)
+        method, url = request.get_method(), request.full_url
+        self.requests.append((method, url))
+        parts = urllib.parse.urlsplit(url)
         query = urllib.parse.parse_qs(parts.query)
         path = parts.path
         issues, board = f"/repos/{REPO}/issues", f"/users/{OWNER}/projectsV2/{BOARD}"
-        if request.get_method() == "GET" and path.startswith(issues):
+        failure = self._failure(method, path)
+        if failure is not None:
+            raise refuse(url, failure)
+        if method == "GET" and path.startswith(issues):
             found = self._issue_read(path[len(issues) :].strip("/").split("/"), query)
-        elif request.get_method() == "GET" and path.startswith(board):
+        elif method == "GET" and path.startswith(board):
             found = self._board_read(path[len(board) :].strip("/"), query)
         else:
-            found = None
+            payload = json.loads(request.data or b"null")
+            found = self._write(url, method, path, issues, board, payload)
         if found is None:
             raise urllib.error.HTTPError(request.full_url, 404, "Not Found", {}, None)
         return FakeResponse(found)
@@ -119,7 +129,9 @@ class FakeGitHub:
 
     def _issue_read(self, parts: list[str], query: dict):
         if parts == [""]:
+            state = query.get("state", ["open"])[0]
             numbers = sorted(self.issues, reverse=True)  # GitHub lists the newest first
+            numbers = [n for n in numbers if state == "all" or self.issues[n]["state"] == state]
             return self._page([self._view(n) for n in numbers], query)
         number = int(parts[0])
         if number not in self.issues:

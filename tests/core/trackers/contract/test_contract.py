@@ -75,8 +75,9 @@ def test_apply_edit_changes_text_and_leaves_other_text(tracker):
     after = tracker.read_item("SMT-2")
     assert after.summary == "Sign in again"
     assert "Users sign in with a passkey." in after.text
-    assert "- a user can sign in" in after.text
-    assert "- a user can sign out" in after.text
+    criteria = tracker.read_story("SMT-2").story.acceptance_criteria
+    assert "- a user can sign in" in criteria
+    assert "- a user can sign out" in criteria
 
 
 def test_apply_edit_with_only_a_summary_keeps_the_text(tracker):

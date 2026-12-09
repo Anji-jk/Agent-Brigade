@@ -43,6 +43,16 @@ def test_epic_with_more_than_100_sub_issues_is_refused():
         fake.tracker().children("SMT-1")
 
 
+def test_epic_with_exactly_100_sub_issues_is_read():
+    fake = FakeGitHub().add(1, "epic", "Big")
+    for number in range(2, 102):
+        fake.add(number, "story", f"S{number}", parent=1, status=None)
+    assert len(fake.tracker().children("SMT-1")) == 100
+    fake.add(102, "story", "One more", parent=1, status=None)
+    with pytest.raises(TrackerError, match="more than 100"):
+        fake.tracker().children("SMT-1")
+
+
 def test_read_story_gives_epic_and_subtasks():
     story = board().tracker().read_story("SMT-2")
     assert (story.story.key, story.story.summary, story.story.type) == ("SMT-2", "Sign in", "Story")
