@@ -1,5 +1,6 @@
 """Builds the tracker a project's settings name. The only place that tests `settings.tracker`."""
 
+import re
 from collections.abc import Callable
 
 from core.settings import Settings
@@ -15,6 +16,7 @@ from core.trackers.names import StatusNames
 
 TrackerFactory = Callable[[Settings], Tracker]
 ISSUE_TOKEN_VARIABLE = "BRIGADE_GITHUB_TOKEN"
+OWNER_REPO = re.compile(r"[^/\s]+/[^/\s]+")
 
 
 def tracker_for(settings: Settings) -> Tracker:
@@ -48,9 +50,9 @@ def github_tracker(settings: Settings) -> GitHubTracker:
     missing = [
         what
         for what, value in (
-            ("the repository (OWNER/REPO)", "/" in repository),
+            ("the repository (OWNER/REPO)", OWNER_REPO.fullmatch(repository) is not None),
             ("the key code", bool(settings.tracker_key)),
-            ("the Project number", bool(settings.github_project_number)),
+            ("the Project number", (settings.github_project_number or 0) >= 1),
             (ISSUE_TOKEN_VARIABLE + " in .env", bool(issue_token)),
         )
         if not value
@@ -61,15 +63,14 @@ def github_tracker(settings: Settings) -> GitHubTracker:
             + ", ".join(missing)
             + ". Set them on the Projects page (the token in .env)."
         )
-    project = ProjectClient(
-        repository.split("/")[0],
-        int(settings.github_project_number or 0),
-        token=project_token or issue_token,
-        token_variable=PROJECT_TOKEN_VARIABLE if project_token else ISSUE_TOKEN_VARIABLE,
-    )
-    return GitHubTracker(
-        IssuesClient(repository, issue_token),
-        project,
-        settings.tracker_key,
-        StatusNames.from_settings(settings),
-    )
+    try:
+        project = ProjectClient(
+            repository.split("/")[0],
+            int(settings.github_project_number or 0),
+            token=project_token or issue_token,
+            token_variable=PROJECT_TOKEN_VARIABLE if project_token else ISSUE_TOKEN_VARIABLE,
+        )
+        issues = IssuesClient(repository, issue_token)
+    except ValueError as exc:  # a value the clients refuse: told as a tracker problem
+        raise TrackerError(f"{exc} Fix it on the Projects page.") from None
+    return GitHubTracker(issues, project, settings.tracker_key, StatusNames.from_settings(settings))

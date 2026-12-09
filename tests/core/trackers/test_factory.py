@@ -120,3 +120,21 @@ def test_the_template_gives_the_address_the_tracker_gives():
         filled = browse_template(own).replace("{key}", "SMT-12").replace("{number}", number)
         assert filled == tracker.browse_url("SMT-12")
         tracker.close()
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [{"github_project_number": -1}, {"github_project_number": 0}, {"repository": "a/b/c"}],
+)
+def test_github_settings_the_clients_refuse_raise_tracker_error(bad):
+    with pytest.raises(TrackerError, match="Projects page"):
+        tracker_for(settings(**{**GITHUB, **bad}))
+
+
+def test_any_value_a_github_client_refuses_is_a_tracker_error(monkeypatch):
+    def refuse(*_args, **_kwargs):
+        raise ValueError("Repository must be in OWNER/REPO format.")
+
+    monkeypatch.setattr("core.trackers.factory.IssuesClient", refuse)
+    with pytest.raises(TrackerError, match="OWNER/REPO format. Fix it on the Projects page"):
+        tracker_for(settings(**GITHUB))
