@@ -111,3 +111,15 @@ class IssuesClient(IssueWrites):
             if len(items) < 100:
                 break
         return found
+
+    def list_blocked_by(self, number: int, max_pages: int = 10) -> list[dict[str, Any]]:
+        """The Issues that Issue ``number`` is blocked by (its "blocked by" dependencies)."""
+        found: list[dict[str, Any]] = []
+        for page in range(1, max_pages + 1):
+            items = self._get(f"issues/{number}/dependencies/blocked_by?per_page=100&page={page}")
+            if not isinstance(items, list):
+                raise GitHubError("Unexpected response when listing blocked-by dependencies.")
+            found += [i for i in items if isinstance(i, dict)]
+            if len(items) < 100:
+                break
+        return found

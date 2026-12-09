@@ -1,9 +1,11 @@
-"""The writes of the GitHub Issues client: comments, labels, creating, editing, sub-issues."""
+"""The writes of the GitHub Issues client: comments, labels, creating, editing, sub-issues,
+open or closed, and "blocked by" dependencies."""
 
 from __future__ import annotations
 
 import json
 import urllib.error
+import urllib.parse
 import urllib.request
 from collections.abc import Sequence
 from typing import Any
@@ -22,15 +24,15 @@ class IssueWrites:
     def _post_json(
         self,
         path: str,
-        payload: dict[str, Any],
+        payload: dict[str, Any] | None,
         method: str = "POST",
     ) -> Any:
-        """Send an authenticated JSON request (POST or PATCH)."""
+        """Send an authenticated request (POST, PATCH or DELETE); a None payload sends no body."""
         if not self.token:
             raise GitHubError("BRIGADE_GITHUB_TOKEN is not set; writing to GitHub Issues needs it.")
 
         url = f"{self.base_url}/{path.lstrip('/')}"
-        body = json.dumps(payload).encode("utf-8")
+        body = json.dumps(payload).encode("utf-8") if payload is not None else None
         request = urllib.request.Request(
             url,
             data=body,
@@ -152,3 +154,24 @@ class IssueWrites:
         self._post_json(
             f"issues/{number}", {"state": "closed", "state_reason": "completed"}, method="PATCH"
         )
+
+    def reopen_issue(self, number: int) -> None:
+        """Open a closed Issue again."""
+        if number < 1:
+            raise ValueError("Issue number must be positive.")
+        self._post_json(f"issues/{number}", {"state": "open"}, method="PATCH")
+
+    def remove_issue_label(self, number: int, label: str) -> None:
+        """Take one label off an Issue; GitHub answers 404 when the Issue does not have it."""
+        if number < 1:
+            raise ValueError("Issue number must be positive.")
+        if not label.strip():
+            raise ValueError("Give the label to remove.")
+        name = urllib.parse.quote(label, safe="")
+        self._post_json(f"issues/{number}/labels/{name}", None, method="DELETE")
+
+    def add_blocked_by(self, number: int, blocker_id: int) -> None:
+        """Mark Issue ``number`` as blocked by the Issue with this ``id`` (not its number)."""
+        if number < 1 or blocker_id < 1:
+            raise ValueError("Issue numbers and ids are positive.")
+        self._post_json(f"issues/{number}/dependencies/blocked_by", {"issue_id": blocker_id})
