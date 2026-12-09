@@ -64,20 +64,36 @@ def test_a_missing_status_name_only_warns():
     assert report.ready
 
 
-def test_a_status_list_jira_refuses_is_not_ready():
+def statuses_fail(answer):
+    """A Jira that signs in and reads the space, then answers the status list with `answer`."""
+
     def handler(request):
         path = request.url.path
         if path.endswith("/myself"):
             return httpx.Response(200, json={"displayName": "A"})
         if path.endswith("/statuses"):
-            return httpx.Response(403, json={})
+            return answer(request)
         return httpx.Response(200, json={"key": "SMT", "issueTypes": FakeJira().issue_types})
 
-    report = check_setup(make(handler), "SMT", NAMES)
-    assert oks(report) == [True, True, True, False]
+    return make(handler)
+
+
+def test_a_status_list_jira_refuses_only_warns():
+    report = check_setup(statuses_fail(lambda _r: httpx.Response(403, json={})), "SMT", NAMES)
+    assert oks(report) == [True, True, True, None]
     assert "403" in report.checks[3].what
     assert report.checks[3].fix
-    assert not report.ready
+    assert report.ready
+
+
+def test_a_status_list_that_cannot_be_reached_only_warns():
+    def unreachable(request):
+        raise httpx.ConnectError("down", request=request)
+
+    report = check_setup(statuses_fail(unreachable), "SMT", NAMES)
+    assert oks(report) == [True, True, True, None]
+    assert "unreachable" in report.checks[3].what and report.checks[3].fix
+    assert report.ready
 
 
 def test_the_jira_token_never_appears_in_any_check_text():

@@ -1,9 +1,10 @@
 """Is a Jira space set up for Brigade? Reads only.
 
-The connection, the space, its Story and Sub-task work types and the five status names. A
-status name Jira does not list is a warning, not a stop: a move to a missing status fails on its
-own later with a clear message. A status list Jira refuses to give is a stop: then none of the
-five names can be confirmed. A refused request is told by its HTTP status alone, never with
+The connection, the space, its Story and Sub-task work types and the five status names. Only a
+failed connection, space or work type is a stop. A status name Jira does not list is a warning:
+a move to a missing status fails on its own later with a clear message. So is a status list Jira
+refuses to give or cannot be reached for: then none of the five names can be confirmed, which
+the report says. A refused request is told by its HTTP status alone, never with
 Jira's reply, so no text Jira sent back reaches the report.
 """
 
@@ -55,7 +56,7 @@ def _status_checks(client: JiraClient, space: str, names: StatusNames) -> list[S
             raise
         return [
             SetupCheck(
-                False,
+                None,
                 f"The status names of space {space} could not be read: {plain(exc)}",
                 "Give this account permission to browse the space, so its statuses can be checked.",
             )
@@ -113,5 +114,5 @@ def check_setup(client: JiraClient, space: str, names: StatusNames) -> SetupRepo
     try:
         checks += _status_checks(client, space, names)
     except TrackerError as exc:
-        checks.append(SetupCheck(False, plain(exc), SETTINGS_FIX))
+        checks.append(SetupCheck(None, plain(exc), SETTINGS_FIX))
     return report()

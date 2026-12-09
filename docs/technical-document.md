@@ -630,7 +630,7 @@ Type names are matched without regard to case. `Subtask` and `Sub-task` both cou
 - The Project exists, and the project token can read and write it (the token's scopes are read from GitHub).
 - The Project has a single-select Status field with an option for each of the five statuses. Missing options are listed by name; the person adds them on the board. Brigade never creates types or options.
 
-For Jira the same check reports the site, the space, the work types and the status names. A Jira status name that does not match is a warning; a failed connection, space or work type stops planning.
+For Jira the same check reports the site, the space, the work types and the status names. A Jira status name that does not match is a warning, and so is a status list Jira refuses or cannot be reached for; only a failed connection, space or work type stops planning.
 
 **Known limits of the GitHub tracker**
 
