@@ -4,7 +4,7 @@ from dataclasses import replace
 
 from core.trackers.jira.adf import adf_to_text, text_to_adf
 from core.trackers.models import BacklogItem
-from pipeline.publisher.jira_copy.snapshot import JIRA_END, JIRA_START, render, strip_copy
+from pipeline.publisher.tracker_copy.snapshot import JIRA_END, JIRA_START, render, strip_copy
 
 
 def item(key, kind, parent=None, summary="T", description="", **extra):

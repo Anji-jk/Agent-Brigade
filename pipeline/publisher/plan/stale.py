@@ -7,10 +7,10 @@ the items the plan names.
 
 from typing import Any
 
-from pipeline.publisher.jira_copy.snapshot import text_print
-from pipeline.publisher.jira_copy.states import PROTECTED
-from pipeline.publisher.jira_copy.view import JiraView
 from pipeline.publisher.plan.plan_model import Plan
+from pipeline.publisher.tracker_copy.snapshot import text_print
+from pipeline.publisher.tracker_copy.states import PROTECTED
+from pipeline.publisher.tracker_copy.view import JiraView
 
 
 def _named(plan: Plan) -> set[str]:

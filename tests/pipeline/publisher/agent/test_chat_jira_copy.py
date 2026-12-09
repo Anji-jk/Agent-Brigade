@@ -6,8 +6,8 @@ import pytest
 
 from core.trackers.errors import TrackerError
 from pipeline.publisher.agent.transcript import compactions, parse_transcript
-from pipeline.publisher.jira_copy.snapshot import JIRA_END, JIRA_START
-from pipeline.publisher.jira_copy.states import Facts
+from pipeline.publisher.tracker_copy.snapshot import JIRA_END, JIRA_START
+from pipeline.publisher.tracker_copy.states import Facts
 from tests.pipeline.publisher.agent.test_chat import FakeRunner, make_chat, plan_reply
 from tests.pipeline.publisher.plan.plan_setup import jira, plan, update
 

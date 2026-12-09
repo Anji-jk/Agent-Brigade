@@ -54,7 +54,7 @@ from pipeline.control.process.processes import CommandLine, command_line
 from pipeline.publisher.agent.attachments import message_with_files
 from pipeline.publisher.agent.chat import REPO_ROOT, PublisherChat
 from pipeline.publisher.agent.transcript import CLAUDE_HOME, find_transcript
-from pipeline.publisher.jira_copy.states import Facts
+from pipeline.publisher.tracker_copy.states import Facts
 from pipeline.runner.agent_types import AgentRunner
 
 

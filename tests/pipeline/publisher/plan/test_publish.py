@@ -6,12 +6,12 @@ from core.db import get_session, init_db, make_engine
 from core.settings import Settings
 from pipeline.publisher.agent import transcript
 from pipeline.publisher.agent.transcript import parse_transcript
-from pipeline.publisher.jira_copy.states import Facts
 from pipeline.publisher.plan import publish as publish_module
 from pipeline.publisher.plan.guard import Plan, PlannedStory, PlannedSubtask
 from pipeline.publisher.plan.publish import created_note, work_types
 from pipeline.publisher.plan.publish import publish as publish_plan
 from pipeline.publisher.plan.stale import basis_of
+from pipeline.publisher.tracker_copy.states import Facts
 from tests.doubles.jira import FakeJira
 from tests.doubles.projects import add_project
 from tests.pipeline.publisher.plan.plan_setup import plan as plan_json

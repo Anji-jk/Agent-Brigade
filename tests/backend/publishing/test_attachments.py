@@ -2,8 +2,8 @@
 
 import pytest
 
-from pipeline.publisher.jira_copy.snapshot import strip_copy
 from pipeline.publisher.plan.publish import NOTE_START
+from pipeline.publisher.tracker_copy.snapshot import strip_copy
 from pipeline.runner.agent_types import AgentError
 from tests.backend.publishing.publisher_setup import docx_bytes, proposal  # noqa: F401
 

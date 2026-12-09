@@ -8,13 +8,13 @@ saw it. Only a plan that passes can be confirmed, and Confirm publishes exactly 
 import json
 
 from pipeline.publisher.cli import KEY_PATTERN
-from pipeline.publisher.jira_copy.view import JiraView
 from pipeline.publisher.plan.blocks import find_plan_block, without_plan_block
 from pipeline.publisher.plan.check_updates import check_update
 from pipeline.publisher.plan.coverage import check_coverage, coverage, points, questions
 from pipeline.publisher.plan.parse_items import DOC_PREFIX, new_story, update
 from pipeline.publisher.plan.plan_model import Plan, PlanCheck, PlannedStory, PlannedSubtask
 from pipeline.publisher.plan.reader import Reader, norm
+from pipeline.publisher.tracker_copy.view import JiraView
 
 __all__ = [
     "ALLOWED_COMMANDS",

@@ -2,8 +2,8 @@
 
 import pytest
 
-from pipeline.publisher.jira_copy.states import NO_FACTS, Facts
 from pipeline.publisher.plan.guard import check_plan, parse_plan
+from pipeline.publisher.tracker_copy.states import NO_FACTS, Facts
 from tests.pipeline.publisher.plan.plan_setup import (
     docs,
     jira,

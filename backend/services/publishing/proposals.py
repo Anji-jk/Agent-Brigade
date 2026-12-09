@@ -13,10 +13,10 @@ from pathlib import Path
 
 from core.db.models import PublishRecord
 from pipeline.publisher.agent.chat import Turn
-from pipeline.publisher.jira_copy.history import Seen, before_from
 from pipeline.publisher.plan.guard import Plan, parse_plan
 from pipeline.publisher.plan.publish import PublishResult
 from pipeline.publisher.plan.result import NOTE_START, Step, created_note
+from pipeline.publisher.tracker_copy.history import Seen, before_from
 
 
 def shown(items: dict | None) -> dict | None:

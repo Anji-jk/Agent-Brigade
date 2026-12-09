@@ -12,11 +12,11 @@ from core.trackers.errors import TrackerError
 from core.trackers.jira.adf import adf_to_text, text_to_adf
 from core.trackers.jira.client import JiraClient
 from core.trackers.models import BacklogItem
-from pipeline.publisher.jira_copy.snapshot import text_print
-from pipeline.publisher.jira_copy.view import JiraView
 from pipeline.publisher.plan.apply import edited, text_of
 from pipeline.publisher.plan.plan_model import Plan, PlannedStory, PlannedSubtask, Update
 from pipeline.publisher.plan.result import DONE, NOT_DONE, UNKNOWN, Created, PublishResult, Step
+from pipeline.publisher.tracker_copy.snapshot import text_print
+from pipeline.publisher.tracker_copy.view import JiraView
 
 
 @dataclass

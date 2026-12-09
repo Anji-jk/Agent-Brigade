@@ -2,12 +2,12 @@
 
 from core.trackers.jira.criteria import acceptance_criteria
 from core.trackers.models import BacklogItem
-from pipeline.publisher.jira_copy.states import DONE, PROTECTED
-from pipeline.publisher.jira_copy.view import JiraView
 from pipeline.publisher.plan.apply import edited, text_of
 from pipeline.publisher.plan.parse_items import documentation_rule, is_documentation
 from pipeline.publisher.plan.plan_model import SubtaskEdit, Update
 from pipeline.publisher.plan.reader import Reader, norm
+from pipeline.publisher.tracker_copy.states import DONE, PROTECTED
+from pipeline.publisher.tracker_copy.view import JiraView
 
 
 def _criteria(description: str) -> dict[str, str]:

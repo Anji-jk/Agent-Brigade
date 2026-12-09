@@ -18,7 +18,7 @@ from core.runs import PROJECT_FOLDER, RUNS_FOLDER, run_directory
 from pipeline.control.process import state as build
 from pipeline.control.process.processes import CommandLine
 from pipeline.planning.plan.plan_file import PLAN_FILE_NAME, PlanFileError, load_plan
-from pipeline.publisher.jira_copy.states import Facts
+from pipeline.publisher.tracker_copy.states import Facts
 
 _RUN_STORY = re.compile(r"^([A-Z][A-Z0-9_]{0,9}-[1-9][0-9]{0,9})-")
 

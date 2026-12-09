@@ -23,10 +23,10 @@ from pathlib import Path
 
 from pipeline.publisher.agent.attachments import split_files
 from pipeline.publisher.agent.chat import REPO_ROOT, SYSTEM_MARKER
-from pipeline.publisher.jira_copy.history import Seen, read_copy
-from pipeline.publisher.jira_copy.snapshot import strip_copy
 from pipeline.publisher.plan.guard import find_plan_block, without_plan_block
 from pipeline.publisher.plan.publish import NOTE_END, NOTE_START
+from pipeline.publisher.tracker_copy.history import Seen, read_copy
+from pipeline.publisher.tracker_copy.snapshot import strip_copy
 
 CLAUDE_HOME = Path.home() / ".claude"
 SESSION_PATTERN = re.compile(r"^[0-9a-fA-F-]{8,64}$")

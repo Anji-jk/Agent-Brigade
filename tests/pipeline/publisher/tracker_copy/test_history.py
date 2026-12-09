@@ -3,12 +3,12 @@
 from dataclasses import replace
 
 from core.trackers.jira.backlog import read_backlog
-from pipeline.publisher.jira_copy.history import before_from, read_copy
-from pipeline.publisher.jira_copy.snapshot import render
-from pipeline.publisher.jira_copy.states import NO_FACTS, Facts
-from pipeline.publisher.jira_copy.view import view_of
 from pipeline.publisher.plan.guard import parse_plan
 from pipeline.publisher.plan.stale import before_of
+from pipeline.publisher.tracker_copy.history import before_from, read_copy
+from pipeline.publisher.tracker_copy.snapshot import render
+from pipeline.publisher.tracker_copy.states import NO_FACTS, Facts
+from pipeline.publisher.tracker_copy.view import view_of
 from tests.pipeline.publisher.plan.plan_setup import jira, plan, row, update
 
 

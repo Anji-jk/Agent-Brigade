@@ -7,8 +7,8 @@ transcript, so a reopened plan can show the titles, statuses and Stories it show
 import re
 from typing import Any
 
-from pipeline.publisher.jira_copy.snapshot import JIRA_END, JIRA_START
-from pipeline.publisher.jira_copy.states import PROTECTED
+from pipeline.publisher.tracker_copy.snapshot import JIRA_END, JIRA_START
+from pipeline.publisher.tracker_copy.states import PROTECTED
 
 Seen = dict[str, dict[str, Any]]
 _REMOVED = "Removed from Jira: "

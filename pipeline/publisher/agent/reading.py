@@ -7,9 +7,9 @@ sent those Epics whole. Nothing is ever cut to fit: over the limit, the turn sto
 from collections.abc import Mapping
 from dataclasses import replace
 
-from pipeline.publisher.jira_copy.scope import header, readable_keys, visible
-from pipeline.publisher.jira_copy.snapshot import render
-from pipeline.publisher.jira_copy.view import JiraView
+from pipeline.publisher.tracker_copy.scope import header, readable_keys, visible
+from pipeline.publisher.tracker_copy.snapshot import render
+from pipeline.publisher.tracker_copy.view import JiraView
 
 SYSTEM_MARKER = "[Message from the Brigade system, not from the user]"  # hidden in previous chats
 MAX_EPIC_ROUNDS = 3  # times one turn may be sent Epics, or a correction about them

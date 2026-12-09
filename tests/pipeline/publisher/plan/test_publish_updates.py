@@ -3,11 +3,11 @@
 import pytest
 
 from core.trackers.jira.adf import adf_to_text
-from pipeline.publisher.jira_copy.states import NO_FACTS, Facts
 from pipeline.publisher.plan.guard import check_plan
 from pipeline.publisher.plan.publish import publish
 from pipeline.publisher.plan.result import created_note
 from pipeline.publisher.plan.stale import basis_of
+from pipeline.publisher.tracker_copy.states import NO_FACTS, Facts
 from tests.pipeline.publisher.plan.plan_setup import jira, plan, row, story, update, view
 
 

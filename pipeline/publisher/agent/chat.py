@@ -24,8 +24,6 @@ from core.trackers.errors import TrackerError
 from core.trackers.jira.backlog import read_backlog
 from core.trackers.jira.client import JiraClient
 from pipeline.publisher.agent.reading import MAX_EPIC_ROUNDS, SYSTEM_MARKER, ChatError, Reading
-from pipeline.publisher.jira_copy.states import NO_FACTS, Facts
-from pipeline.publisher.jira_copy.view import JiraView, view_of
 from pipeline.publisher.plan.blocks import find_epics_block
 from pipeline.publisher.plan.guard import (
     ALLOWED_COMMANDS,
@@ -36,6 +34,8 @@ from pipeline.publisher.plan.guard import (
     without_plan_block,
 )
 from pipeline.publisher.plan.stale import basis_of, before_of
+from pipeline.publisher.tracker_copy.states import NO_FACTS, Facts
+from pipeline.publisher.tracker_copy.view import JiraView, view_of
 from pipeline.runner.agent_types import AgentError, AgentReply, AgentRequest, AgentRunner
 from pipeline.runner.claude_runner import ClaudeCliRunner
 

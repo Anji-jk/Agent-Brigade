@@ -4,8 +4,8 @@ from sqlalchemy import select
 
 from core.db import get_session
 from core.db.models import ChatSession, PublishRecord
-from pipeline.publisher.jira_copy.snapshot import strip_copy
 from pipeline.publisher.plan.publish import NOTE_START
+from pipeline.publisher.tracker_copy.snapshot import strip_copy
 from pipeline.runner.agent_types import AgentError
 from tests.backend.publishing.publisher_setup import proposal, start
 from tests.doubles.jira import SITE

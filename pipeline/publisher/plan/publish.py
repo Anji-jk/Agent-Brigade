@@ -22,8 +22,6 @@ from core.settings import get_settings
 from core.trackers.errors import TrackerError
 from core.trackers.jira.backlog import read_backlog
 from core.trackers.jira.client import JiraClient
-from pipeline.publisher.jira_copy.states import NO_FACTS, Facts
-from pipeline.publisher.jira_copy.view import view_of
 from pipeline.publisher.plan.guard import Plan, check_against_jira, parse_plan
 from pipeline.publisher.plan.result import (
     NOTE_END,
@@ -34,6 +32,8 @@ from pipeline.publisher.plan.result import (
 )
 from pipeline.publisher.plan.stale import basis_of, out_of_date
 from pipeline.publisher.plan.writer import Writer, verify
+from pipeline.publisher.tracker_copy.states import NO_FACTS, Facts
+from pipeline.publisher.tracker_copy.view import view_of
 
 __all__ = [
     "NOTE_END",

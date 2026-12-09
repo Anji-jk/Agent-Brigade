@@ -3,8 +3,8 @@
 import json
 
 from core.trackers.jira.backlog import read_backlog
-from pipeline.publisher.jira_copy.states import NO_FACTS, Facts
-from pipeline.publisher.jira_copy.view import JiraView, view_of
+from pipeline.publisher.tracker_copy.states import NO_FACTS, Facts
+from pipeline.publisher.tracker_copy.view import JiraView, view_of
 from tests.doubles.jira import FakeJira
 
 CRITERIA = "Context.\nAcceptance criteria:\n- it works"
