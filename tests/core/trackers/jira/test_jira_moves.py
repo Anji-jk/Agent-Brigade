@@ -2,7 +2,7 @@ import pytest
 
 from core.settings import Settings
 from core.trackers.jira.moves import NoPath, move_to
-from core.trackers.jira.names import MANAGED_LABELS, StatusNames
+from core.trackers.names import MANAGED_LABELS, StatusNames
 from tests.doubles.jira import FakeJira
 
 

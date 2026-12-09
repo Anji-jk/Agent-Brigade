@@ -23,8 +23,10 @@ from core.project_settings import (
 from core.settings import Settings, get_settings
 from core.trackers.errors import TrackerError
 from core.trackers.jira.client import JiraClient
-from core.trackers.jira.story import format_story, read_story
-from core.trackers.jira.sync import SyncError, sync_board
+from core.trackers.jira.story import read_story
+from core.trackers.jira.sync import board_items
+from core.trackers.keys import format_story
+from core.trackers.sync import SyncError, sync_board
 
 
 def check(client: JiraClient, settings: Settings) -> list[str]:
@@ -67,7 +69,8 @@ def sync(client: JiraClient, settings: Settings) -> list[str]:
     engine = init_db(make_engine(settings.db_path))
     try:
         with get_session(engine) as session:
-            result = sync_board(session, own.project_id, client, own.jira_project_key)
+            items = board_items(client, own.jira_project_key)
+            result = sync_board(session, own.project_id, items, own.jira_project_key)
     finally:
         engine.dispose()
     return [result.describe(), f"Last synced: {result.synced_at:%Y-%m-%d %H:%M} UTC"]

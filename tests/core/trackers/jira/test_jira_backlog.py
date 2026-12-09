@@ -27,7 +27,8 @@ def test_every_item_comes_with_its_whole_description():
     story = items["SMT-10"]
     assert (story.kind, story.parent, story.status_category) == ("story", "SMT-2", "new")
     assert story.description == "Acceptance criteria:\n- list courses"
-    assert story.adf["type"] == "doc"
+    assert story.native["type"] == "doc"
+    assert story.text == story.description == "Acceptance criteria:\n- list courses"
     assert items["SMT-11"].status_category == "done"
 
 

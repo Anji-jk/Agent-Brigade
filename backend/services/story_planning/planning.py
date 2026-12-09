@@ -42,8 +42,9 @@ from core.project_settings import (
 from core.runs import new_run_id, run_directory
 from core.settings import Settings
 from core.trackers.jira.client import JiraClient
-from core.trackers.jira.story import check_story_key
-from core.trackers.jira.sync import SyncResult, sync_board
+from core.trackers.jira.sync import board_items
+from core.trackers.keys import check_story_key
+from core.trackers.sync import SyncResult, sync_board
 from pipeline.planning.approval import ApprovalError, approve_plan, mark_superseded
 from pipeline.planning.plan.plan_file import PlanFileError
 from pipeline.runner.agent_types import AgentRunner
@@ -86,8 +87,9 @@ class PlanningService(PlanningReads):
             own = self._of_project(session, project_id)
         client = self._client_factory(own)
         try:
+            items = board_items(client, own.jira_project_key)
             with get_session(self._engine) as session:
-                return sync_board(session, own.project_id, client, own.jira_project_key)
+                return sync_board(session, own.project_id, items, own.jira_project_key)
         finally:
             client.close()
 

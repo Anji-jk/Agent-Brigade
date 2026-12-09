@@ -29,8 +29,8 @@ from backend.services.story_planning.planning import (
 from core.db.models import StoryRun
 from core.project_settings import ProjectError, UnknownProject
 from core.trackers.errors import TrackerError
-from core.trackers.jira.story import StoryError
-from core.trackers.jira.sync import SyncError
+from core.trackers.keys import StoryError
+from core.trackers.sync import SyncError
 from pipeline.planning.approval import ApprovalError, JiraWriteError
 from pipeline.planning.profiles import profile_for
 from pipeline.planning.ready.readiness import format_checks

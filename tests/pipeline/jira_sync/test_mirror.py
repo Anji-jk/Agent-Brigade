@@ -1,6 +1,6 @@
 import json
 
-from core.trackers.jira.names import StatusNames
+from core.trackers.names import StatusNames
 from pipeline.jira_sync.journal import Journal
 from pipeline.jira_sync.mirror import mirror
 from pipeline.jira_sync.wanted import Wanted

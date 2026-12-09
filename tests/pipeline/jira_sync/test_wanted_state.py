@@ -1,4 +1,4 @@
-from core.trackers.jira.names import (
+from core.trackers.names import (
     DONE,
     ERROR,
     IN_PROGRESS,

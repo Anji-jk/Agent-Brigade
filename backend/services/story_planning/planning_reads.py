@@ -13,7 +13,8 @@ from core.db import get_session
 from core.db.models import StoryRun
 from core.db.repositories import story_runs as runs
 from core.db.repositories.tracker_items import board, last_synced
-from core.trackers.jira.story import check_story_key, read_story
+from core.trackers.jira.story import read_story
+from core.trackers.keys import check_story_key
 from pipeline.planning.plan.plan_file import PlanFileError, load_plan
 from pipeline.planning.ready.readiness import StoryCheck, run_checks
 

@@ -3,9 +3,10 @@
 from collections.abc import Iterable
 from typing import Any
 
+from core.trackers.errors import EditRefused
 from core.trackers.jira.adf import adf_to_text
-from core.trackers.jira.adf_edit import EditRefused, add_criteria, replace_text
-from core.trackers.jira.backlog import BacklogItem
+from core.trackers.jira.adf_edit import add_criteria, replace_text
+from core.trackers.models import BacklogItem
 from pipeline.publisher.plan.plan_model import Edit
 
 
@@ -16,9 +17,9 @@ def edited(
     edits = tuple(edits)
     if not edits and not criteria:
         return None, []
-    if item.adf is None:
+    if item.native is None:
         return None, [f"{item.key}: it has no description to edit. Ask the user."]
-    document, refused = item.adf, []
+    document, refused = item.native, []
     for edit in edits:
         try:
             document = replace_text(document, edit.find, edit.replace)

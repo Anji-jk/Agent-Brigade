@@ -105,6 +105,7 @@ def test_the_documentation_review_uses_the_runs_project(world, monkeypatch):
 def test_jira_sync_copies_the_board_of_the_project_it_is_told(world, monkeypatch):
     seen = []
     result = SimpleNamespace(describe=lambda: "ok", synced_at=datetime(1, 1, 1))
+    monkeypatch.setattr(jira_cli, "board_items", lambda *_: [])
     monkeypatch.setattr(
         jira_cli,
         "sync_board",

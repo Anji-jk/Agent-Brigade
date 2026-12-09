@@ -1,6 +1,6 @@
 """Tracker items as Brigade sees them, whatever the tracker."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 
@@ -105,3 +105,26 @@ class Story:
 
     def open_subtasks(self) -> tuple[WorkItem, ...]:
         return tuple(item for item in self.subtasks if not item.done)
+
+
+# ---------- Every item of a space, read for the Publisher ----------
+
+
+@dataclass(frozen=True)
+class BacklogItem:
+    key: str
+    kind: str  # epic | story | sub-task
+    summary: str
+    status: str = ""
+    status_category: str = ""  # the tracker's: new | indeterminate | done
+    parent: str | None = None
+    labels: tuple[str, ...] = ()
+    links: tuple[str, ...] = ()  # e.g. "is blocked by SMT-11"
+    text: str = ""  # the whole description as text
+    native: Any = field(
+        default=None, hash=False, compare=False
+    )  # the description as the tracker keeps it
+
+    @property
+    def description(self) -> str:
+        return self.text

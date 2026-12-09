@@ -6,7 +6,7 @@ Every comment has an id, so the mirror writes each one once however often it run
 
 from dataclasses import dataclass
 
-from core.trackers.jira.names import (
+from core.trackers.names import (
     DONE,
     ERROR,
     IN_PROGRESS,
@@ -49,7 +49,7 @@ class StoryFacts:
 
 @dataclass(frozen=True)
 class Wanted:
-    status: str  # a meaning of core.trackers.jira.names
+    status: str  # a meaning of core.trackers.names
     labels: tuple[str, ...] = ()
     comments: tuple[tuple[str, str], ...] = ()  # (id, text)
     only_from_todo: bool = False  # move it only when it is still To Do

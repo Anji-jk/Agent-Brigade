@@ -10,8 +10,8 @@ from dataclasses import dataclass
 
 from core.trackers.errors import TrackerError
 from core.trackers.jira.adf import adf_to_text, text_to_adf
-from core.trackers.jira.backlog import BacklogItem
 from core.trackers.jira.client import JiraClient
+from core.trackers.models import BacklogItem
 from pipeline.publisher.jira_copy.snapshot import text_print
 from pipeline.publisher.jira_copy.view import JiraView
 from pipeline.publisher.plan.apply import edited, text_of
@@ -106,7 +106,8 @@ class Writer:
             item.kind,
             str(fields.get("summary") or "").strip(),
             parent=item.parent,
-            adf=fields.get("description"),
+            text=adf_to_text(fields.get("description")).strip(),
+            native=fields.get("description"),
         )
         if raw is None or text_print(now) != text_print(item):
             raise _ChangedMeanwhile(f"{item.key} changed in Jira while publishing.")

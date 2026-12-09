@@ -9,7 +9,7 @@ from collections.abc import Collection
 from dataclasses import replace
 
 from core.trackers.jira.adf import text_to_adf
-from core.trackers.jira.backlog import BacklogItem
+from core.trackers.models import BacklogItem
 
 PREVIEW_CHARS = 500  # of an Epic's description in the list; picked Epics are sent whole
 
@@ -26,7 +26,8 @@ def _preview(epic: BacklogItem) -> BacklogItem:
     text = epic.description
     if len(text) <= PREVIEW_CHARS:
         return epic
-    return replace(epic, adf=text_to_adf(f"{text[:PREVIEW_CHARS].rstrip()} … (shortened)"))
+    shortened = f"{text[:PREVIEW_CHARS].rstrip()} … (shortened)"
+    return replace(epic, text=shortened, native=text_to_adf(shortened))
 
 
 def visible(items: tuple[BacklogItem, ...], read: Collection[str]) -> tuple[BacklogItem, ...]:

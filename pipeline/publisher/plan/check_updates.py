@@ -1,7 +1,7 @@
 """One change to an existing Story, checked against Jira as the Publisher saw it."""
 
-from core.trackers.jira.backlog import BacklogItem
 from core.trackers.jira.criteria import acceptance_criteria
+from core.trackers.models import BacklogItem
 from pipeline.publisher.jira_copy.states import DONE, PROTECTED
 from pipeline.publisher.jira_copy.view import JiraView
 from pipeline.publisher.plan.apply import edited, text_of

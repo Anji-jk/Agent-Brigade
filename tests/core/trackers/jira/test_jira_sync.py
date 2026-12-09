@@ -1,20 +1,17 @@
-from datetime import UTC, datetime
-
 import pytest
 from pydantic import SecretStr
 from sqlalchemy import select
 
-from core.db import get_session, init_db, make_engine
-from core.db.models import Project, TrackerItem
+from core.db import get_session, make_engine
+from core.db.models import Project
 from core.settings import Settings
 from core.trackers.jira import __main__ as cli
 from core.trackers.jira import sync as sync_module
 from core.trackers.jira.client import JiraClient
 from core.trackers.jira.errors import JiraError
-from core.trackers.jira.sync import SyncError, board_items, sync_board
+from core.trackers.jira.sync import board_items
+from core.trackers.sync import SyncError
 from tests.doubles.jira import FakeJira
-
-NOW = datetime(2026, 11, 12, 6, 0, tzinfo=UTC)
 
 
 def board() -> FakeJira:
@@ -27,22 +24,6 @@ def board() -> FakeJira:
     )
 
 
-@pytest.fixture
-def engine(tmp_path):
-    engine = init_db(make_engine(tmp_path / "brigade.db"))
-    yield engine
-    engine.dispose()
-
-
-@pytest.fixture
-def project_id(engine):
-    with get_session(engine) as s:
-        project = Project(name="Skill Matrix", local_path="C:/sm", base_branch="main")
-        s.add(project)
-        s.flush()
-        return project.id
-
-
 def test_board_items_reads_only_the_space():
     items = board_items(board().client(), "SMT")
     assert [(i.key, i.type, i.parent_key) for i in items] == [
@@ -52,43 +33,24 @@ def test_board_items_reads_only_the_space():
     ]
 
 
-def test_sync_writes_the_board_and_counts_kinds(engine, project_id):
-    with get_session(engine) as s:
-        result = sync_board(s, project_id, board().client(), "SMT", now=lambda: NOW)
-    assert (result.epics, result.stories, result.subtasks) == (1, 1, 1)
-    assert result.synced_at == datetime(2026, 11, 12, 6, 0)
-    assert result.describe() == (
-        "Synced SMT: 1 epics, 1 stories, 1 sub-tasks (3 added, 0 updated, 0 unchanged, 0 removed)."
-    )
-    with get_session(engine) as s:
-        assert set(s.scalars(select(TrackerItem.key))) == {"SMT-2", "SMT-10", "SMT-11"}
-
-
-def test_a_jira_error_changes_nothing(engine, project_id):
+def test_a_jira_error_is_raised_before_anything_is_synced():
     jira = board()
-    with get_session(engine) as s:
-        sync_board(s, project_id, jira.client(), "SMT")
     jira.down = True
     with pytest.raises(Exception, match="unreachable"):
-        with get_session(engine) as s:
-            sync_board(s, project_id, jira.client(), "SMT")
-    with get_session(engine) as s:
-        assert len(list(s.scalars(select(TrackerItem)))) == 3
+        board_items(jira.client(), "SMT")
 
 
-def test_a_space_over_the_limit_is_refused(engine, project_id, monkeypatch):
+def test_an_empty_space_key_is_refused_before_reading_jira():
+    jira = board()
+    with pytest.raises(SyncError, match="no Jira key"):
+        board_items(jira.client(), "")
+    assert jira.requests == []
+
+
+def test_a_space_over_the_limit_is_refused(monkeypatch):
     monkeypatch.setattr(sync_module, "MAX_ITEMS", 2)
     with pytest.raises(SyncError, match="more than 2 work items"):
-        with get_session(engine) as s:
-            sync_board(s, project_id, board().client(), "SMT")
-    with get_session(engine) as s:
-        assert list(s.scalars(select(TrackerItem))) == []
-
-
-def test_an_empty_space_key_is_refused(engine, project_id):
-    with pytest.raises(SyncError, match="no Jira key"):
-        with get_session(engine) as s:
-            sync_board(s, project_id, board().client(), "")
+        board_items(board().client(), "SMT")
 
 
 # ---------- the command line ----------

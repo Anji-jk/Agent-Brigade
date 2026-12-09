@@ -11,7 +11,7 @@ plan files; those facts come from the caller, because nothing here reads a datab
 from collections.abc import Iterable
 from dataclasses import dataclass
 
-from core.trackers.jira.backlog import BacklogItem
+from core.trackers.models import BacklogItem
 
 UNSTARTED, PROTECTED, DONE = "unstarted", "protected", "done"
 

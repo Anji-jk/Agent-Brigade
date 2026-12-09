@@ -2,14 +2,24 @@
 
 from dataclasses import replace
 
-from core.trackers.jira.adf import text_to_adf
-from core.trackers.jira.backlog import BacklogItem
+from core.trackers.jira.adf import adf_to_text, text_to_adf
+from core.trackers.models import BacklogItem
 from pipeline.publisher.jira_copy.snapshot import JIRA_END, JIRA_START, render, strip_copy
 
 
 def item(key, kind, parent=None, summary="T", description="", **extra):
     adf = text_to_adf(description) if description else None
-    return BacklogItem(key, kind, summary, "To Do", "new", parent, adf=adf, **extra)
+    return BacklogItem(
+        key,
+        kind,
+        summary,
+        "To Do",
+        "new",
+        parent,
+        text=adf_to_text(adf).strip(),
+        native=adf,
+        **extra,
+    )
 
 
 ITEMS = (

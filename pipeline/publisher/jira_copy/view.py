@@ -3,7 +3,7 @@
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from core.trackers.jira.backlog import BacklogItem
+from core.trackers.models import BacklogItem
 from pipeline.publisher.jira_copy.states import Facts, busy_stories, states
 
 

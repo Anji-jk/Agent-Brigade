@@ -1,6 +1,6 @@
 """Which Sub-tasks may be edited: unstarted, protected (planned or started) or done."""
 
-from core.trackers.jira.backlog import BacklogItem
+from core.trackers.models import BacklogItem
 from pipeline.publisher.jira_copy.states import Facts, busy_stories, states
 
 
