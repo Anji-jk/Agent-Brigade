@@ -7,8 +7,10 @@ import time
 
 import httpx
 
+from core.trackers.jira.adapter import JiraTracker
 from core.trackers.jira.adf import adf_to_text, text_to_adf
 from core.trackers.jira.client import JiraClient
+from core.trackers.names import StatusNames
 
 SITE = "https://x.atlassian.net"
 LEVELS = {"epic": 1, "story": 0, "sub-task": -1}
@@ -219,3 +221,7 @@ class FakeJira:
             transport=httpx.MockTransport(self.handler),
             sleep=lambda _seconds: None,
         )
+
+    def tracker(self, space: str = "SMT", names: StatusNames | None = None) -> JiraTracker:
+        """The Jira adapter over this fake, with the fake's own status names by default."""
+        return JiraTracker(self.client(), space, names or StatusNames(*self.statuses))

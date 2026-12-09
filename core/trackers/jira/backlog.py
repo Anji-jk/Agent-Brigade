@@ -20,7 +20,8 @@ class BacklogTooLarge(TrackerError):
     """The space has more work items than Brigade reads for the Publisher."""
 
 
-def _item(raw: dict[str, Any]) -> BacklogItem:
+def backlog_item(raw: dict[str, Any]) -> BacklogItem:
+    """One work item from Jira's JSON (read with ITEM_FIELDS)."""
     fields = raw.get("fields") or {}
     status = fields.get("status") or {}
     adf = fields.get("description")
@@ -47,4 +48,4 @@ def read_backlog(client: JiraClient, space: str, limit: int = MAX_ITEMS) -> tupl
             f"Jira space {space} has more than {limit} work items. The Publisher reads all of "
             "them or none, so nothing was planned."
         )
-    return tuple(_item(raw) for raw in found)
+    return tuple(backlog_item(raw) for raw in found)
