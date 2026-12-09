@@ -71,9 +71,8 @@ def test_a_file_over_the_lone_file_limit_cannot_be_reviewed():
         rb.split_test_changes(list(sizes), [], diffs(sizes))
 
 
-def test_changes_that_need_more_than_three_reviews_cannot_be_reviewed():
-    sizes = {f"tests/{n}.py": 15_000 for n in "abcd"}
-    with pytest.raises(rb.TooLarge, match="4 reviews"):
-        rb.split_test_changes(list(sizes), [], diffs(sizes))
-    del sizes["tests/d.py"]
-    assert len(rb.split_test_changes(list(sizes), [], diffs(sizes))) == rb.MAX_REVIEWS
+def test_changes_that_need_many_reviews_are_all_split_into_reviews():
+    sizes = {f"tests/{n}.py": 15_000 for n in "abcdefg"}
+    batches = rb.split_test_changes(list(sizes), [], diffs(sizes))
+    assert len(batches) > 3
+    assert sorted(f for batch in batches for f in batch.files) == sorted(sizes)

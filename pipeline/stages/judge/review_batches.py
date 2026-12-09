@@ -3,8 +3,8 @@
 split_test_changes   one review when everything fits in MAX_TEST_DIFF characters; else whole
                      files, in the order listed, as many to a review as fit. A file too large
                      for a review of its own size goes alone, up to MAX_LONE_TEST_DIFF. Nothing
-                     is ever cut: changes that need more than MAX_REVIEWS reviews, or hold a
-                     larger file, are refused (TooLarge), and a person reviews them.
+                     is ever cut: any number of reviews may be needed, but a change that holds a
+                     larger file is refused (TooLarge), and a person reviews it.
 
 Each review gets the Tester's reasons for its own files and one line for every other change, so
 that it still sees where a replacement test is.
@@ -19,7 +19,6 @@ from pipeline.checks.evidence.testfiles import test_file_of
 from pipeline.stages.judge.reviewer_prompt import MAX_TEST_DIFF, changed_tests_text
 
 MAX_LONE_TEST_DIFF = 40_000  # of a review that holds a single file
-MAX_REVIEWS = 3
 
 
 class TooLarge(ValueError):
@@ -72,6 +71,4 @@ def split_test_changes(
                 f"limit {MAX_LONE_TEST_DIFF} for one file"
             )
     batches.append(Batch(tuple(names), text))
-    if len(batches) > MAX_REVIEWS:
-        raise TooLarge(f"they would need {len(batches)} reviews, limit {MAX_REVIEWS}")
     return batches
