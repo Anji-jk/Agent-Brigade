@@ -9,9 +9,9 @@ Issue types: GitHub's REST API lists issue types only for an organisation
 (`GET /orgs/{org}/issue-types`); nothing lists a personal account's types. So `work_types`
 takes the names from the repository's newest issues, and falls back to Story and Sub-task.
 
-Creating items and editing their text are in writes.py and body.py. The other writes
-(blocked-by, status, comments, labels) and the setup check are not built yet: each raises
-TrackerError("not built yet").
+The writes are in changes/: creating items and editing their text (writes.py, with body.py),
+statuses (status.py), and labels, comments and blocked-by (links.py). The setup check is not
+built yet: it raises TrackerError("not built yet").
 """
 
 import time
@@ -22,6 +22,8 @@ from core.trackers.contract import ItemState, PreparedEdit, SetupReport, WorkTyp
 from core.trackers.errors import TrackerError
 from core.trackers.github import body, reads, story
 from core.trackers.github.board import card_statuses
+from core.trackers.github.changes.links import Links
+from core.trackers.github.changes.status import BoardStatus
 from core.trackers.github.changes.writes import Spacing, Writes, type_name
 from core.trackers.github.clients.issues import IssuesClient
 from core.trackers.github.clients.projects import ProjectClient
@@ -29,7 +31,7 @@ from core.trackers.github.items import Items, body_text
 from core.trackers.github.keys import number_of
 from core.trackers.github.kinds import has_usable_type, kind_of_issue, work_type_names
 from core.trackers.models import BacklogItem, Issue, Story
-from core.trackers.names import StatusNames
+from core.trackers.names import DONE, StatusNames
 
 NOT_BUILT = "not built yet"
 NAME = "github"
@@ -54,6 +56,7 @@ class GitHubTracker:
     ) -> None:
         self.issues, self.project, self.code, self.names = issues, project, code, names
         self._writes = Writes(issues, project, code, Spacing(sleep))
+        self._status, self._links = BoardStatus(self._writes), Links(self._writes)
 
     def close(self) -> None:
         """Nothing to close: every request opens and closes its own connection."""
@@ -164,24 +167,27 @@ class GitHubTracker:
     def apply_edit(self, key: str, summary: str | None, prepared: PreparedEdit | None) -> None:
         self._writes.edit(key, summary, prepared.native if prepared is not None else None)
 
-    # ---------- not built yet (Tasks 13 and 14) ----------
-
     def add_blocked_by(self, blocker: str, blocked: str) -> None:
-        raise _not_built()
+        self._links.add_blocked_by(number_of(blocker, self.code), number_of(blocked, self.code))
+
+    def add_comment(self, key: str, text: str) -> None:
+        self._links.add_comment(number_of(key, self.code), text)
+
+    def edit_labels(self, key: str, add: Sequence[str], remove: Sequence[str]) -> None:
+        self._links.edit_labels(number_of(key, self.code), add, remove)
+
+    # ---------- statuses ----------
 
     def read_state(self, key: str) -> ItemState | None:
-        raise _not_built()
+        return self._status.state(number_of(key, self.code))
 
     def known_statuses(self) -> set[str]:
-        raise _not_built()
+        """The board's Status options; raises TrackerError when the board cannot be read."""
+        return self._status.known()
 
     def move(
         self, key: str, meaning: str, current: str | None = None, via: str | None = None
     ) -> None:
-        raise _not_built()
-
-    def add_comment(self, key: str, text: str) -> None:
-        raise _not_built()
-
-    def edit_labels(self, key: str, add: Sequence[str], remove: Sequence[str]) -> None:
-        raise _not_built()
+        """A board lets a card go from any column to any other, so `current` and `via` (Jira's
+        way round a workflow) are not needed and are ignored. Done also closes the issue."""
+        self._status.move(number_of(key, self.code), self.names.name(meaning), meaning == DONE)

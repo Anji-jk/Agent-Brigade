@@ -3,7 +3,7 @@
 import pytest
 
 from core.trackers.errors import TrackerError
-from core.trackers.github.board import card_statuses, status_of_card
+from core.trackers.github.board import card_of, card_statuses, status_of_card, status_options
 from tests.doubles.github import STATUS_FIELD, FakeGitHub
 
 
@@ -29,3 +29,17 @@ def test_status_value_as_plain_text_is_read_too():
     card["fields"][0]["value"] = {"name": "Done"}
     assert status_of_card(card, 11) == "Done"
     assert status_of_card({"content": {"id": 5}, "fields": []}, 11) is None
+
+
+def test_status_options_are_the_field_and_its_option_ids_by_name():
+    fake = FakeGitHub()
+    field, options = status_options(fake.project_client())
+    assert field == STATUS_FIELD
+    assert options == {name: f"o{i}" for i, name in enumerate(fake.statuses)}
+
+
+def test_card_of_an_issue_is_its_item_id_and_status_or_none():
+    fake = FakeGitHub().add(1, "epic", status="Done").add(2, "story", status=None)
+    project = fake.project_client()
+    assert card_of(project, STATUS_FIELD, 1001) == (5001, "Done")
+    assert card_of(project, STATUS_FIELD, 1002) is None

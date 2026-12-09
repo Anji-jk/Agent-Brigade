@@ -1,5 +1,5 @@
-"""The GitHub adapter's reads over the fake GitHub; its status, comment and label writes are
-not built yet."""
+"""The GitHub adapter's reads over the fake GitHub; its setup check is not built yet (the writes
+are tested in changes/)."""
 
 import pytest
 
@@ -27,22 +27,9 @@ def test_the_adapter_is_a_tracker_named_github():
     tracker.close()
 
 
-@pytest.mark.parametrize(
-    ("method", "args"),
-    [
-        ("check_setup", ()),
-        ("add_blocked_by", ("SMT-2", "SMT-3")),
-        ("read_state", ("SMT-2",)),
-        ("known_statuses", ()),
-        ("move", ("SMT-2", "done")),
-        ("add_comment", ("SMT-2", "hi")),
-        ("edit_labels", ("SMT-2", ["a"], [])),
-    ],
-)
-def test_writes_are_not_built_yet(method, args):
-    fake = board()
+def test_the_setup_check_is_not_built_yet():
     with pytest.raises(TrackerError, match="^not built yet$"):
-        getattr(fake.tracker(), method)(*args)
+        board().tracker().check_setup()
 
 
 def test_browse_url_is_the_issue_page():

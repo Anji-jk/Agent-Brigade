@@ -1,9 +1,11 @@
 """Read one GitHub story for planning: the story, its epic and every sub-task. Reads only.
 
 The epic is the story's parent issue; the sub-tasks are its sub-issues, in GitHub's order (as
-Jira's story lists its sub-tasks). Which sub-task is blocked by which comes with issue
-dependencies, which are not read yet: `blocked_by` is empty.
+Jira's story lists its sub-tasks). A sub-task's `blocked_by` is the sibling sub-tasks it is
+blocked by, from GitHub's issue dependencies, as Jira's "is blocked by" links are read.
 """
+
+from dataclasses import replace
 
 from core.trackers.github import reads
 from core.trackers.github.clients.issues import IssuesClient
@@ -12,6 +14,12 @@ from core.trackers.github.keys import number_of
 from core.trackers.github.kinds import kind_of_issue
 from core.trackers.keys import StoryError
 from core.trackers.models import Epic, Story
+
+
+def _blocked_by(client: IssuesClient, items: Items, sub: dict, siblings: set[int]) -> tuple:
+    """The keys of the sibling sub-tasks that `sub` is blocked by, each once."""
+    numbers = (n for n in reads.blocked_by(client, sub["number"]) if n in siblings)
+    return tuple(dict.fromkeys(str(items.key(n)) for n in numbers if n != sub["number"]))
 
 
 def read_story(client: IssuesClient, items: Items, key: str) -> Story:
@@ -35,5 +43,9 @@ def read_story(client: IssuesClient, items: Items, key: str) -> Story:
     subs = reads.sub_issues(client, number)
     for sub in subs:
         kind_of_issue(sub)  # an untyped sub-issue is refused by name, as everywhere
-    subtasks = tuple(items.work_item(sub) for sub in subs)
+    siblings = {sub["number"] for sub in subs}
+    subtasks = tuple(
+        replace(items.work_item(sub), blocked_by=_blocked_by(client, items, sub, siblings))
+        for sub in subs
+    )
     return Story(items.work_item(issue), epic, subtasks)

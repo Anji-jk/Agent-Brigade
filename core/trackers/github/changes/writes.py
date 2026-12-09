@@ -130,26 +130,28 @@ class Writes:
     ) -> None:
         self.issues, self.project, self.code, self.spaced = issues, project, code, spaced
 
-    def _call(
+    def call(
         self,
         call: Callable[[], T],
         what: str,
         issue_type: str = "",
         hints: Mapping[int, str] | None = None,
     ) -> T:
+        """What `call` gives; a GitHubError it raises is explained (see `explained`)."""
         try:
             return call()
         except GitHubError as exc:
             raise explained(exc, self.issues.repository, what, issue_type, hints) from None
 
-    def _write(
+    def write(
         self,
         call: Callable[[], T],
         what: str,
         issue_type: str = "",
         hints: Mapping[int, str] | None = None,
     ) -> T:
-        return self.spaced(lambda: self._call(call, what, issue_type, hints))
+        """`call` run as one spaced write, its GitHubError explained."""
+        return self.spaced(lambda: self.call(call, what, issue_type, hints))
 
     def _siblings(self, parent: int) -> list[dict[str, Any]]:
         """The parent's sub-issues; a 404 means there is no issue #parent to put the item under."""
@@ -158,12 +160,12 @@ class Writes:
             f"(HTTP 404). Check that {make_key(self.code, parent)} exists and is not a pull "
             f"request; if it does, check that the token in {TOKEN_VARIABLE} can see it."
         )
-        return self._call(
+        return self.call(
             lambda: reads.sub_issues(self.issues, parent), "read sub-issues", hints={404: missing}
         )
 
     def _recent(self) -> list[dict[str, Any]]:
-        return self._call(
+        return self.call(
             lambda: self.issues.list_issues(state="open", limit=RECENT), "list the open issues"
         )
 
@@ -195,7 +197,7 @@ class Writes:
         if issue is None:
             new = body.new_body(digest, text, priority)
             labels = [str(label) for label in labels]
-            issue = self._write(
+            issue = self.write(
                 lambda: self.issues.create_issue(summary, new, issue_type, labels),
                 "create the issue",
                 issue_type,
@@ -207,7 +209,7 @@ class Writes:
                 f"Check that #{number} does not already have another parent, and that "
                 f"#{parent_number} has fewer than {reads.MAX_SUB_ISSUES} sub-issues."
             )
-            self._write(
+            self.write(
                 lambda: self.issues.add_sub_issue(parent_number, child),
                 f"make it a sub-issue of #{parent_number}",
                 hints={422: refused},
@@ -220,7 +222,7 @@ class Writes:
         if summary is None and new_body is None:
             return
         number = number_of(key, self.code)
-        self._write(
+        self.write(
             lambda: self.issues.update_issue(number, title=summary, body=new_body),
             f"edit issue #{number}",
         )

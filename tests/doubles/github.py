@@ -2,8 +2,9 @@
 
 The fake is the opener the clients call instead of urlopen. It keeps issues (with `id`,
 `number`, `type`, `body`, labels, state, a parent pointer and a pull-request marker) and the
-board's cards with their Status, and answers the REST reads the GitHub adapter makes; its
-writes are in github_writes.py.
+board's cards with their Status, and answers the REST reads the GitHub adapter makes (with
+each issue's "blocked by" dependencies); its writes are in github_writes.py and
+github_changes.py.
 """
 
 import copy
@@ -15,13 +16,13 @@ from core.trackers.github.adapter import GitHubTracker
 from core.trackers.github.clients.issues import IssuesClient
 from core.trackers.github.clients.projects import ProjectClient
 from core.trackers.names import StatusNames
+from tests.doubles.github_changes import STATUS_FIELD
 from tests.doubles.github_writes import FakeGitHubWrites, refuse
 
 OWNER, NAME, BOARD = "owner", "app", 3
 REPO = f"{OWNER}/{NAME}"
 API = "https://api.github.com"
 TYPE_NAMES = {"epic": "Epic", "story": "Story", "sub-task": "Sub-task", "bug": "Bug"}
-STATUS_FIELD = 11
 
 
 class FakeResponse:
@@ -125,6 +126,7 @@ class FakeGitHub(FakeGitHubWrites):
         view = copy.deepcopy(self.issues[number])
         parent = self.parents.get(number)
         view["parent_issue_url"] = f"{API}/repos/{REPO}/issues/{parent}" if parent else None
+        view["repository_url"] = f"{API}/repos/{REPO}"
         return view
 
     def _issue_read(self, parts: list[str], query: dict):
@@ -144,6 +146,9 @@ class FakeGitHub(FakeGitHubWrites):
         if parts[1] == "sub_issues":
             children = [n for n, p in self.parents.items() if p == number]
             return self._page([self._view(n) for n in children], query)
+        if parts[1:] == ["dependencies", "blocked_by"]:
+            blockers = self.blocked.get(number, [])
+            return self._page([self._view(n) for n in blockers if n in self.issues], query)
         return None
 
     @staticmethod
@@ -182,8 +187,14 @@ class FakeGitHub(FakeGitHubWrites):
                     "id": STATUS_FIELD,
                     "name": "Status",
                     "data_type": "single_select",
-                    "value": {"id": "o", "name": {"raw": status, "html": status}},
+                    "value": {
+                        "id": self._option_id(status),
+                        "name": {"raw": status, "html": status},
+                    },
                 }
             )
         content = {"id": 1000 + number, "number": number}
         return {"id": 5000 + number, "content_type": "Issue", "content": content, "fields": fields}
+
+    def _option_id(self, status: str) -> str:
+        return f"o{self.statuses.index(status)}" if status in self.statuses else "o"

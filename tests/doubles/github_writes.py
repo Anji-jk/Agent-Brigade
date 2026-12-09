@@ -8,20 +8,21 @@
 * `POST /users/{owner}/projectsV2/{number}/items {type, id}`: a card for the issue `id`; 422
   when the issue is already on the board.
 
+The status, label, comment and dependency writes are in github_changes.py.
+
 `fail_once` makes the next matching request fail, to stand for a crash between two writes.
 """
 
-import urllib.error
+from tests.doubles.github_changes import FakeGitHubChanges, refuse
+
+__all__ = ["FakeGitHubWrites", "refuse"]
 
 
-def refuse(url: str, status: int):
-    return urllib.error.HTTPError(url, status, "Refused", {}, None)
-
-
-class FakeGitHubWrites:
+class FakeGitHubWrites(FakeGitHubChanges):
     """Mixed into FakeGitHub, which keeps `issues`, `parents`, `cards` and `add`."""
 
     def _start_writes(self, type_names) -> None:
+        self._start_changes()
         self.types = set(type_names)  # the issue types the owner has
         self.failures: list[tuple[str, str, int]] = []
         self.card_on_create = False  # True: a board rule adds every new issue to the board
@@ -55,7 +56,7 @@ class FakeGitHubWrites:
                 return self._link(url, number, payload)
         if method == "POST" and path == board + "/items":
             return self._add_card(url, payload)
-        return None
+        return self._change(url, method, path, issues, board, payload)
 
     def _create(self, url: str, payload: dict):
         type_name = payload.get("type")

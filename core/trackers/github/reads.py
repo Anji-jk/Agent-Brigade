@@ -10,6 +10,8 @@ never items and are left out everywhere here. Endpoints, as GitHub's REST refere
   issue schema has (null without a parent).
 * `GET /repos/{owner}/{repo}/issues/{n}/sub_issues?per_page=100`: the sub-issues of an issue, in
   GitHub's order. A parent holds at most 100, so more than that is refused, not cut short.
+* `GET /repos/{owner}/{repo}/issues/{n}/dependencies/blocked_by?per_page=100`: the issues #n is
+  blocked by (GitHub's issue dependencies).
 """
 
 from typing import Any
@@ -100,3 +102,15 @@ def sub_issues(client: IssuesClient, number: int) -> list[dict[str, Any]]:
             "allows one parent; split it before Brigade reads it."
         )
     return [item for item in found if not is_pull_request(item)]
+
+
+def blocked_by(client: IssuesClient, number: int) -> list[int]:
+    """The numbers of the issues of this repository that issue `number` is blocked by, in
+    GitHub's order. A blocker in another repository has no key here, so it is left out."""
+    return [
+        item["number"]
+        for item in client.list_blocked_by(number)
+        if not is_pull_request(item)
+        and isinstance(item.get("number"), int)
+        and _same_repository(client, item.get("repository_url")) == ""
+    ]

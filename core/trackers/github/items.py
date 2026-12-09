@@ -34,7 +34,8 @@ def checklist_criteria(text: str) -> str | None:
     return _BOX.sub(r"\1", found) if found else None
 
 
-def _labels(issue: Mapping[str, Any]) -> tuple[str, ...]:
+def labels_of(issue: Mapping[str, Any]) -> tuple[str, ...]:
+    """The names of the issue's labels, in GitHub's order."""
     names = (label.get("name") for label in issue.get("labels") or [] if isinstance(label, dict))
     return tuple(str(name) for name in names if name)
 
@@ -69,7 +70,7 @@ class Items:
             status=self.status(issue) or "",
             status_category=self.category(issue),
             parent=self.key(parent),
-            labels=_labels(issue),
+            labels=labels_of(issue),
             text=body_text(issue),
             native=body if body else None,
         )
@@ -82,7 +83,7 @@ class Items:
             description=body_text(issue),
             status=self.status(issue),
             parent_key=self.key(parent),
-            labels=_labels(issue),
+            labels=labels_of(issue),
         )
 
     def work_item(self, issue: Mapping[str, Any]) -> WorkItem:
@@ -94,7 +95,7 @@ class Items:
             description=text,
             status=self.status(issue) or "",
             done=self.category(issue) == "done",
-            labels=_labels(issue),
+            labels=labels_of(issue),
             priority=None,
             url=str(issue.get("html_url") or ""),
             acceptance_criteria=checklist_criteria(text),

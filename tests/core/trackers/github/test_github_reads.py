@@ -124,3 +124,19 @@ def test_all_issues_over_the_limit_are_refused_not_cut():
         fake.add(number, "story", status=None)
     with pytest.raises(TrackerError, match="more than 3"):
         reads.all_issues(fake.issues_client(), limit=3)
+
+
+def test_blocked_by_is_this_repositorys_issues_in_githubs_order():
+    fake = board().add(5, None, "PR", pull_request=True)
+    fake.blocked[4] = [3, 1, 5]
+    client = fake.issues_client()
+    original = client.list_blocked_by
+
+    def with_a_stranger(number):
+        found = original(number)
+        stranger = {"number": 2, "repository_url": f"{API}/repos/someone/else"}
+        return [*found, stranger]
+
+    client.list_blocked_by = with_a_stranger
+    assert reads.blocked_by(client, 4) == [3, 1]
+    assert reads.blocked_by(client, 3) == []

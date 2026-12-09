@@ -4,6 +4,7 @@ from core.trackers.names import StatusNames
 from pipeline.tracker_sync.journal import Journal
 from pipeline.tracker_sync.mirror import mirror
 from pipeline.tracker_sync.wanted import Wanted
+from tests.doubles.github import FakeGitHub
 from tests.doubles.jira import FakeJira
 
 NAMES = StatusNames("To Do", "In Progress", "In Review", "Done", "Error")
@@ -144,3 +145,24 @@ def test_every_call_is_logged(tmp_path):
 def lines(folder):
     path = folder / "jira-sync.jsonl"
     return [json.loads(text) for text in path.read_text(encoding="utf-8").splitlines()]
+
+
+def test_a_github_board_is_mirrored_the_same_way(tmp_path):
+    github = FakeGitHub().add(1, "epic").add(2, "story", parent=1)
+    github.add(3, "sub-task", parent=2, labels=["mine", "brigade-error"])
+    wanted = {
+        "SMT-3": Wanted("done", ("brigade-merged",), (("a", "Merged."),)),
+        "SMT-2": Wanted("in_progress"),
+    }
+    problems = mirror(github.tracker("SMT", NAMES), NAMES, "SMT", wanted, Journal(tmp_path))
+    assert problems == []
+    assert (github.cards[3], github.cards[2], github.issues[3]["state"]) == (
+        "Done",
+        "In Progress",
+        "closed",
+    )
+    assert [label["name"] for label in github.issues[3]["labels"]] == ["mine", "brigade-merged"]
+    assert github.comments == [(3, "Merged.")]
+    before = len(github.requests)
+    mirror(github.tracker("SMT", NAMES), NAMES, "SMT", wanted, Journal(tmp_path))
+    assert [r for r in github.requests[before:] if r[0] != "GET"] == []
