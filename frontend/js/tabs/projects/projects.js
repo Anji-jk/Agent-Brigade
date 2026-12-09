@@ -4,7 +4,7 @@
  * /api/projects (backend/api/projects.py), which checks the folder, the branch and the key. The Tracker select decides which fields show
  * (Brigade.projectTracker); a field the tracker does not use is not sent.
  * The tab opens on an empty form. A project picked from the list is read-only until
- * Update Project is pressed.
+ * Update Project is pressed; its Check setup button is Brigade.projectSetup.
  * An empty status name or limit is sent as null: the shared default then applies, and the
  * field shows that default as its placeholder.
  */
@@ -83,6 +83,7 @@ Brigade.projectsTab = (function () {
     field("jira_sync").checked = Boolean(sync);
     paintSync();
     paintMode(project);
+    Brigade.projectSetup.reset(id);
     say("");
     loadBranches(value("local_path"), value("base_branch"));
     paintList();
@@ -188,6 +189,7 @@ Brigade.projectsTab = (function () {
     $("pj-cancel").addEventListener("click", () => show(s.editing));
     $("pj-browse").addEventListener("click", browse);
     $("pj-fold").addEventListener("click", toggleList);
+    Brigade.projectSetup.init(() => s.editing);
     if (recall("brigade.projectList") === "closed") toggleList();
     $("pj-search").addEventListener("input", (event) => {
       s.needle = event.target.value;

@@ -210,10 +210,12 @@
               <p class="pj-message" id="pj-message" role="status" hidden></p>
               <div class="pj-foot">
                 <button type="button" class="pj-cancel" id="pj-cancel">&larr; Cancel</button>
+                <button type="button" class="btn" id="pj-setup-check" hidden>Check setup</button>
                 <button type="button" class="btn btn-primary" id="pj-edit" hidden>Update Project</button>
                 <button type="submit" class="btn btn-primary" id="pj-save">Save Project &rarr;</button>
               </div>
             </footer>
+            <section class="pj-setup" id="pj-setup" aria-live="polite" hidden></section>
           </form>
         </section>
 
@@ -401,6 +403,7 @@
     <script src="js/components/orchestrator/orch-fold.js"></script>
     <script src="js/components/orchestrator/orch-counts.js"></script>
     <script src="js/components/projects/tracker-fields.js"></script>
+    <script src="js/components/projects/setup-check.js"></script>
     <script src="js/tabs/projects/projects.js"></script>
     <script src="js/tabs/publisher/publisher.js"></script>
     <script src="js/tabs/planning/plan-panel.js"></script>

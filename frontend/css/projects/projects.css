@@ -80,6 +80,22 @@
 .pj-foot { display: flex; justify-content: space-between; gap: 12px; }
 .pj-foot .btn { margin-left: auto; border-radius: 999px; padding: 9px 22px; }
 .pj-cancel { padding: 8px 20px; border: 1px solid #b640f2; border-radius: 999px; background: #fff; color: #6a14b8; font: inherit; font-weight: 600; cursor: pointer; }
+/* Check setup: the button sits before Update Project; the report lists one check a line. */
+.pj-foot #pj-setup-check { border: 1px solid #b640f2; background: #fff; color: #6a14b8; }
+.pj-foot #pj-setup-check ~ .btn { margin-left: 0; }
+.pj-setup { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border: 1px solid #ece6f8; border-radius: 12px; background: #fff; }
+.pj-setup-head { margin: 0; font-weight: 600; color: var(--heading); }
+.pj-setup-head.ok { color: var(--ok-text); }
+.pj-setup-head.bad { color: var(--bad-text); }
+.pj-setup-list { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.pj-setup-row { display: flex; gap: 10px; align-items: flex-start; }
+.pj-setup-mark { flex: none; width: 18px; font-weight: 700; text-align: center; }
+.pj-setup-row.ok .pj-setup-mark { color: var(--ok-text); }
+.pj-setup-row.bad .pj-setup-mark { color: var(--bad-text); }
+.pj-setup-row.warn .pj-setup-mark { color: #b7791f; }
+.pj-setup-words { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.pj-setup-fix { color: var(--muted); font-size: 12.5px; }
+.pj-setup-link { color: #6a14b8; font-size: 12.5px; }
 
 @media (max-width: 900px) {
   #projects, #projects.list-closed { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }

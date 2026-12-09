@@ -4,7 +4,7 @@ window.Brigade = window.Brigade || {};
 
 Brigade.checkPanel = (function () {
   const { el, icon, when } = Brigade.dom;
-  const GROUPS = ["Story", "Checkout", "Project", "Tests"];
+  const GROUPS = ["Story", "Checkout", "Project", "Tracker", "Tests"];
 
   function headline(t, ready) {
     if (!ready) return "Readiness Checks: " + t.failed + " failed (" + t.ok + "/" + t.total + ")";
