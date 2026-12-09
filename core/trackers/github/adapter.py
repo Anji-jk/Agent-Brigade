@@ -1,0 +1,166 @@
+"""The GitHub adapter: the tracker contract (core/trackers/contract.py) over one repository.
+
+Items are the repository's issues, keyed `<code>-<number>`; a story under an epic is a
+sub-issue of the epic, a sub-task a sub-issue of its story; statuses are the Status column of
+each issue's card on the project's board. Pull requests are never items.
+
+Issue types: GitHub's REST API lists issue types only for an organisation
+(`GET /orgs/{org}/issue-types`); nothing lists a personal account's types. So `work_types`
+takes the names from the repository's newest issues, and falls back to Story and Sub-task.
+
+The writes (create, edit, blocked-by, status, comments, labels) and the setup check are not
+built yet: each raises TrackerError("not built yet").
+"""
+
+from collections.abc import Sequence
+
+from core.db.repositories.tracker_items import BoardItem
+from core.trackers.contract import ItemState, PreparedEdit, SetupReport, WorkTypes
+from core.trackers.errors import TrackerError
+from core.trackers.github import reads, story
+from core.trackers.github.board import card_statuses
+from core.trackers.github.issues import IssuesClient
+from core.trackers.github.items import Items
+from core.trackers.github.keys import number_of
+from core.trackers.github.kinds import kind_of_issue, work_type_names
+from core.trackers.github.projects import ProjectClient
+from core.trackers.models import BacklogItem, Issue, Story
+from core.trackers.names import StatusNames
+
+NOT_BUILT = "not built yet"
+NAME = "github"
+
+
+def _not_built() -> TrackerError:
+    return TrackerError(NOT_BUILT)
+
+
+class GitHubTracker:
+    """One repository and its board. `names` are the board's names for the five statuses."""
+
+    name = NAME
+
+    def __init__(
+        self, issues: IssuesClient, project: ProjectClient, code: str, names: StatusNames
+    ) -> None:
+        self.issues, self.project, self.code, self.names = issues, project, code, names
+
+    def close(self) -> None:
+        """Nothing to close: every request opens and closes its own connection."""
+
+    def browse_url(self, key: str) -> str:
+        number = number_of(key, self.code)
+        return f"https://github.com/{self.issues.repository}/issues/{number}"
+
+    def check_setup(self) -> SetupReport:
+        raise _not_built()
+
+    def work_types(self) -> WorkTypes:
+        story_name, sub_task = work_type_names(self.issues.list_issues(state="all", limit=100))
+        return WorkTypes(story_name, sub_task)
+
+    # ---------- reads ----------
+
+    def _items(self) -> Items:
+        return Items(self.code, self.names, card_statuses(self.project))
+
+    def _parent(self, issue: dict) -> int | None:
+        return reads.parent_number(self.issues, issue)
+
+    def _issue(self, key: str) -> dict | None:
+        return reads.find_issue(self.issues, number_of(key, self.code))
+
+    def read_story(self, key: str) -> Story:
+        return story.read_story(self.issues, self._items(), key)
+
+    def read_backlog(self, limit: int = reads.MAX_ISSUES) -> tuple[BacklogItem, ...]:
+        found = reads.all_issues(self.issues, limit)
+        items = self._items()
+        return tuple(items.backlog_item(issue, self._parent(issue)) for issue in found)
+
+    def read_item(self, key: str) -> BacklogItem | None:
+        issue = self._issue(key)
+        return None if issue is None else self._items().backlog_item(issue, self._parent(issue))
+
+    def get_item(self, key: str) -> Issue | None:
+        issue = self._issue(key)
+        return None if issue is None else self._items().issue(issue, self._parent(issue))
+
+    def _matching(self, keep, limit: int) -> list[Issue]:
+        found = [issue for issue in reads.all_issues(self.issues) if keep(issue)][:limit]
+        items = self._items()
+        return [items.issue(issue, self._parent(issue)) for issue in found]
+
+    def list_epics(self, limit: int = 100) -> list[Issue]:
+        return self._matching(lambda issue: kind_of_issue(issue) == "epic", limit)
+
+    def search(self, text: str, limit: int = 50) -> list[Issue]:
+        """Issues whose title or body holds `text`, without regard to case, in key order."""
+        wanted = text.strip().lower()
+
+        def holds(issue: dict) -> bool:
+            kind_of_issue(issue)  # an untyped issue is refused by name, as everywhere
+            return wanted in f"{issue.get('title') or ''}\n{issue.get('body') or ''}".lower()
+
+        return self._matching(holds, limit)
+
+    def children(self, key: str, limit: int = 100) -> list[Issue]:
+        number = number_of(key, self.code)
+        if reads.find_issue(self.issues, number) is None:
+            return []
+        found = sorted(reads.sub_issues(self.issues, number), key=lambda issue: issue["number"])
+        items = self._items()
+        return [items.issue(issue, number) for issue in found[:limit]]
+
+    def board_items(self) -> list[BoardItem]:
+        found = reads.all_issues(self.issues)
+        items = self._items()
+        return [items.board_item(issue, self._parent(issue)) for issue in found]
+
+    def expected_text(self, text: str) -> str:
+        """GitHub keeps a body as it is written."""
+        return text
+
+    # ---------- not built yet (writes, Tasks 12 to 14) ----------
+
+    def create_item(
+        self,
+        kind: str,
+        summary: str,
+        text: str,
+        parent: str | None = None,
+        labels: Sequence[str] = (),
+        priority: str | None = None,
+    ) -> str:
+        raise _not_built()
+
+    def prepare_edit(
+        self,
+        item: BacklogItem,
+        replacements: Sequence[tuple[str, str]],
+        add_criteria: Sequence[str] = (),
+    ) -> PreparedEdit:
+        raise _not_built()
+
+    def apply_edit(self, key: str, summary: str | None, prepared: PreparedEdit | None) -> None:
+        raise _not_built()
+
+    def add_blocked_by(self, blocker: str, blocked: str) -> None:
+        raise _not_built()
+
+    def read_state(self, key: str) -> ItemState | None:
+        raise _not_built()
+
+    def known_statuses(self) -> set[str]:
+        raise _not_built()
+
+    def move(
+        self, key: str, meaning: str, current: str | None = None, via: str | None = None
+    ) -> None:
+        raise _not_built()
+
+    def add_comment(self, key: str, text: str) -> None:
+        raise _not_built()
+
+    def edit_labels(self, key: str, add: Sequence[str], remove: Sequence[str]) -> None:
+        raise _not_built()

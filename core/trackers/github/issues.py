@@ -8,7 +8,7 @@ import urllib.parse
 import urllib.request
 from typing import Any
 
-from core.trackers.github.transport import GitHubError
+from core.trackers.github.transport import GitHubError, Opener
 
 
 class IssuesClient:
@@ -19,6 +19,7 @@ class IssuesClient:
         repository: str,
         token: str | None = None,
         timeout: float = 15.0,
+        opener: Opener | None = None,
     ) -> None:
         if not repository:
             raise ValueError(
@@ -31,7 +32,15 @@ class IssuesClient:
         self.repository = repository
         self.token = token
         self.timeout = timeout
+        self._open = opener  # None: urllib.request.urlopen, looked up at each request
         self.base_url = "https://api.github.com/repos/" + urllib.parse.quote(repository, safe="/")
+
+    def _urlopen(self, request: urllib.request.Request) -> Any:
+        return (self._open or urllib.request.urlopen)(request, timeout=self.timeout)
+
+    def read(self, path: str) -> Any:
+        """The JSON GitHub answers for a GET of `path`, under the repository."""
+        return self._get(path)
 
     def _get(self, path: str) -> Any:
         """Perform a read-only GitHub API request."""
@@ -48,7 +57,7 @@ class IssuesClient:
         request = urllib.request.Request(url, headers=headers, method="GET")
 
         try:
-            with urllib.request.urlopen(request, timeout=self.timeout) as response:
+            with self._urlopen(request) as response:
                 return json.loads(response.read().decode("utf-8"))
         except urllib.error.HTTPError as exc:
             # Do not include credentials or request headers in error messages.
@@ -116,7 +125,7 @@ class IssuesClient:
         )
 
         try:
-            with urllib.request.urlopen(request, timeout=self.timeout) as response:
+            with self._urlopen(request) as response:
                 response_body = response.read()
                 if not response_body:
                     return None

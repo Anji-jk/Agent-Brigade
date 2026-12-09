@@ -6,6 +6,7 @@ cards between columns (``set_field``). The shared requests are in ``transport.py
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Any
 
 from core.trackers.github.transport import (
@@ -77,3 +78,8 @@ class ProjectClient(ProjectTransport):
 
     def fields(self) -> list[dict[str, Any]]:
         return self._pages("/fields?per_page=100")
+
+    def items(self, field_ids: Sequence[int] = ()) -> list[dict[str, Any]]:
+        """Every card on the board, with the values of the fields `field_ids` names."""
+        wanted = ",".join(str(int(field_id)) for field_id in field_ids)
+        return self._pages("/items?per_page=100" + (f"&fields={wanted}" if wanted else ""))

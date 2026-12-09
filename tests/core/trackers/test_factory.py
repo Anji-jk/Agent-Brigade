@@ -1,3 +1,5 @@
+import urllib.error
+import urllib.request
 from typing import Any
 
 import pytest
@@ -5,6 +7,7 @@ import pytest
 from core.settings import Settings
 from core.trackers.errors import TrackerError
 from core.trackers.factory import tracker_for
+from core.trackers.github.adapter import GitHubTracker
 from core.trackers.jira.adapter import JiraTracker
 from core.trackers.names import StatusNames
 
@@ -40,6 +43,55 @@ def test_missing_jira_site_raises_tracker_error_naming_the_projects_page():
         tracker_for(settings(jira_site_url=""))
 
 
-def test_github_raises_until_built():
-    with pytest.raises(TrackerError, match="GitHub tracker is not available yet"):
-        tracker_for(settings(tracker="github"))
+GITHUB = {
+    "tracker": "github",
+    "repository": "owner/app",
+    "tracker_key": "SMT",
+    "github_project_number": 3,
+    "github_token": "ghp_issuetoken",
+}
+
+
+def test_github_settings_give_a_github_tracker():
+    tracker = tracker_for(settings(**GITHUB, github_project_token="ghp_boardtoken"))
+    assert isinstance(tracker, GitHubTracker)
+    assert (tracker.code, tracker.issues.repository) == ("SMT", "owner/app")
+    assert (tracker.project.owner, tracker.project.number) == ("owner", 3)
+    assert tracker.names == StatusNames.from_settings(settings())
+    assert tracker.project.token_variable == "BRIGADE_GITHUB_PROJECT_TOKEN"
+
+
+def test_github_requests_carry_the_real_tokens(monkeypatch):
+    seen = []
+
+    def refuse(request, timeout=None):
+        seen.append(request.get_header("Authorization"))
+        raise urllib.error.URLError("no network in tests")
+
+    monkeypatch.setattr(urllib.request, "urlopen", refuse)
+    tracker = tracker_for(settings(**GITHUB, github_project_token="ghp_boardtoken"))
+    for call in (lambda: tracker.issues.get_issue(1), tracker.project.project):
+        with pytest.raises(TrackerError):
+            call()
+    assert seen == ["Bearer ghp_issuetoken", "Bearer ghp_boardtoken"]
+
+
+def test_the_board_falls_back_to_the_issue_token():
+    tracker = tracker_for(settings(**GITHUB))
+    assert tracker.project.token == "ghp_issuetoken"
+    assert tracker.project.token_variable == "BRIGADE_GITHUB_TOKEN"
+
+
+@pytest.mark.parametrize(
+    ("missing", "named"),
+    [
+        ({"repository": ""}, "repository"),
+        ({"tracker_key": ""}, "key"),
+        ({"github_project_number": None}, "Project number"),
+        ({"github_token": ""}, "BRIGADE_GITHUB_TOKEN"),
+    ],
+)
+def test_missing_github_settings_are_named(missing, named):
+    with pytest.raises(TrackerError, match=named) as info:
+        tracker_for(settings(**{**GITHUB, **missing}))
+    assert "ghp_issuetoken" not in str(info.value)

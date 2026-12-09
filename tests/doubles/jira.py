@@ -101,6 +101,12 @@ class FakeJira:
         ]
         return view
 
+    @staticmethod
+    def _words(issue: dict) -> str:
+        """The summary and description `text ~` looks in, in lower case."""
+        fields = issue["fields"]
+        return f"{fields['summary']}\n{adf_to_text(fields.get('description'))}".lower()
+
     def handler(self, request: httpx.Request) -> httpx.Response:
         time.sleep(self.delay)
         body = json.loads(request.content) if request.content else None
@@ -132,11 +138,13 @@ class FakeJira:
             jql = payload["jql"]
             parent = re.search(r"parent = (\S+)", jql)
             space = re.search(r'project = "([^"]+)"', jql)
+            text = re.search(r'text ~ "([^"]*)"', jql)
             found = [
                 self._view(i)
                 for i in self.issues.values()
                 if (not parent or (i["fields"].get("parent") or {}).get("key") == parent[1])
                 and (not space or i["key"].startswith(space[1] + "-"))
+                and (not text or text[1].lower() in self._words(i))
                 and (
                     "issuetype = Epic" not in jql or i["fields"]["issuetype"]["hierarchyLevel"] == 1
                 )
