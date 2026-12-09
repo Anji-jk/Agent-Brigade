@@ -31,8 +31,6 @@ from core.runs import run_directory
 from core.settings import Settings
 from core.trackers.jira.client import JiraClient
 from pipeline.control.process.heartbeat import beating
-from pipeline.jira_sync.background import BackgroundSync
-from pipeline.jira_sync.hook import make_sync
 from pipeline.runner.agent_types import AgentRunner
 from pipeline.stages.loop import attention, events
 from pipeline.stages.loop.loop_hearing import Hearing
@@ -47,6 +45,8 @@ from pipeline.stages.loop.story_report import (
     write_story_report,
 )
 from pipeline.stages.preparing.prepare import approved_plan, project_root
+from pipeline.tracker_sync.background import BackgroundSync
+from pipeline.tracker_sync.hook import make_sync
 from pipeline.workspace.runtime.lock import run_lock
 
 

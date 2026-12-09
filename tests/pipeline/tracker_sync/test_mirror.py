@@ -1,9 +1,9 @@
 import json
 
 from core.trackers.names import StatusNames
-from pipeline.jira_sync.journal import Journal
-from pipeline.jira_sync.mirror import mirror
-from pipeline.jira_sync.wanted import Wanted
+from pipeline.tracker_sync.journal import Journal
+from pipeline.tracker_sync.mirror import mirror
+from pipeline.tracker_sync.wanted import Wanted
 from tests.doubles.jira import FakeJira
 
 NAMES = StatusNames("To Do", "In Progress", "In Review", "Done", "Error")

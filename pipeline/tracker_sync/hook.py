@@ -14,10 +14,10 @@ from core.settings import Settings
 from core.trackers.jira.client import JiraClient
 from core.trackers.jira.errors import JiraError
 from core.trackers.names import StatusNames
-from pipeline.jira_sync.journal import Journal
-from pipeline.jira_sync.mirror import mirror
-from pipeline.jira_sync.wanted import StoryFacts, TaskFacts, Wanted, wanted_for
 from pipeline.stages.loop.story_report import StoryResult
+from pipeline.tracker_sync.journal import Journal
+from pipeline.tracker_sync.mirror import mirror
+from pipeline.tracker_sync.wanted import StoryFacts, TaskFacts, Wanted, wanted_for
 
 
 class StorySync:

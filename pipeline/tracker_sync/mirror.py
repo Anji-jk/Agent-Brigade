@@ -10,8 +10,8 @@ from core.trackers.jira.client import JiraClient
 from core.trackers.jira.errors import JiraError
 from core.trackers.jira.moves import move_to
 from core.trackers.names import MANAGED_LABELS, TODO, StatusNames
-from pipeline.jira_sync.journal import Journal
-from pipeline.jira_sync.wanted import Wanted
+from pipeline.tracker_sync.journal import Journal
+from pipeline.tracker_sync.wanted import Wanted
 
 
 class _Mirror:

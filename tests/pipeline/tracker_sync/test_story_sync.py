@@ -83,7 +83,7 @@ def test_without_jira_credentials_the_build_runs_as_before(tmp_path):
 def test_a_slow_jira_does_not_slow_the_build(tmp_path, monkeypatch):
     import time
 
-    from pipeline.jira_sync import background
+    from pipeline.tracker_sync import background
 
     monkeypatch.setattr(background, "CLOSE_WAIT", 0.2)
     jira = board()

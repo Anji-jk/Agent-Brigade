@@ -13,10 +13,10 @@ from core.db import init_db
 from core.runs import run_directory
 from core.settings import Settings
 from core.trackers.jira.client import JiraClient
-from pipeline.jira_sync.hook import make_sync
 from pipeline.stages.errors import BuildError
 from pipeline.stages.loop.story_report import FILE, StoryResult, TaskOutcome
 from pipeline.stages.preparing.prepare import approved_plan, project_root
+from pipeline.tracker_sync.hook import make_sync
 
 
 def catch_up(

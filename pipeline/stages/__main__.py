@@ -63,7 +63,6 @@ from core.runs import run_directory
 from core.settings import get_settings
 from core.trackers.errors import TrackerError
 from pipeline.control.signals import extra_attempts
-from pipeline.jira_sync.catch_up import catch_up
 from pipeline.planning.plan.plan_file import PlanFileError
 from pipeline.runner.agent_types import AgentError, AgentRunner
 from pipeline.runner.claude_runner import ClaudeCliRunner
@@ -95,6 +94,7 @@ from pipeline.stages.preparing.prepare_report import format_attempt, format_prep
 from pipeline.stages.preparing.reset import reset_run
 from pipeline.stages.tester.tester_report import format_tester, write_tester_result
 from pipeline.stages.tester.tester_run import run_tester
+from pipeline.tracker_sync.catch_up import catch_up
 from pipeline.workspace.vcs.git import GitError
 
 HANDLED = (PrepareError, BuildError, AgentError, PlanFileError, GitError, TrackerError, ValueError)

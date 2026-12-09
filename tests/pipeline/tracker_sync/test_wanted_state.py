@@ -9,7 +9,6 @@ from core.trackers.names import (
     LABEL_UNMERGED,
     TODO,
 )
-from pipeline.jira_sync.wanted import StoryFacts, TaskFacts, wanted_for
 from pipeline.stages.loop.story_report import (
     BLOCKED,
     CANCELLED,
@@ -19,6 +18,7 @@ from pipeline.stages.loop.story_report import (
     PAUSED,
     WAITING,
 )
+from pipeline.tracker_sync.wanted import StoryFacts, TaskFacts, wanted_for
 
 
 def facts(*tasks, finished=False, epic: str | None = "SMT-2"):
