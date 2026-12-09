@@ -9,9 +9,9 @@ other block is passed back exactly as Jira gave it. The input document is never 
 import copy
 from typing import Any
 
+from core.trackers.criteria import line_label
 from core.trackers.errors import EditRefused
 from core.trackers.jira.adf import adf_to_text
-from core.trackers.jira.criteria import line_label
 
 Node = dict[str, Any]
 CRITERIA = "acceptance criteria"

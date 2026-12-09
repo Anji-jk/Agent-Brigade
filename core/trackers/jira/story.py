@@ -18,9 +18,9 @@ Dependencies come from Jira's issue links: a "Blocks" link read as "is blocked b
 from dataclasses import replace
 from typing import Any
 
+from core.trackers.criteria import acceptance_criteria
 from core.trackers.jira.adf import adf_to_text
 from core.trackers.jira.client import JiraClient
-from core.trackers.jira.criteria import acceptance_criteria
 from core.trackers.keys import StoryError, check_story_key
 from core.trackers.models import Epic, Link, Story, WorkItem
 

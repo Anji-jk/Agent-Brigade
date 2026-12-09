@@ -1,6 +1,6 @@
 """One change to an existing Story, checked against Jira as the Publisher saw it."""
 
-from core.trackers.jira.criteria import acceptance_criteria
+from core.trackers.criteria import acceptance_criteria
 from core.trackers.models import BacklogItem
 from pipeline.publisher.plan.apply import edited, text_of
 from pipeline.publisher.plan.parse_items import documentation_rule, is_documentation

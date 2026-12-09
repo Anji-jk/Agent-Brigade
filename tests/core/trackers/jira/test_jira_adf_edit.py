@@ -4,10 +4,10 @@ import copy
 
 import pytest
 
+from core.trackers.criteria import acceptance_criteria
 from core.trackers.errors import EditRefused
 from core.trackers.jira.adf import adf_to_text, text_to_adf
 from core.trackers.jira.adf_edit import add_criteria, replace_text
-from core.trackers.jira.criteria import acceptance_criteria
 
 TEXT = (
     "Employees join a waiting list.\n\n"
