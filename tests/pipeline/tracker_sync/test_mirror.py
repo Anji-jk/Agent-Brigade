@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from core.trackers.names import StatusNames
 from pipeline.tracker_sync.journal import Journal
 from pipeline.tracker_sync.mirror import mirror
@@ -166,3 +168,29 @@ def test_a_github_board_is_mirrored_the_same_way(tmp_path):
     before = len(github.requests)
     mirror(github.tracker("SMT", NAMES), NAMES, "SMT", wanted, Journal(tmp_path))
     assert [r for r in github.requests[before:] if r[0] != "GET"] == []
+
+
+def github_writes(github, wanted, tmp_path) -> list:
+    """Run the mirror over `github` once; the writes it made."""
+    before = len(github.requests)
+    mirror(github.tracker("SMT", NAMES), NAMES, "SMT", wanted, Journal(tmp_path))
+    return [r for r in github.requests[before:] if r[0] != "GET"]
+
+
+@pytest.mark.parametrize(
+    ("wanted", "status", "state", "after"),
+    [
+        ("done", "To Do", "open", ("Done", "closed")),
+        ("in_progress", "Done", "closed", ("In Progress", "open")),
+    ],
+)
+def test_a_github_close_or_reopen_that_failed_is_done_by_the_next_run(
+    tmp_path, wanted, status, state, after
+):
+    github = FakeGitHub().add(1, "epic").add(3, "sub-task", parent=1, status=status, state=state)
+    github.fail_once("PATCH", "/issues/3")
+    github_writes(github, {"SMT-3": Wanted(wanted)}, tmp_path)
+    assert (github.cards[3], github.issues[3]["state"]) == (status, state)
+    assert github_writes(github, {"SMT-3": Wanted(wanted)}, tmp_path)
+    assert (github.cards[3], github.issues[3]["state"]) == after
+    assert github_writes(github, {"SMT-3": Wanted(wanted)}, tmp_path) == []

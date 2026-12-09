@@ -41,11 +41,27 @@ def test_move_to_done_closes_the_issue_and_back_reopens():
     assert (fake.cards[3], fake.issues[3]["state"]) == ("In Progress", "open")
     tracker.move("SMT-3", TODO)  # already open: only the card moves
     assert writes(fake) == [
-        ("PATCH", "items/5003"),
         ("PATCH", "issues/3"),
         ("PATCH", "items/5003"),
         ("PATCH", "issues/3"),
         ("PATCH", "items/5003"),
+        ("PATCH", "items/5003"),
+    ]
+
+
+def test_move_changes_the_issue_state_before_the_card_so_a_failure_leaves_the_card_behind():
+    fake = board().add(4, "sub-task", "Check", parent=2, status=None)
+    fake.fail_once("PATCH", "/issues/4")
+    with pytest.raises(TrackerError):
+        fake.tracker().move("SMT-4", DONE)
+    assert (fake.cards[4], fake.issues[4]["state"]) == (None, "open")  # on the board, unmoved
+    fake.tracker().move("SMT-4", DONE)
+    assert (fake.cards[4], fake.issues[4]["state"]) == ("Done", "closed")
+    assert writes(fake) == [
+        ("POST", "3/items"),
+        ("PATCH", "issues/4"),
+        ("PATCH", "issues/4"),
+        ("PATCH", "items/5004"),
     ]
 
 
@@ -87,7 +103,7 @@ def test_a_refused_card_move_is_a_tracker_error_without_the_token():
     with pytest.raises(TrackerError) as info:
         fake.tracker().move("SMT-3", DONE)
     assert "BRIGADE_GITHUB_PROJECT_TOKEN" in str(info.value) and "Bearer" not in str(info.value)
-    assert fake.issues[3]["state"] == "open"
+    assert (fake.cards[3], fake.issues[3]["state"]) == ("To Do", "closed")  # the card is last
 
 
 def test_known_statuses_are_the_board_options():

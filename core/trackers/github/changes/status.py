@@ -16,6 +16,12 @@ A board lets a card go from any column to any other, so a move is one write: Jir
 status to pass through) and `current` (where to go back to) are not needed here. Moving to done
 closes the issue, any other move opens it again. Where a card is now is read from the board each
 time; nothing is kept. Neither a move nor a read touches the issue's body.
+
+A move writes in this order: the card is put on the board when it has none, then the issue is
+closed or opened, and the card's Status is set last. So any write that fails leaves the card
+outside the wanted column, and the next sync, which compares the card with the wanted status,
+moves it again and finishes the step. Setting the card last also comes after GitHub's own
+"item closed" board rule, which may move a closed issue's card to Done.
 """
 
 from core.trackers.contract import ItemState
@@ -59,7 +65,8 @@ class BoardStatus:
 
     def move(self, number: int, name: str, done: bool) -> None:
         """Put the issue's card in the Status option `name`; close the issue when `done`, else
-        open it. Nothing is written when the issue or the option does not exist."""
+        open it. Nothing is written when the issue or the option does not exist; the card's
+        Status is written last (see the module docstring)."""
         issue = reads.find_issue(self.issues, number)
         if issue is None:
             raise TrackerError(
@@ -70,10 +77,10 @@ class BoardStatus:
         if card is None:
             card = (self.writes.spaced(lambda: self.project.add_issue(issue["id"])), None)
         item, status = card
-        if (status or "").strip().lower() != name.strip().lower():
-            self.writes.spaced(lambda: self.project.set_field(item, field, option))
         closed = issue.get("state") == "closed"
         if done and not closed:
             self.writes.write(lambda: self.issues.close_issue(number), f"close issue #{number}")
         elif not done and closed:
             self.writes.write(lambda: self.issues.reopen_issue(number), f"reopen issue #{number}")
+        if (status or "").strip().lower() != name.strip().lower():
+            self.writes.spaced(lambda: self.project.set_field(item, field, option))
