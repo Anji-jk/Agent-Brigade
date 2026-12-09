@@ -10,14 +10,19 @@ Endpoints, as GitHub's REST reference gives them:
   422 when it is there already, and then ProjectClient.add_issue uses the card it has.
 * `PATCH /repos/{owner}/{repo}/issues/{n} {title, body}`: a new title and/or body.
 
-Creating is safe to repeat. Each new issue carries a marker (body.py) made from its kind,
-parent and summary. Before creating, the parent's sub-issues and the newest open issues are
-searched for it; an issue found is used, and only the steps it misses (the sub-issue link, the
-card) are done. So a crash between two writes never leaves a second issue for the same item.
+Creating again finds the issue made before. Each new issue carries a marker (body.py) made from
+its kind, parent and summary. Before creating, the marker is searched for in two places only: the
+open sub-issues of the parent, and one page of the repository's 100 newest open issues. Closed
+issues are never adopted, under a parent as at the top. An issue found is used, and only the
+steps it misses (the sub-issue link, the card) are done.
+
+The search has a limit: the page of 100 also holds pull requests (GitHub counts them in
+`per_page`), so fewer than 100 issues are searched. An issue left unlinked by a crash and then
+pushed out of that page by newer issues before the rerun is not found, and a second issue is made.
 """
 
 import time
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from typing import Any, TypeVar
 
 from core.trackers.contract import WorkTypes
@@ -71,10 +76,20 @@ def type_name(kind: str, types: Callable[[], WorkTypes]) -> str:
     raise ValueError(f"Unknown kind of work item: {kind!r}.")
 
 
-def explained(exc: GitHubError, repository: str, what: str, issue_type: str = "") -> GitHubError:
-    """`exc` as a message that says what to check; never the token or GitHub's answer."""
+def explained(
+    exc: GitHubError,
+    repository: str,
+    what: str,
+    issue_type: str = "",
+    hints: Mapping[int, str] | None = None,
+) -> GitHubError:
+    """`exc` as a message that says what to check; never the token or GitHub's answer.
+
+    `hints` gives the message for an HTTP status when the call knows better what it means."""
     status = exc.status
-    if status == 422 and issue_type:
+    if hints and status in hints:
+        message = hints[status]
+    elif status == 422 and issue_type:
         message = (
             f"GitHub refused to {what} (HTTP 422). Check that the issue type {issue_type} exists "
             f"for the owner of {repository} (a personal account creates it at {TYPES_URL}) and "
@@ -96,8 +111,13 @@ def explained(exc: GitHubError, repository: str, what: str, issue_type: str = ""
 
 
 def _with_marker(issues: Sequence[dict[str, Any]], digest: str) -> dict[str, Any] | None:
+    """The first open issue of `issues` with the marker of `digest`; never a pull request."""
     found = (
-        i for i in issues if not reads.is_pull_request(i) and body.has_marker(i.get("body"), digest)
+        i
+        for i in issues
+        if not reads.is_pull_request(i)
+        and i.get("state") != "closed"
+        and body.has_marker(i.get("body"), digest)
     )
     return next(found, None)
 
@@ -110,17 +130,37 @@ class Writes:
     ) -> None:
         self.issues, self.project, self.code, self.spaced = issues, project, code, spaced
 
-    def _call(self, call: Callable[[], T], what: str, issue_type: str = "") -> T:
+    def _call(
+        self,
+        call: Callable[[], T],
+        what: str,
+        issue_type: str = "",
+        hints: Mapping[int, str] | None = None,
+    ) -> T:
         try:
             return call()
         except GitHubError as exc:
-            raise explained(exc, self.issues.repository, what, issue_type) from None
+            raise explained(exc, self.issues.repository, what, issue_type, hints) from None
 
-    def _write(self, call: Callable[[], T], what: str, issue_type: str = "") -> T:
-        return self.spaced(lambda: self._call(call, what, issue_type))
+    def _write(
+        self,
+        call: Callable[[], T],
+        what: str,
+        issue_type: str = "",
+        hints: Mapping[int, str] | None = None,
+    ) -> T:
+        return self.spaced(lambda: self._call(call, what, issue_type, hints))
 
     def _siblings(self, parent: int) -> list[dict[str, Any]]:
-        return self._call(lambda: reads.sub_issues(self.issues, parent), "read sub-issues")
+        """The parent's sub-issues; a 404 means there is no issue #parent to put the item under."""
+        missing = (
+            f"GitHub has no issue #{parent} in {self.issues.repository} to put the new item under "
+            f"(HTTP 404). Check that {make_key(self.code, parent)} exists and is not a pull "
+            f"request; if it does, check that the token in {TOKEN_VARIABLE} can see it."
+        )
+        return self._call(
+            lambda: reads.sub_issues(self.issues, parent), "read sub-issues", hints={404: missing}
+        )
 
     def _recent(self) -> list[dict[str, Any]]:
         return self._call(
@@ -161,10 +201,16 @@ class Writes:
                 issue_type,
             )
         if parent_number is not None and not linked:
-            child = issue["id"]
+            child, number = issue["id"], issue["number"]
+            refused = (
+                f"GitHub refused to make #{number} a sub-issue of #{parent_number} (HTTP 422). "
+                f"Check that #{number} does not already have another parent, and that "
+                f"#{parent_number} has fewer than {reads.MAX_SUB_ISSUES} sub-issues."
+            )
             self._write(
                 lambda: self.issues.add_sub_issue(parent_number, child),
                 f"make it a sub-issue of #{parent_number}",
+                hints={422: refused},
             )
         self.spaced(lambda: self.project.add_issue(issue["id"]))
         return make_key(self.code, issue["number"])

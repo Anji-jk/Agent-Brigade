@@ -72,3 +72,8 @@ def test_add_criteria_adds_the_heading_when_there_is_none():
     changed, native = body.edited(f"{MARK}\nDo it.", [], ["it works"])
     assert changed == "Do it.\n\n### Acceptance criteria\n- [ ] it works"
     assert native == f"{MARK}\n{changed}"
+
+
+def test_add_criteria_takes_a_checklist_line_or_a_star_bullet_as_one_criterion():
+    changed, _native = body.edited("Do it.", [], ["- [ ] one", "* two", "+ [x] three"])
+    assert changed.endswith("### Acceptance criteria\n- [ ] one\n- [ ] two\n- [ ] three")

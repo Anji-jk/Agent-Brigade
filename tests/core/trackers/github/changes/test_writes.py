@@ -3,6 +3,7 @@
 import pytest
 
 from core.trackers.errors import EditRefused, TrackerError
+from core.trackers.github import body
 from core.trackers.github.changes.writes import WRITE_GAP
 from tests.doubles.github import FakeGitHub
 
@@ -197,3 +198,20 @@ def test_an_unknown_kind_is_refused_before_any_write():
     with pytest.raises(ValueError, match="kind"):
         fake.tracker().create_item("task", "X", "Y")
     assert [r for r in fake.requests if r[0] != "GET"] == []
+
+
+def test_writes_are_spaced_across_two_creates_too():
+    fake = board()
+    tracker = fake.tracker()
+    tracker.create_item("epic", "Billing", "Pay.")
+    before = len(fake.sleeps)
+    tracker.create_item("epic", "Travel", "Go.")
+    assert len(fake.sleeps) == before + 2  # the first write of the second create waits too
+
+
+def test_a_closed_sub_issue_with_the_marker_is_not_adopted():
+    fake = board()
+    old = body.new_body(body.digest("sub-task", "SMT-2", "Form"), "Old.")
+    fake.add(3, "sub-task", "Form", parent=2, body=old, state="closed")
+    assert fake.tracker().create_item("sub-task", "Form", "Build.", parent="SMT-2") == "SMT-4"
+    assert fake.parents[4] == 2

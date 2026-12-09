@@ -21,6 +21,7 @@ HEADING = "### Acceptance criteria"
 CRITERIA = "acceptance criteria"
 _HIDDEN = re.compile(r"<!-- brigade (?:item|priority): [^\n]*-->")
 _SECTION = re.compile(r"^\s*#{1,6}\s")
+_BULLET = re.compile(r"^[-*+]\s+(?:\[[ xX]\]\s+)?")
 
 
 def digest(kind: str, parent: str | None, summary: str) -> str:
@@ -80,8 +81,10 @@ def _replace(text: str, find: str, replace: str) -> str:
 
 
 def _add_criteria(text: str, criteria: Sequence[str]) -> str:
-    """`text` with `criteria` at the end of its checklist; the heading is added when absent."""
-    added = [f"- [ ] {c.strip().removeprefix('- ').strip()}" for c in criteria if c.strip()]
+    """`text` with `criteria` at the end of its checklist; the heading is added when absent.
+
+    A criterion's own bullet (`-`, `*` or `+`) and checkbox are dropped: each gets one `- [ ]`."""
+    added = [f"- [ ] {_BULLET.sub('', c.strip()).strip()}" for c in criteria if c.strip()]
     lines = text.split("\n")
     start = next((n for n, line in enumerate(lines) if line_label(line)[0] == CRITERIA), None)
     if start is None:
