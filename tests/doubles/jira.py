@@ -221,15 +221,17 @@ class FakeJira:
         self.issues[key]["fields"]["labels"] = fields.get("labels", [])
         return httpx.Response(201, json={"key": key})
 
-    def client(self, _settings=None) -> JiraClient:
+    def client(self, _settings=None, site: str = SITE) -> JiraClient:
         return JiraClient(
-            SITE,
+            site,
             "a@b.c",
             "t",
             transport=httpx.MockTransport(self.handler),
             sleep=lambda _seconds: None,
         )
 
-    def tracker(self, space: str = "SMT", names: StatusNames | None = None) -> JiraTracker:
+    def tracker(
+        self, space: str = "SMT", names: StatusNames | None = None, site: str = SITE
+    ) -> JiraTracker:
         """The Jira adapter over this fake, with the fake's own status names by default."""
-        return JiraTracker(self.client(), space, names or StatusNames(*self.statuses))
+        return JiraTracker(self.client(site=site), space, names or StatusNames(*self.statuses))

@@ -6,7 +6,7 @@ import pytest
 
 from core.settings import Settings
 from core.trackers.errors import TrackerError
-from core.trackers.factory import tracker_for
+from core.trackers.factory import browse_template, tracker_for
 from core.trackers.github.adapter import GitHubTracker
 from core.trackers.jira.adapter import JiraTracker
 from core.trackers.names import StatusNames
@@ -95,3 +95,28 @@ def test_missing_github_settings_are_named(missing, named):
     with pytest.raises(TrackerError, match=named) as info:
         tracker_for(settings(**{**GITHUB, **missing}))
     assert "ghp_issuetoken" not in str(info.value)
+
+
+@pytest.mark.parametrize(
+    ("overrides", "template"),
+    [
+        ({}, "https://x.atlassian.net/browse/{key}"),
+        ({"jira_site_url": "https://x.atlassian.net/"}, "https://x.atlassian.net/browse/{key}"),
+        ({"jira_site_url": ""}, ""),
+        (GITHUB, "https://github.com/owner/app/issues/{number}"),
+        ({**GITHUB, "repository": " /owner/app/ "}, "https://github.com/owner/app/issues/{number}"),
+        ({**GITHUB, "repository": "app"}, ""),
+    ],
+)
+def test_the_browse_template_is_the_address_of_an_item(overrides, template):
+    assert browse_template(settings(**overrides)) == template
+
+
+def test_the_template_gives_the_address_the_tracker_gives():
+    for values in ({}, GITHUB):
+        own = settings(**values)
+        tracker = tracker_for(own)
+        number = "12"
+        filled = browse_template(own).replace("{key}", "SMT-12").replace("{number}", number)
+        assert filled == tracker.browse_url("SMT-12")
+        tracker.close()

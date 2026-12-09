@@ -93,7 +93,7 @@ Brigade.publisher = (function () {
       const result = await api("POST", API + "/" + state.chatId + "/confirm");
       bar.remove();
       const keys = result.created.map((c) => c.key);
-      if (keys.length) tree.replaceWith(Brigade.planTree.render(plan, keys, projects.jiraSite()));
+      if (keys.length) tree.replaceWith(Brigade.planTree.render(plan, keys, projects.browseTemplate()));
       thread.outcome(bubble, time, keys, result, result.ok);
       loadChats();
     } catch (error) {

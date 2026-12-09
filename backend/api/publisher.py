@@ -133,7 +133,7 @@ def confirm(chat_id: int, request: Request) -> ConfirmOut:
                 key=c.key,
                 summary=c.summary,
                 parent=c.parent,
-                url=f"{done.site}/browse/{c.key}",
+                url=done.urls.get(c.key, ""),
             )
             for c in done.result.created
         ],

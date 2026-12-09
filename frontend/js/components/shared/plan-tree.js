@@ -41,11 +41,13 @@ Brigade.planTree = (function () {
     return text.length > 180 ? text.slice(0, 177) + "..." : text;
   }
  
-  function keyLabel(key, jiraSite) {
+  /** browse: the tracker's address of an item's page (Brigade.projects.browseTemplate). */
+  function keyLabel(key, browse) {
     if (!key) return el("span", "new", "New");
-    if (!jiraSite) return el("span", "key", key);
+    const url = Brigade.projects.browseUrl(key, browse);
+    if (!url) return el("span", "key", key);
     const link = el("a", "key", key);
-    link.href = jiraSite + "/browse/" + key;
+    link.href = url;
     link.target = "_blank";
     link.rel = "noopener";
     return link;
@@ -59,7 +61,7 @@ Brigade.planTree = (function () {
   }
  
   /** plan: {stories: [...]}; keys: created keys in creation order, or null before Confirm. */
-  function render(plan, keys, jiraSite) {
+  function render(plan, keys, browse) {
     const root = el("div", "plan");
     const head = el("div", "plan-head");
     head.append(icon("diamond"), "Plan");
@@ -68,11 +70,11 @@ Brigade.planTree = (function () {
     const remaining = (keys || []).slice();
     const full = plan || {};
     const changes = Brigade.planChanges;
-    const points = Brigade.planCoverage.render(full, jiraSite, keyLabel);
+    const points = Brigade.planCoverage.render(full, browse, keyLabel);
     root.append(...[changes.scope(full), changes.questions(full), points].filter(Boolean));
     for (const update of full.updates || []) {
       const added = (update.new_subtasks || []).map(() => remaining.shift() || null);
-      root.append(changes.updateCard(full, update, added, jiraSite, { keyLabel, details, icon }));
+      root.append(changes.updateCard(full, update, added, browse, { keyLabel, details, icon }));
     }
     const byEpic = new Map();
     for (const story of (plan && plan.stories) || []) {
@@ -87,7 +89,7 @@ Brigade.planTree = (function () {
       const epicRow = el("div", "plan-epic");
       epicRow.append(badge("epic", "Epic", "bolt"));
       const title = el("div", "plan-title");
-      title.append(keyLabel(epic, jiraSite), el("span", "muted", " existing epic"));
+      title.append(keyLabel(epic, browse), el("span", "muted", " existing epic"));
       epicRow.append(title);
       root.append(epicRow);
  
@@ -98,7 +100,7 @@ Brigade.planTree = (function () {
         row.append(badge("story", storyKey ? "Story" : "New Story", "book"));
         const text = el("div", "plan-title");
         const name = el("b");
-        name.append(keyLabel(storyKey, jiraSite), " " + (story.summary || ""));
+        name.append(keyLabel(storyKey, browse), " " + (story.summary || ""));
         text.append(name, el("div", "muted", gist(story.description)));
         row.append(text);
         box.append(row, details(story.description));
@@ -110,7 +112,7 @@ Brigade.planTree = (function () {
         const list = el("ul", "plan-subtasks");
         (story.subtasks || []).forEach((subtask, n) => {
           const li = el("li");
-          li.append(icon("check"), keyLabel(subKeys[n], jiraSite), " " + (subtask.summary || ""));
+          li.append(icon("check"), keyLabel(subKeys[n], browse), " " + (subtask.summary || ""));
           for (const label of subtask.labels || []) li.append(el("span", "label", label));
           li.append(details(subtask.description));
           list.append(li);

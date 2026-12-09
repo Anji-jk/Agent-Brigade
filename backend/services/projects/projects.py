@@ -21,7 +21,9 @@ from backend.services.projects.github_locks import check_github_locks
 from core.db import get_session
 from core.db.models import ChatSession, Project, StoryRun, TrackerItem
 from core.db.repositories.projects import list_projects
+from core.project_settings import settings_for
 from core.settings import Settings, relative_docs_folder
+from core.trackers.factory import browse_template
 from pipeline.workspace.vcs.git import GitError, commit_of, repository_root, run_git
 
 KEY_CODE = re.compile(r"[A-Z][A-Z0-9_]{0,9}")  # a Jira project key and a GitHub key code alike
@@ -65,6 +67,10 @@ class ProjectService:
                 raise NotFound(f"Project {project_id} was not found.")
             self._fill(session, row, data)
             return row
+
+    def browse_template(self, row: Project) -> str:
+        """The address of one of the project's items, as its tracker gives it."""
+        return browse_template(settings_for(self._base, row))
 
     def branches(self, folder: str) -> list[str]:
         root = _repository(folder)

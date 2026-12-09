@@ -41,10 +41,10 @@ Brigade.planCoverage = (function () {
     return el("span", "plan-status" + (/review|done/i.test(status) ? " finished" : ""), status);
   }
 
-  function storyHead(plan, key, jiraSite, keyLabel) {
+  function storyHead(plan, key, browse, keyLabel) {
     const head = el("div", "plan-group-head");
     const found = item(plan, key);
-    head.append(keyLabel(key, jiraSite), el("span", "plan-group-title", found ? found.summary : ""));
+    head.append(keyLabel(key, browse), el("span", "plan-group-title", found ? found.summary : ""));
     if (found) head.append(chip(found.status));
     return head;
   }
@@ -74,7 +74,7 @@ Brigade.planCoverage = (function () {
     return line;
   }
 
-  function group(plan, rows, texts, jiraSite, keyLabel) {
+  function group(plan, rows, texts, browse, keyLabel) {
     const byStory = new Map();
     for (const row of rows) {
       const key = storyOf(plan, row);
@@ -83,7 +83,7 @@ Brigade.planCoverage = (function () {
     }
     return [...byStory].map(([key, own]) => {
       const card = el("div", "plan-group");
-      if (key) card.append(storyHead(plan, key, jiraSite, keyLabel));
+      if (key) card.append(storyHead(plan, key, browse, keyLabel));
       own.forEach((row) => card.append(pointLine(plan, row, texts.get(row.point) || "", key)));
       return card;
     });
@@ -100,7 +100,7 @@ Brigade.planCoverage = (function () {
     return total + ": " + parts.join(", ");
   }
 
-  function render(plan, jiraSite, keyLabel) {
+  function render(plan, browse, keyLabel) {
     const rows = (plan && plan.coverage) || [];
     if (!rows.length) return null;
     const texts = new Map((plan.points || []).map((p) => [p.id, p.text]));
@@ -117,7 +117,7 @@ Brigade.planCoverage = (function () {
       if (outcome === "covered") {
         section.append(el("div", "muted small", "Written in the tracker does not mean built. Select a point to see why."));
       }
-      section.append(...group(plan, own, texts, jiraSite, keyLabel));
+      section.append(...group(plan, own, texts, browse, keyLabel));
       box.append(section);
     }
     return box;

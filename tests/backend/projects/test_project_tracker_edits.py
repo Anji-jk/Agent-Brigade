@@ -93,7 +93,7 @@ def test_keys_the_message_allows_are_accepted(world, key):  # noqa: F811
 
 
 def _row():
-    names = ProjectOut.model_fields
+    names = [name for name in ProjectOut.model_fields if name != "browse_template"]  # not a column
     return {name: (1 if name in ("id",) else None) for name in names} | {
         "name": "P",
         "local_path": "/x",

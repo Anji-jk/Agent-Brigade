@@ -28,6 +28,18 @@ def tracker_for(settings: Settings) -> Tracker:
     )
 
 
+def browse_template(settings: Settings) -> str:
+    """The address of an item's page, with `{key}` (SMT-12) or `{number}` (12) to fill in, as the
+    tracker's `browse_url` gives it; "" when the settings do not tell. Reads no network."""
+    if settings.tracker == "github":
+        repository = settings.repository.strip().strip("/")
+        if "/" not in repository:
+            return ""
+        return f"https://github.com/{repository}/issues/{{number}}"
+    site = settings.jira_site_url.strip().rstrip("/")
+    return f"{site}/browse/{{key}}" if site else ""
+
+
 def github_tracker(settings: Settings) -> GitHubTracker:
     """The GitHub adapter; the board's token falls back to the issue token when it is unset."""
     repository = settings.repository.strip().strip("/")

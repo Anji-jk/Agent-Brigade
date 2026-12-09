@@ -94,8 +94,7 @@ Brigade.thread = (function () {
   }
 
   function linkItem(key) {
-    const site = Brigade.projects.jiraSite();
-    return { key, url: site ? site + "/browse/" + key : "#" };
+    return { key, url: Brigade.projects.browseUrl(key) || "#" };
   }
 
   /** What publishing did: links to what was written; every step too if it did not all work. */
@@ -113,7 +112,7 @@ Brigade.thread = (function () {
 
   /** A plan inside a Publisher bubble, with Confirm while it is the open proposal. */
   function showPlan(bubble, time, plan, options, onConfirm) {
-    const tree = Brigade.planTree.render(plan, options.keys || null, Brigade.projects.jiraSite());
+    const tree = Brigade.planTree.render(plan, options.keys || null, Brigade.projects.browseTemplate());
     bubble.insertBefore(tree, time);
     if (options.keys) {
       const result = plan && plan.result;

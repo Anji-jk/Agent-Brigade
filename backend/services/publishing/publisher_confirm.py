@@ -18,10 +18,23 @@ from backend.services.publishing.publisher_records import (
 from backend.services.publishing.publisher_types import ConfirmResult, Conflict
 from core.db import get_session
 from core.db.models import ChatSession, PublishRecord
+from core.trackers.contract import Tracker
+from core.trackers.errors import TrackerError
 from pipeline.publisher.agent.chat import Turn
 from pipeline.publisher.agent.transcript import find_transcript
 from pipeline.publisher.plan.guard import Plan, parse_plan
 from pipeline.publisher.plan.publish import PublishResult, publish
+
+
+def _addresses(tracker: Tracker, keys: list[str]) -> dict[str, str]:
+    """Each key's page as the tracker gives it; a key it cannot place has none."""
+    urls = {}
+    for key in keys:
+        try:
+            urls[key] = tracker.browse_url(key)
+        except TrackerError:
+            continue
+    return urls
 
 
 class PublisherConfirm:
@@ -31,6 +44,7 @@ class PublisherConfirm:
         with self._lock(chat_id):
             record_id, items, plan = self._take_proposal(chat_id)
             own = self._of_chat(chat_id)
+            urls: dict[str, str] = {}
             if plan is None:  # cannot happen for a stored proposal
                 result = PublishResult(error="The stored proposal is not a valid plan.")
             else:
@@ -40,6 +54,7 @@ class PublisherConfirm:
                 try:
                     space = own.jira_project_key
                     result = publish(plan, tracker, space, items.get("basis"), facts, asked)
+                    urls = _addresses(tracker, [c.key for c in result.created])
                 finally:
                     tracker.close()
             with get_session(self._engine) as session:
@@ -52,7 +67,7 @@ class PublisherConfirm:
                 else:
                     record.created_keys = ",".join(result.keys)
                     record.proposed_items = with_result(items, result)
-            return ConfirmResult(chat_id, record_id, result, own.jira_site_url)
+            return ConfirmResult(chat_id, record_id, result, urls)
 
     def _take_proposal(self, chat_id: int) -> tuple[int, dict, Plan | None]:
         """The open proposal, marked confirmed now so it cannot be confirmed twice."""

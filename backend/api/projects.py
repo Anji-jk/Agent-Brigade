@@ -18,6 +18,7 @@ from backend.services.common.planning_types import PlanningServiceError
 from backend.services.projects.folder_picker import pick_folder
 from backend.services.projects.projects import ProjectService
 from backend.services.projects.setup_check import SetupCheckService
+from core.db.models import Project
 from pipeline.workspace.vcs.git import GitError
 
 router = APIRouter()
@@ -37,19 +38,24 @@ def run(action: Callable[[], T]) -> T:
         raise HTTPException(400, str(exc)) from None
 
 
+def project_out(request: Request, row: Project) -> ProjectOut:
+    out = ProjectOut.model_validate(row)
+    return out.model_copy(update={"browse_template": service(request).browse_template(row)})
+
+
 @router.get("/projects")
 def list_projects(request: Request) -> list[ProjectOut]:
-    return [ProjectOut.model_validate(p) for p in service(request).projects()]
+    return [project_out(request, p) for p in service(request).projects()]
 
 
 @router.post("/projects", status_code=201)
 def add_project(data: ProjectIn, request: Request) -> ProjectOut:
-    return ProjectOut.model_validate(run(lambda: service(request).add(data)))
+    return project_out(request, run(lambda: service(request).add(data)))
 
 
 @router.put("/projects/{project_id}")
 def edit_project(project_id: int, data: ProjectIn, request: Request) -> ProjectOut:
-    return ProjectOut.model_validate(run(lambda: service(request).update(project_id, data)))
+    return project_out(request, run(lambda: service(request).update(project_id, data)))
 
 
 @router.post("/projects/folder")

@@ -48,6 +48,8 @@ class ProjectOut(BaseModel):
     max_retries: int | None
     max_parallel: int | None
     test_timeout: int | None
+    # an item's page, `{key}` or `{number}` to fill in; "" when the settings do not tell
+    browse_template: str = ""
 
     @field_validator("tracker", mode="before")
     @classmethod

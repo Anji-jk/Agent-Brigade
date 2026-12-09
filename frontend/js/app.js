@@ -74,7 +74,6 @@ async function start() {
     /* the project notice reports an unreachable backend */
   }
   await loadProjects(); // the tabs ask for the chosen project, so it is read first
-  Brigade.projects.shareSite(health.jira_site_url);
   Brigade.projectsTab.init();
   Brigade.publisher.init({ initials: health.user_initials });
   Brigade.planning.init();

@@ -12,7 +12,6 @@ Brigade.projects = (function () {
   const selects = [];
   const heard = [];
   let list = [], id = null, locked = false, loaded = false;
-  let sharedSite = ""; // .env's Jira site, for a project with none of its own
 
   function paint() {
     for (const select of selects) {
@@ -63,13 +62,20 @@ Brigade.projects = (function () {
     mount,
     choose,
     current: () => id,
-    shareSite: (site) => (sharedSite = site || ""),
     /** What the page calls the selected project's tracker: "Jira", "GitHub", or "the tracker". */
     trackerName: () => {
       const tracker = (list.find((p) => p.id === id) || {}).tracker;
       return tracker ? Brigade.projectTracker.name(tracker) : "the tracker";
     },
-    jiraSite: () => (list.find((p) => p.id === id) || {}).jira_site_url || sharedSite,
+    /** The address of an item's page in the selected project's tracker, with {key} or {number}. */
+    browseTemplate: () => (list.find((p) => p.id === id) || {}).browse_template || "",
+    /** The page of item `key` (SMT-12): {key} is the key, {number} the part after its last dash. */
+    browseUrl: (key, template) => {
+      const pattern = template === undefined ? Brigade.projects.browseTemplate() : template;
+      if (!pattern || !key) return "";
+      const number = key.slice(key.lastIndexOf("-") + 1);
+      return pattern.split("{key}").join(key).split("{number}").join(number);
+    },
     list: () => list,
     query: (url) => (id === null ? url : url + (url.includes("?") ? "&" : "?") + "project=" + id),
     onChange: (listener) => heard.push(listener),

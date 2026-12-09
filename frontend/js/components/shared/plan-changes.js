@@ -89,12 +89,12 @@ Brigade.planChanges = (function () {
   }
 
   /** helpers: {keyLabel, details, icon} from the plan tree; keys: this update's new keys. */
-  function updateCard(plan, change, keys, jiraSite, helpers) {
+  function updateCard(plan, change, keys, browse, helpers) {
     const before = (plan.before || {})[change.story];
     const card = el("div", "plan-story plan-update");
     const head = el("div", "plan-title");
     const name = el("b");
-    name.append(helpers.keyLabel(change.story, jiraSite), " " + (before ? before.summary : ""));
+    name.append(helpers.keyLabel(change.story, browse), " " + (before ? before.summary : ""));
     head.append(name, el("span", "muted", " existing Story" + (before ? " · " + before.status : "")));
     card.append(head, ...warnings(before), ...editsOf(change, before));
     for (const text of change.add_criteria || []) card.append(el("pre", "plan-new", "+ criterion: " + text));
@@ -104,7 +104,7 @@ Brigade.planChanges = (function () {
     const list = el("ul", "plan-subtasks");
     (change.new_subtasks || []).forEach((subtask, n) => {
       const li = el("li");
-      li.append(helpers.icon("check"), helpers.keyLabel(keys[n], jiraSite), " " + subtask.summary);
+      li.append(helpers.icon("check"), helpers.keyLabel(keys[n], browse), " " + subtask.summary);
       li.append(helpers.details(subtask.description));
       list.append(li);
     });
