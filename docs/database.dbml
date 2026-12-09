@@ -22,7 +22,9 @@ Table projects {
   repository varchar [note: 'owner/repo']
   local_path varchar [not null]
   base_branch varchar [not null]
-  tracker_key varchar [unique, note: 'the Jira space; its worktrees are under <worktree root>/<tracker_key>/']
+  tracker varchar [note: 'jira or github; empty means jira']
+  tracker_key varchar [unique, note: 'the Jira space key or the GitHub key code, unique across trackers; item keys are <tracker_key>-<number>; its worktrees are under <worktree root>/<tracker_key>/']
+  board_number integer [note: 'the GitHub Project number; empty for Jira']
   docs_dir varchar [note: 'this and everything below: empty means the value in .env']
   jira_site_url varchar [note: 'the Jira Cloud address; the .env email and token are used for it']
   jira_sync boolean

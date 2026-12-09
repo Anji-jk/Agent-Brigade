@@ -10,6 +10,7 @@ ENV_NAMES = [
     "JIRA_EMAIL",
     "JIRA_API_TOKEN",
     "BRIGADE_GITHUB_TOKEN",
+    "BRIGADE_GITHUB_PROJECT_TOKEN",
     "JIRA_SITE_URL",
     "JIRA_PROJECT_KEY",
     "BRIGADE_DATA_DIR",
@@ -73,6 +74,19 @@ def test_token_never_shows_in_repr(tmp_path):
     assert "topsecret" not in repr(s)
     assert "ghsecret" not in repr(s)
     assert s.jira_api_token.get_secret_value() == "topsecret"
+
+
+def test_github_project_token_never_appears_in_repr(tmp_path):
+    s = load(tmp_path, "BRIGADE_GITHUB_PROJECT_TOKEN=projsecret\n")
+    assert "projsecret" not in repr(s)
+    assert "projsecret" not in str(s.model_dump())
+    assert s.github_project_token.get_secret_value() == "projsecret"
+
+
+def test_a_project_has_no_tracker_key_or_board_number_until_its_row_gives_them(tmp_path):
+    s = load(tmp_path)
+    assert (s.tracker_key, s.github_project_number) == ("", None)
+    assert s.github_project_token.get_secret_value() == ""
 
 
 def test_real_environment_beats_env_file(tmp_path, monkeypatch):

@@ -54,6 +54,44 @@ def test_settings_for_takes_identity_from_the_row(session, base, tmp_path):
     assert one.worktrees_dir == base.worktrees_dir / "PAY"
 
 
+def test_settings_for_carries_tracker_key_and_board_number(session, base, tmp_path):
+    row = add_project(
+        session,
+        "Pay",
+        tmp_path / "pay",
+        "SMT",
+        tracker="github",
+        board_number=4,
+        repository="org/pay",
+    )
+    one = settings_for(base, row)
+    assert (one.tracker, one.tracker_key, one.jira_project_key) == ("github", "SMT", "SMT")
+    assert (one.github_project_number, one.repository) == (4, "org/pay")
+    assert one.worktrees_dir == base.worktrees_dir / "SMT"
+
+
+def test_a_jira_row_has_no_board_number_in_its_settings(session, base, tmp_path):
+    one = settings_for(base, add_project(session, "Pay", tmp_path / "pay", "PAY"))
+    assert (one.tracker, one.tracker_key, one.github_project_number) == ("jira", "PAY", None)
+
+
+def test_a_row_without_a_key_has_an_empty_tracker_key(session, base, tmp_path):
+    one = settings_for(base, add_project(session, "Old", tmp_path / "old", None))
+    assert one.tracker_key == ""
+
+
+def test_project_for_key_matches_tracker_key(session, base, tmp_path):
+    add_project(session, "A", tmp_path / "a", "AA")
+    add_project(session, "Pay", tmp_path / "pay", "SMT", tracker="github", board_number=4)
+    assert project_for_key(session, base, "SMT-12").name == "Pay"
+    assert project_for_key(session, base, "aa-1").name == "A"
+
+
+def test_the_env_project_takes_the_tracker_env_names(session, base):
+    github = base.model_copy(update={"tracker": "github"})
+    assert seed_env_project(session, github).tracker == "github"
+
+
 def test_a_project_has_its_own_jira_site_or_the_shared_one(session, base, tmp_path):
     shared = base.model_copy(update={"jira_site_url": "https://x.atlassian.net"})
     own = add_project(

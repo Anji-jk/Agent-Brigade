@@ -1,4 +1,6 @@
-from pydantic import BaseModel, ConfigDict, Field
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class ProjectIn(BaseModel):
@@ -7,7 +9,9 @@ class ProjectIn(BaseModel):
     name: str = Field(min_length=1, max_length=80)
     local_path: str = Field(min_length=1)
     base_branch: str = Field(min_length=1)
+    tracker: Literal["jira", "github"] = "jira"
     tracker_key: str = Field(min_length=1)
+    board_number: int | None = Field(None, ge=1)  # a GitHub project's board; Jira has none
     repository: str | None = None  # left out on an edit: kept as it is
     docs_dir: str | None = None
     jira_site_url: str | None = None
@@ -30,7 +34,9 @@ class ProjectOut(BaseModel):
     repository: str | None
     local_path: str
     base_branch: str
+    tracker: str
     tracker_key: str | None
+    board_number: int | None
     docs_dir: str | None
     jira_site_url: str | None
     jira_sync: bool | None
@@ -42,6 +48,11 @@ class ProjectOut(BaseModel):
     max_retries: int | None
     max_parallel: int | None
     test_timeout: int | None
+
+    @field_validator("tracker", mode="before")
+    @classmethod
+    def _jira_when_empty(cls, value: object) -> object:
+        return value or "jira"  # a row made before the column was added
 
 
 class ProjectDefaultsOut(BaseModel):

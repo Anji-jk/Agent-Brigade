@@ -1,8 +1,9 @@
 """The settings of one project: the shared settings with that project's row laid over them.
 
 Everything downstream takes a Settings, so a use case asks here for its project's copy and the
-rest of the code stays as it is. A project's folder, branch, repository and Jira key come only
-from its row; the Jira site, status names, limits and the docs folder fall back to the shared value.
+rest of the code stays as it is. A project's folder, branch, repository, tracker, key code and
+board number come only from its row; the Jira site, status names, limits and the docs folder
+fall back to the shared value.
 """
 
 from pathlib import Path
@@ -59,6 +60,7 @@ def seed_env_project(session: Session, base: Settings) -> Project | None:
             repository=base.repository or None,
             local_path=str(base.project_path),
             base_branch=base.base_branch,
+            tracker=base.tracker,
             tracker_key=key,
         )
         session.add(row)
@@ -94,7 +96,7 @@ def find_project(session: Session, base: Settings, project_id: int | None) -> Pr
 
 
 def project_for_key(session: Session, base: Settings, issue_key: str) -> Project:
-    """The project a Jira key such as PAY-12 belongs to.
+    """The project an item key such as PAY-12 belongs to.
 
     With one project it is that one, and the story-key check refuses a key of another space.
     """
@@ -122,7 +124,10 @@ def settings_for(base: Settings, project: Project) -> Settings:
             "project_path": Path(project.local_path) if project.local_path else None,
             "base_branch": project.base_branch,
             "repository": project.repository or "",
+            "tracker": project.tracker or "jira",
+            "tracker_key": key,
             "jira_project_key": key,
+            "github_project_number": project.board_number,
             "worktree_root": base.worktrees_dir / key if key else base.worktrees_dir,
             **own,
         }

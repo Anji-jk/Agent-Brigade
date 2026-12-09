@@ -45,6 +45,10 @@ class Settings(BaseSettings):
     jira_email: str = Field("", validation_alias="JIRA_EMAIL")
     jira_api_token: SecretStr = Field(SecretStr(""), validation_alias="JIRA_API_TOKEN")
     github_token: SecretStr = Field(SecretStr(""), validation_alias="BRIGADE_GITHUB_TOKEN")
+    # Classic token with only the project scope; empty means the issue token is tried
+    github_project_token: SecretStr = Field(
+        SecretStr(""), validation_alias="BRIGADE_GITHUB_PROJECT_TOKEN"
+    )
 
     # Jira site
     jira_site_url: str = Field("", validation_alias="JIRA_SITE_URL")
@@ -64,6 +68,9 @@ class Settings(BaseSettings):
     # The first project (read once, into the projects table)
     tracker: Literal["jira", "github"] = Field("jira", validation_alias="BRIGADE_TRACKER")
     jira_project_key: str = Field("", validation_alias="JIRA_PROJECT_KEY")
+    # Set only from a project's row (core.project_settings): its key code and board number
+    tracker_key: str = ""
+    github_project_number: int | None = None
     repository: str = Field("", validation_alias="BRIGADE_REPOSITORY")  # owner/name
     project_path: Path | None = Field(None, validation_alias="BRIGADE_PROJECT_PATH")
     base_branch: str = Field("main", validation_alias="BRIGADE_BASE_BRANCH")

@@ -1,8 +1,10 @@
 """The Projects use cases: list, add, edit, a folder's branches and the shared defaults.
 
-A Jira space and a folder each belong to one project. The Jira key cannot change once the
-project has Jira items, chats or runs, the Jira site once it has items or runs, and the folder
-once it has runs, because what is stored would then point somewhere else.
+A key code (a Jira space or a GitHub key code) and a folder each belong to one project. The key
+and the tracker cannot change once the project has items, chats or runs, the Jira site once it
+has items or runs, and the folder once it has runs, because what is stored would then point
+somewhere else. A GitHub project needs a repository and a board number; a Jira project has no
+board number.
 """
 
 import re
@@ -87,14 +89,21 @@ class ProjectService:
         others = [p for p in session.scalars(select(Project)) if p.id != row.id]
         name = data.name.strip()
         key = data.tracker_key.strip().upper()
+        jira = data.tracker == "jira"
         if not name:
             raise PlanningServiceError("Give the project a name.")
         if not JIRA_KEY.fullmatch(key):
-            raise PlanningServiceError(f"{data.tracker_key} is not a Jira key such as SM.")
+            raise PlanningServiceError(
+                f"{data.tracker_key} is not a Jira key such as SM."
+                if jira
+                else f"{data.tracker_key} is not a key code such as SMT: letters and digits."
+            )
         if any(p.name == name for p in others):
             raise Conflict(f"A project named {name} already exists.")
         if any(p.tracker_key == key for p in others):
-            raise Conflict(f"The Jira key {key} already belongs to another project.")
+            raise Conflict(f"The key {key} already belongs to another project.")
+        repository = _repository_name(data, row)
+        _check_board(data, repository)
         root = _repository(data.local_path)
         # only a folder being taken is refused: older rows may already share one
         taken = row.id is None or _root_of(row.local_path) != root
@@ -107,35 +116,37 @@ class ProjectService:
             docs = relative_docs_folder(data.docs_dir) if data.docs_dir else None
         except ValueError as exc:
             raise PlanningServiceError(f"Docs folder: {exc}.") from None
-        site = _site(data.jira_site_url, self._base.jira_site_url)
+        site = _site(data.jira_site_url, self._base.jira_site_url) if jira else None
         if row.id is not None:
-            self._check_locks(session, row, key, site, root)
+            self._check_locks(session, row, data.tracker, key, site, root)
 
         row.name, row.tracker_key, row.local_path = name, key, str(root)
+        row.tracker, row.board_number = data.tracker, data.board_number
         row.base_branch, row.docs_dir, row.jira_site_url = branch, docs, site
         if "repository" in data.model_fields_set:
-            row.repository = (data.repository or "").strip() or None
+            row.repository = repository or None
         for field in STATUSES:
             setattr(row, field, (getattr(data, field) or "").strip() or None)
         for field in PLAIN:
             setattr(row, field, getattr(data, field))
 
     def _check_locks(
-        self, session: Session, row: Project, key: str, site: str | None, root: Path
+        self, session: Session, row: Project, tracker: str, key: str, site: str | None, root: Path
     ) -> None:
         def has(model) -> bool:
             return (
                 session.scalar(select(model).where(model.project_id == row.id).limit(1)) is not None
             )
 
-        if (
-            row.tracker_key
-            and key != row.tracker_key
-            and any(map(has, (TrackerItem, ChatSession, StoryRun)))
-        ):
+        used = any(map(has, (TrackerItem, ChatSession, StoryRun)))
+        if used and (row.tracker or "jira") != tracker:
             raise Conflict(
-                "The Jira key cannot change: this project already has work under "
-                f"{row.tracker_key}."
+                f"The tracker cannot change: this project already has work in {row.tracker}."
+            )
+        if row.tracker_key and key != row.tracker_key and used:
+            name = "Jira key" if tracker == "jira" else "key code"
+            raise Conflict(
+                f"The {name} cannot change: this project already has work under {row.tracker_key}."
             )
         shared = self._base.jira_site_url
         old = row.jira_site_url or shared
@@ -144,6 +155,25 @@ class ProjectService:
             raise Conflict("The Jira site cannot change: this project already has work on it.")
         if _root_of(row.local_path) != root and has(StoryRun):
             raise Conflict("The folder cannot change: this project already has runs in it.")
+
+
+def _repository_name(data: ProjectIn, row: Project) -> str:
+    """The repository the form names; one it does not send is the one the row has."""
+    if "repository" in data.model_fields_set:
+        return (data.repository or "").strip()
+    return row.repository or ""
+
+
+def _check_board(data: ProjectIn, repository: str) -> None:
+    """A GitHub project needs a repository and a board; a Jira project has no board."""
+    if data.tracker == "jira":
+        if data.board_number is not None:
+            raise PlanningServiceError("A Jira project has no board number.")
+        return
+    if not repository:
+        raise PlanningServiceError("Give the GitHub project's repository, such as owner/name.")
+    if data.board_number is None:
+        raise PlanningServiceError("Give the GitHub project's board number.")
 
 
 def _site(value: str | None, shared: str) -> str | None:

@@ -42,7 +42,11 @@ class Project(Base):
     repository: Mapped[str | None]  # owner/repo
     local_path: Mapped[str]
     base_branch: Mapped[str]
+    # jira | github; empty (a row made before the column) means jira
+    tracker: Mapped[str | None] = mapped_column(String, default="jira")
+    # the Jira space key or the GitHub key code; item keys are <tracker_key>-<number>
     tracker_key: Mapped[str | None] = mapped_column(String, unique=True, index=True)
+    board_number: Mapped[int | None]  # the GitHub Project number; Jira has none
     # empty in any of these: the shared setting applies (core.project_settings)
     docs_dir: Mapped[str | None]
     jira_site_url: Mapped[str | None]
