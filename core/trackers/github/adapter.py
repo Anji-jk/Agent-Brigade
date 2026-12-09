@@ -22,12 +22,12 @@ from core.trackers.contract import ItemState, PreparedEdit, SetupReport, WorkTyp
 from core.trackers.errors import TrackerError
 from core.trackers.github import body, reads, story
 from core.trackers.github.board import card_statuses
+from core.trackers.github.changes.writes import Spacing, Writes, type_name
 from core.trackers.github.clients.issues import IssuesClient
 from core.trackers.github.clients.projects import ProjectClient
 from core.trackers.github.items import Items, body_text
 from core.trackers.github.keys import number_of
 from core.trackers.github.kinds import has_usable_type, kind_of_issue, work_type_names
-from core.trackers.github.writes import Spacing, Writes, type_name
 from core.trackers.models import BacklogItem, Issue, Story
 from core.trackers.names import StatusNames
 

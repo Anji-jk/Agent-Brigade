@@ -3,7 +3,7 @@
 import pytest
 
 from core.trackers.errors import EditRefused, TrackerError
-from core.trackers.github.writes import WRITE_GAP
+from core.trackers.github.changes.writes import WRITE_GAP
 from tests.doubles.github import FakeGitHub
 
 STORY = "Sign in with email.\n\n### Acceptance criteria\n- [ ] a user can sign in"
