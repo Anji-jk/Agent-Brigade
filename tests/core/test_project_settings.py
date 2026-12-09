@@ -73,7 +73,7 @@ def test_a_row_without_a_key_borrows_nothing_from_env(session, base, tmp_path):
 
 def test_the_env_project_is_the_first_row(session, base):
     row = seed_env_project(session, base)
-    assert (row.name, row.jira_key, row.base_branch) == ("Env", "ENV", "main")
+    assert (row.name, row.tracker_key, row.base_branch) == ("Env", "ENV", "main")
 
 
 def test_a_renamed_project_is_not_seeded_again(session, base):
@@ -89,9 +89,9 @@ def test_env_never_overwrites_a_row(session, base):
     assert seed_env_project(session, base).base_branch == "dev"
 
 
-def test_an_old_row_named_as_env_gets_the_jira_key_once(session, base, tmp_path):
+def test_an_old_row_named_as_env_gets_the_tracker_key_once(session, base, tmp_path):
     add_project(session, "Env", tmp_path / "env", None)
-    assert seed_env_project(session, base).jira_key == "ENV"
+    assert seed_env_project(session, base).tracker_key == "ENV"
 
 
 def test_two_projects_need_a_choice(session, base, tmp_path):
@@ -133,7 +133,7 @@ def test_a_run_with_worktrees_under_the_root_keeps_them(session, base, tmp_path)
     assert own.worktrees_dir == base.worktrees_dir and own.project_path == tmp_path / "pay"
 
 
-def test_two_projects_cannot_share_a_jira_key(session, tmp_path):
+def test_two_projects_cannot_share_a_tracker_key(session, tmp_path):
     add_project(session, "A", tmp_path / "a", "AA")
     with pytest.raises(IntegrityError):
         add_project(session, "B", tmp_path / "b", "AA")
@@ -151,7 +151,7 @@ def test_an_old_database_gains_the_new_columns(tmp_path):
         )
     init_db(engine)
     columns = {c["name"] for c in inspect(engine).get_columns("projects")}
-    assert {"jira_key", "max_parallel", "status_done"} <= columns
+    assert {"tracker_key", "max_parallel", "status_done"} <= columns
     engine.dispose()
 
 

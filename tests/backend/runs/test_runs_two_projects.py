@@ -25,7 +25,7 @@ def world(tmp_path):
     other = make_repo(tmp_path / "other")
     with get_session(engine) as session:
         # the run was prepared in tmp_path/bw: that is <worktree root>/<key> for this project
-        session.get(Project, 1).jira_key = "bw"
+        session.get(Project, 1).tracker_key = "bw"
         add_project(session, "Other", other, "OTH")
     # .env names the other project, so anything that reads it looks in the wrong folder
     base = config.model_copy(

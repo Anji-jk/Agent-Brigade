@@ -7,7 +7,7 @@ class ProjectIn(BaseModel):
     name: str = Field(min_length=1, max_length=80)
     local_path: str = Field(min_length=1)
     base_branch: str = Field(min_length=1)
-    jira_key: str = Field(min_length=1)
+    tracker_key: str = Field(min_length=1)
     repository: str | None = None  # left out on an edit: kept as it is
     docs_dir: str | None = None
     jira_site_url: str | None = None
@@ -30,7 +30,7 @@ class ProjectOut(BaseModel):
     repository: str | None
     local_path: str
     base_branch: str
-    jira_key: str | None
+    tracker_key: str | None
     docs_dir: str | None
     jira_site_url: str | None
     jira_sync: bool | None

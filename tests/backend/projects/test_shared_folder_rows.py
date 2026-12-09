@@ -19,7 +19,7 @@ def test_such_a_project_can_be_saved_but_no_new_one_may_join(tmp_path):
             add_project(session, "Old name", repo, None)
         saved = client.put(
             f"/api/projects/{current['id']}",
-            json=body(repo, name="Renamed", jira_key="SM", base_branch="development"),
+            json=body(repo, name="Renamed", tracker_key="SM", base_branch="development"),
         )
         assert saved.status_code == 200, saved.text
         new = client.post("/api/projects", json=body(repo, base_branch="development"))

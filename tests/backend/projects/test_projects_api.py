@@ -25,7 +25,7 @@ def body(folder, **changes):
         "name": "Payroll",
         "local_path": str(folder),
         "base_branch": "main",
-        "jira_key": "PAY",
+        "tracker_key": "PAY",
     }
     return {**values, **changes}
 
@@ -45,10 +45,10 @@ def give_a_run(client, project_id, key):
 
 def test_add_a_second_project(world):
     client, tmp_path = world
-    made = add(client, tmp_path, jira_key="pay", max_parallel=2, status_done="Closed")
+    made = add(client, tmp_path, tracker_key="pay", max_parallel=2, status_done="Closed")
     assert made.status_code == 201, made.text
     out = made.json()
-    assert (out["jira_key"], out["max_parallel"], out["status_done"]) == ("PAY", 2, "Closed")
+    assert (out["tracker_key"], out["max_parallel"], out["status_done"]) == ("PAY", 2, "Closed")
     assert out["max_retries"] is None
     assert [p["name"] for p in client.get("/api/projects").json()] == [
         "Payroll",
@@ -71,10 +71,10 @@ def test_edit_keeps_the_repository_the_form_does_not_send(world):
     [
         ({"local_path": "no-such-folder"}, 400, "not a folder"),
         ({"base_branch": "nope"}, 400, "nope"),
-        ({"jira_key": "1X"}, 400, "Jira key"),
+        ({"tracker_key": "1X"}, 400, "Jira key"),
         ({"docs_dir": "../x"}, 400, "inside the project"),
         ({"max_parallel": 9}, 422, "max_parallel"),
-        ({"jira_key": "SM"}, 409, "already"),
+        ({"tracker_key": "SM"}, 409, "already"),
         ({"name": "Skill-Matrix-Testing"}, 409, "already"),
     ],
 )
@@ -103,7 +103,7 @@ def test_the_key_and_folder_are_locked_once_there_is_a_run(world):
     made = add(client, tmp_path).json()
     give_a_run(client, made["id"], "PAY-1")
     url = f"/api/projects/{made['id']}"
-    key = client.put(url, json=body(made["local_path"], jira_key="NEW"))
+    key = client.put(url, json=body(made["local_path"], tracker_key="NEW"))
     assert key.status_code == 409 and "Jira key" in key.text
     folder = client.put(url, json=body(make_repo(tmp_path / "other")))
     assert folder.status_code == 409 and "folder" in folder.text

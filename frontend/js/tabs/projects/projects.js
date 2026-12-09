@@ -32,7 +32,7 @@ Brigade.projectsTab = (function () {
     const item = el("li");
     const button = el("button", "pj-card" + (project.id === s.editing ? " current" : ""));
     button.type = "button";
-    const active = Boolean(project.local_path && project.jira_key);
+    const active = Boolean(project.local_path && project.tracker_key);
     const state = el("span", "pj-state" + (active ? " active" : ""), active ? "Active" : "Draft");
     const words = el("span", "pj-words");
     words.append(el("b", "", project.name), state);
@@ -74,7 +74,7 @@ Brigade.projectsTab = (function () {
     s.shown += 1;
     const project = saved();
     const value = (name) => (project && project[name] !== null ? project[name] : "");
-    for (const name of ["name", "local_path", "jira_key", ...DEFAULTED, ...TEXTS, ...NUMBERS]) field(name).value = value(name);
+    for (const name of ["name", "local_path", "tracker_key", ...DEFAULTED, ...TEXTS, ...NUMBERS]) field(name).value = value(name);
     const sync = project && project.jira_sync !== null ? project.jira_sync : s.defaults.jira_sync;
     field("jira_sync").checked = Boolean(sync);
     paintSync();
@@ -125,7 +125,7 @@ Brigade.projectsTab = (function () {
       name: text("name"),
       local_path: text("local_path"),
       base_branch: field("base_branch").value,
-      jira_key: text("jira_key"),
+      tracker_key: text("tracker_key"),
       jira_sync: s.syncTouched ? field("jira_sync").checked : saved() ? saved().jira_sync : null,
     };
     for (const name of [...DEFAULTED, ...TEXTS]) data[name] = text(name) || null;
@@ -138,7 +138,7 @@ Brigade.projectsTab = (function () {
     const wrong = NUMBERS.map(field).find((input) => !input.checkValidity());
     if (wrong) return say(wrong.closest("label").firstElementChild.textContent + ": " + wrong.validationMessage, true);
     const data = body();
-    if (!data.name || !data.local_path || !data.base_branch || !data.jira_key) {
+    if (!data.name || !data.local_path || !data.base_branch || !data.tracker_key) {
       return say("Name, folder, base branch and Jira key are needed.", true);
     }
     const button = $("pj-save");

@@ -86,14 +86,14 @@ class ProjectService:
         """Check everything first, then write: a refused edit changes nothing."""
         others = [p for p in session.scalars(select(Project)) if p.id != row.id]
         name = data.name.strip()
-        key = data.jira_key.strip().upper()
+        key = data.tracker_key.strip().upper()
         if not name:
             raise PlanningServiceError("Give the project a name.")
         if not JIRA_KEY.fullmatch(key):
-            raise PlanningServiceError(f"{data.jira_key} is not a Jira key such as SM.")
+            raise PlanningServiceError(f"{data.tracker_key} is not a Jira key such as SM.")
         if any(p.name == name for p in others):
             raise Conflict(f"A project named {name} already exists.")
-        if any(p.jira_key == key for p in others):
+        if any(p.tracker_key == key for p in others):
             raise Conflict(f"The Jira key {key} already belongs to another project.")
         root = _repository(data.local_path)
         # only a folder being taken is refused: older rows may already share one
@@ -111,7 +111,7 @@ class ProjectService:
         if row.id is not None:
             self._check_locks(session, row, key, site, root)
 
-        row.name, row.jira_key, row.local_path = name, key, str(root)
+        row.name, row.tracker_key, row.local_path = name, key, str(root)
         row.base_branch, row.docs_dir, row.jira_site_url = branch, docs, site
         if "repository" in data.model_fields_set:
             row.repository = (data.repository or "").strip() or None
@@ -129,12 +129,13 @@ class ProjectService:
             )
 
         if (
-            row.jira_key
-            and key != row.jira_key
+            row.tracker_key
+            and key != row.tracker_key
             and any(map(has, (TrackerItem, ChatSession, StoryRun)))
         ):
             raise Conflict(
-                f"The Jira key cannot change: this project already has work under {row.jira_key}."
+                "The Jira key cannot change: this project already has work under "
+                f"{row.tracker_key}."
             )
         shared = self._base.jira_site_url
         old = row.jira_site_url or shared

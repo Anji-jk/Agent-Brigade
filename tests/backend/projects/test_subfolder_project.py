@@ -24,7 +24,7 @@ def test_it_can_be_saved_with_the_folder_as_shown(world):
     client, first, _ = world
     answer = client.put(
         f"/api/projects/{first['id']}",
-        json=body(first["local_path"], name="Renamed", jira_key="SM", base_branch="development"),
+        json=body(first["local_path"], name="Renamed", tracker_key="SM", base_branch="development"),
     )
     assert answer.status_code == 200, answer.text
     assert answer.json()["name"] == "Renamed"

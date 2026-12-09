@@ -42,7 +42,7 @@ class Project(Base):
     repository: Mapped[str | None]  # owner/repo
     local_path: Mapped[str]
     base_branch: Mapped[str]
-    jira_key: Mapped[str | None] = mapped_column(String, unique=True, index=True)
+    tracker_key: Mapped[str | None] = mapped_column(String, unique=True, index=True)
     # empty in any of these: the shared setting applies (core.project_settings)
     docs_dir: Mapped[str | None]
     jira_site_url: Mapped[str | None]

@@ -7,9 +7,9 @@ from sqlalchemy.orm import Session
 from core.db.models import Project
 
 
-def add_project(session: Session, name: str, folder: Path, jira_key: str, **fields) -> Project:
+def add_project(session: Session, name: str, folder: Path, tracker_key: str, **fields) -> Project:
     fields.setdefault("base_branch", "main")
-    row = Project(name=name, local_path=str(folder), jira_key=jira_key, **fields)
+    row = Project(name=name, local_path=str(folder), tracker_key=tracker_key, **fields)
     session.add(row)
     session.flush()
     return row

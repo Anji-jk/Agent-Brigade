@@ -59,17 +59,17 @@ def seed_env_project(session: Session, base: Settings) -> Project | None:
             repository=base.repository or None,
             local_path=str(base.project_path),
             base_branch=base.base_branch,
-            jira_key=key,
+            tracker_key=key,
         )
         session.add(row)
-    elif row.jira_key is None and key and _with_key(session, key) is None:
-        row.jira_key = key
+    elif row.tracker_key is None and key and _with_key(session, key) is None:
+        row.tracker_key = key
     session.flush()
     return row
 
 
 def _with_key(session: Session, key: str) -> Project | None:
-    return session.scalars(select(Project).where(Project.jira_key == key)).first()
+    return session.scalars(select(Project).where(Project.tracker_key == key)).first()
 
 
 def _all(session: Session, base: Settings) -> list[Project]:
@@ -103,13 +103,13 @@ def project_for_key(session: Session, base: Settings, issue_key: str) -> Project
         return rows[0]
     prefix = issue_key.strip().upper().rpartition("-")[0]
     for row in rows:
-        if prefix and row.jira_key == prefix:
+        if prefix and row.tracker_key == prefix:
             return row
     raise UnknownProject(f"{issue_key} belongs to no project here.")
 
 
 def settings_for(base: Settings, project: Project) -> Settings:
-    key = project.jira_key or ""
+    key = project.tracker_key or ""
     own = {
         setting: getattr(project, column)
         for column, setting in OPTIONAL.items()
