@@ -96,3 +96,37 @@ def test_an_unreachable_github_has_no_status(capture):
     with pytest.raises(GitHubError) as info:
         IssuesClient(REPO, token=SECRET).get_issue(7)
     assert info.value.status is None
+
+
+def test_create_issue_sends_its_type_and_labels(capture):
+    capture["body"] = json.dumps({"id": 9001, "number": 101}).encode()
+
+    IssuesClient(REPO, token=SECRET).create_issue(
+        "double", "Do double.", issue_type="Sub-task", labels=["brigade"]
+    )
+
+    (request,) = capture["requests"]
+    assert json.loads(request.data) == {
+        "title": "double",
+        "body": "Do double.",
+        "type": "Sub-task",
+        "labels": ["brigade"],
+    }
+
+
+def test_update_issue_patches_only_what_is_given(capture):
+    capture["body"] = json.dumps({"id": 9001, "number": 7}).encode()
+    client = IssuesClient(REPO, token=SECRET)
+
+    client.update_issue(7, body="New body.")
+    client.update_issue(7, title="New title", body="B")
+
+    first, second = capture["requests"]
+    assert first.get_method() == "PATCH"
+    assert first.full_url.endswith("/repos/Anji-jk/Agent-lab/issues/7")
+    assert json.loads(first.data) == {"body": "New body."}
+    assert json.loads(second.data) == {"title": "New title", "body": "B"}
+    with pytest.raises(ValueError):
+        client.update_issue(7)
+    with pytest.raises(ValueError):
+        client.update_issue(7, title="  ")

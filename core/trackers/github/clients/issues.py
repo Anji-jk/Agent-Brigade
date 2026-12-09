@@ -6,6 +6,7 @@ import json
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections.abc import Sequence
 from typing import Any
 
 from core.trackers.github.clients.transport import GitHubError, Opener
@@ -179,11 +180,23 @@ class IssuesClient:
 
     # --- the task Issues ---------------------------------------------------------------
 
-    def create_issue(self, title: str, body: str) -> dict[str, Any]:
-        """Create an Issue; returns it (with its ``id`` and ``number``)."""
+    def create_issue(
+        self,
+        title: str,
+        body: str,
+        issue_type: str | None = None,
+        labels: Sequence[str] = (),
+    ) -> dict[str, Any]:
+        """Create an Issue, of type ``issue_type`` (its name) with ``labels`` when given;
+        returns it (with its ``id`` and ``number``)."""
         if not title.strip():
             raise ValueError("An Issue needs a title.")
-        result = self._post_json("issues", {"title": title, "body": body})
+        payload: dict[str, Any] = {"title": title, "body": body}
+        if issue_type:
+            payload["type"] = issue_type
+        if labels:
+            payload["labels"] = [str(label) for label in labels]
+        result = self._post_json("issues", payload)
         if (
             not isinstance(result, dict)
             or not isinstance(result.get("id"), int)
@@ -191,6 +204,21 @@ class IssuesClient:
         ):
             raise GitHubError("Unexpected response when creating an Issue.")
         return result
+
+    def update_issue(self, number: int, title: str | None = None, body: str | None = None) -> None:
+        """Change an Issue's title and/or body; None leaves that part as it is."""
+        if number < 1:
+            raise ValueError("Issue number must be positive.")
+        payload: dict[str, Any] = {}
+        if title is not None:
+            if not title.strip():
+                raise ValueError("An Issue needs a title.")
+            payload["title"] = title
+        if body is not None:
+            payload["body"] = body
+        if not payload:
+            raise ValueError("Give a title or a body to change.")
+        self._post_json(f"issues/{number}", payload, method="PATCH")
 
     def add_sub_issue(self, parent_number: int, sub_issue_id: int) -> None:
         """Make the Issue with this ``id`` (not its number) a sub-issue of the parent."""
