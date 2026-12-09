@@ -1,8 +1,9 @@
 """One change to an existing Story, checked against Jira as the Publisher saw it."""
 
+from core.trackers.contract import Tracker
 from core.trackers.criteria import acceptance_criteria
 from core.trackers.models import BacklogItem
-from pipeline.publisher.plan.apply import edited, text_of
+from pipeline.publisher.plan.apply import edited
 from pipeline.publisher.plan.parse_items import documentation_rule, is_documentation
 from pipeline.publisher.plan.plan_model import SubtaskEdit, Update
 from pipeline.publisher.plan.reader import Reader, norm
@@ -44,7 +45,11 @@ def _criteria_problems(update: Update, old: str, new: str) -> list[str]:
 
 
 def _subtask_edit(
-    change: SubtaskEdit, update: Update, view: JiraView, asked: frozenset[str]
+    change: SubtaskEdit,
+    update: Update,
+    view: JiraView,
+    tracker: Tracker,
+    asked: frozenset[str],
 ) -> list[str]:
     item = view.by_key.get(change.key)
     if item is None or item.kind != "sub-task" or item.parent != update.story:
@@ -57,8 +62,8 @@ def _subtask_edit(
             f"{change.key} is planned or started: ask the user first, with a question that "
             "lists it in 'items'. It may be edited only after the user answers."
         ]
-    document, found = edited(item, change.edits)
-    if document is not None and acceptance_criteria(text_of(document)) is None:
+    prepared, found = edited(tracker, item, change.edits)
+    if prepared is not None and acceptance_criteria(prepared.text) is None:
         found.append(f"{change.key} would have no acceptance criteria after this edit.")
     return found
 
@@ -104,7 +109,9 @@ def _title_problems(update: Update, story: BacklogItem, view: JiraView) -> list[
     return found
 
 
-def check_update(update: Update, view: JiraView, asked: frozenset[str]) -> list[str]:
+def check_update(
+    update: Update, view: JiraView, tracker: Tracker, asked: frozenset[str]
+) -> list[str]:
     story = view.by_key.get(update.story)
     if story is None:
         return [f"{update.story} does not exist in Jira."]
@@ -116,10 +123,10 @@ def check_update(update: Update, view: JiraView, asked: frozenset[str]) -> list[
             "as a question."
         ]
     found = _title_problems(update, story, view)
-    document, refused = edited(story, update.edits, update.add_criteria)
+    prepared, refused = edited(tracker, story, update.edits, update.add_criteria)
     found += refused
-    if document is not None:
-        found += _criteria_problems(update, story.description, text_of(document))
+    if prepared is not None:
+        found += _criteria_problems(update, story.description, prepared.text)
     for change in update.subtask_edits:
-        found += _subtask_edit(change, update, view, asked)
+        found += _subtask_edit(change, update, view, tracker, asked)
     return found + _documentation(update, view)

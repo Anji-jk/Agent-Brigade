@@ -4,11 +4,12 @@ import pytest
 
 from core.db import get_session, init_db, make_engine
 from core.settings import Settings
+from core.trackers.contract import WorkTypes
 from pipeline.publisher.agent import transcript
 from pipeline.publisher.agent.transcript import parse_transcript
 from pipeline.publisher.plan import publish as publish_module
 from pipeline.publisher.plan.guard import Plan, PlannedStory, PlannedSubtask
-from pipeline.publisher.plan.publish import created_note, work_types
+from pipeline.publisher.plan.publish import created_note
 from pipeline.publisher.plan.publish import publish as publish_plan
 from pipeline.publisher.plan.stale import basis_of
 from pipeline.publisher.tracker_copy.states import Facts
@@ -50,7 +51,7 @@ def jira():
 def publish(made, jira, basis=None):
     """Publish `made` as proposed from the Jira there is now (or from `basis`)."""
     basis = basis or basis_of(made, view(jira, Facts()))
-    return publish_plan(made, jira.client(), "SMT", basis)
+    return publish_plan(made, jira.tracker(), "SMT", basis)
 
 
 def created_requests(jira):
@@ -92,7 +93,7 @@ def test_stories_then_their_subtasks_are_created_and_read_back(jira):
 
 def test_the_space_names_for_sub_tasks_are_used(jira):
     jira.issue_types[2]["name"] = "Sub-task"
-    assert work_types(jira.client(), "SMT") == ("Story", "Sub-task")
+    assert jira.tracker().work_types() == WorkTypes("Story", "Sub-task")
 
 
 def test_a_space_without_sub_tasks_creates_nothing(jira):
@@ -184,7 +185,7 @@ def command(jira, monkeypatch, tmp_path):
     monkeypatch.setattr(transcript, "read_chat", lambda _session: bubbles)
     config = Settings(_env_file=None, data_dir=tmp_path / "data", jira_project_key="SMT")
     monkeypatch.setattr(publish_module, "get_settings", lambda: config)
-    monkeypatch.setattr(publish_module.JiraClient, "from_settings", lambda _s: jira.client())
+    monkeypatch.setattr(publish_module, "tracker_for", lambda _s: jira.tracker())
     jira.add("SMT-7", "epic", "Platform")
     return jira
 
@@ -216,12 +217,12 @@ def test_the_command_creates_in_the_project_of_the_epic(tmp_path, monkeypatch):
     class Stop(Exception):
         pass
 
-    def connect(_cls, own):
+    def connect(own):
         used.append(own.jira_project_key)
         raise Stop
 
     monkeypatch.setattr(publish_module, "get_settings", lambda: config)
-    monkeypatch.setattr(publish_module.JiraClient, "from_settings", classmethod(connect))
+    monkeypatch.setattr(publish_module, "tracker_for", connect)
     with pytest.raises(Stop):
         publish_module._create(plan(epic="PAY-1"))
     assert used == ["PAY"]

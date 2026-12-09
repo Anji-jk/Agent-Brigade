@@ -2,7 +2,6 @@
 
 from dataclasses import replace
 
-from core.trackers.jira.backlog import read_backlog
 from pipeline.publisher.plan.guard import parse_plan
 from pipeline.publisher.plan.stale import before_of
 from pipeline.publisher.tracker_copy.history import before_from, read_copy
@@ -13,7 +12,7 @@ from tests.pipeline.publisher.plan.plan_setup import jira, plan, row, update
 
 
 def seen_view(facts=NO_FACTS):
-    return view_of(read_backlog(jira().client(), "SMT"), facts)
+    return view_of(jira().tracker().read_backlog(), facts)
 
 
 def sent(view, memory=None):

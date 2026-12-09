@@ -17,6 +17,7 @@ from tests.pipeline.publisher.plan.plan_setup import (
     row,
     story,
     subtask,
+    tracker,
     view,
 )
 
@@ -26,7 +27,7 @@ def parsed(*stories):
 
 
 def checked(raw):
-    return check_plan(raw, view(jira()), "SMT")
+    return check_plan(raw, view(jira()), tracker(), "SMT")
 
 
 def test_the_last_plan_block_is_taken_and_removed_from_the_text():
@@ -115,7 +116,9 @@ def test_a_story_saying_nothing_is_close_needs_no_closest_item():
 
 def test_a_title_used_under_any_epic_is_refused():
     fake = jira().add("SMT-3", "epic", "Other").add("SMT-31", "story", "Same title", "SMT-3")
-    check = check_plan(plan(story(summary="same TITLE"), coverage=[row()]), view(fake), "SMT")
+    check = check_plan(
+        plan(story(summary="same TITLE"), coverage=[row()]), view(fake), tracker(fake), "SMT"
+    )
     assert any("already exists under SMT-3 as SMT-31" in p for p in check.problems)
 
 

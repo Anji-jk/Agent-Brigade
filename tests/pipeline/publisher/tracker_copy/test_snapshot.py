@@ -4,7 +4,13 @@ from dataclasses import replace
 
 from core.trackers.jira.adf import adf_to_text, text_to_adf
 from core.trackers.models import BacklogItem
-from pipeline.publisher.tracker_copy.snapshot import JIRA_END, JIRA_START, render, strip_copy
+from pipeline.publisher.tracker_copy.snapshot import (
+    JIRA_END,
+    JIRA_START,
+    render,
+    strip_copy,
+    text_print,
+)
 
 
 def item(key, kind, parent=None, summary="T", description="", **extra):
@@ -83,3 +89,9 @@ def test_jira_text_cannot_end_the_copy_or_pose_as_a_brigade_note():
 
 def test_stripping_leaves_a_message_without_a_copy_alone():
     assert strip_copy("Just text") == "Just text"
+
+
+def test_a_text_change_is_seen_without_the_trackers_own_document():
+    plain = BacklogItem("SMT-10", "story", "Courses", text="Old words")
+    assert text_print(replace(plain, text="New words")) != text_print(plain)
+    assert text_print(replace(plain, status="Done")) == text_print(plain)

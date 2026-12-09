@@ -29,7 +29,7 @@ def _hash(value: object) -> str:
 
 def text_print(item: BacklogItem) -> str:
     """Changes when the item's title, description, type or parent changes."""
-    return _hash([item.kind, item.parent, item.summary, item.native])
+    return _hash([item.kind, item.parent, item.summary, item.text])
 
 
 def _full_print(item: BacklogItem, state: str, busy: bool) -> str:

@@ -2,7 +2,7 @@
 
 import json
 
-from core.trackers.jira.backlog import read_backlog
+from core.trackers.contract import Tracker
 from pipeline.publisher.tracker_copy.states import NO_FACTS, Facts
 from pipeline.publisher.tracker_copy.view import JiraView, view_of
 from tests.doubles.jira import FakeJira
@@ -27,7 +27,12 @@ def jira() -> FakeJira:
 
 
 def view(fake: FakeJira, facts: Facts = NO_FACTS) -> JiraView:
-    return view_of(read_backlog(fake.client(), "SMT"), facts)
+    return view_of(fake.tracker().read_backlog(), facts)
+
+
+def tracker(fake: FakeJira | None = None) -> Tracker:
+    """The tracker the guard asks how an edit reads; editing is pure, so any fake will do."""
+    return (fake or jira()).tracker()
 
 
 def subtask(summary="Build the API", **extra):

@@ -19,9 +19,9 @@ from typing import Any
 
 from core.project_settings import ProjectError, command_settings
 from core.settings import get_settings
+from core.trackers.contract import Tracker
 from core.trackers.errors import TrackerError
-from core.trackers.jira.backlog import read_backlog
-from core.trackers.jira.client import JiraClient
+from core.trackers.factory import tracker_for
 from pipeline.publisher.plan.guard import Plan, check_against_jira, parse_plan
 from pipeline.publisher.plan.result import (
     NOTE_END,
@@ -42,21 +42,7 @@ __all__ = [
     "PublishResult",
     "created_note",
     "publish",
-    "work_types",
 ]
-
-
-def work_types(client: JiraClient, space: str) -> tuple[str, str]:
-    """The names this space uses for Story and Sub-task (sites differ: 'Subtask', 'Sub-task')."""
-    types = client.project(space).get("issueTypes") or []
-    story = next((t["name"] for t in types if t.get("name") == "Story"), None)
-    subtask = next(
-        (t["name"] for t in types if t.get("hierarchyLevel") == -1 or t.get("subtask") is True),
-        None,
-    )
-    if not story or not subtask:
-        raise TrackerError(f"Space {space} has no Story or no Sub-task work type.")
-    return story, subtask
 
 
 def _refused(why: str) -> PublishResult:
@@ -65,31 +51,32 @@ def _refused(why: str) -> PublishResult:
 
 def publish(
     plan: Plan,
-    client: JiraClient,
+    tracker: Tracker,
     space: str,
     basis: dict[str, Any] | None,
     facts: Facts = NO_FACTS,
     asked: frozenset[str] = frozenset(),
 ) -> PublishResult:
-    """`basis`: stale.basis_of at the time of the proposal. `facts` and `asked` are today's."""
+    """`space`: the project's key code. `basis`: stale.basis_of at the time of the proposal.
+    `facts` and `asked` are today's."""
     if not plan.has_changes:
         return _refused("The plan has nothing to publish.")
     if plan.questions:
         return _refused("The plan has open questions.")
     try:
-        view = view_of(read_backlog(client, space), facts)
+        view = view_of(tracker.read_backlog(), facts)
         reason = out_of_date(basis, view)
         if reason:
             return _refused(f"{reason} Ask the Publisher again to plan from what Jira has now.")
-        problems = check_against_jira(plan, view, space, asked)
+        problems = check_against_jira(plan, view, tracker, space, asked)
         if problems:
             return _refused(" ".join(problems))
-        writer = Writer(client, space, work_types(client, space))
+        writer = Writer(tracker, tracker.work_types())
     except TrackerError as exc:
         return _refused(str(exc))
     writer.queue(plan, view)
     writer.run()
-    writer.result.mismatches = verify(client, writer)
+    writer.result.mismatches = verify(tracker, writer)
     return writer.result
 
 
@@ -125,16 +112,16 @@ def _last_plan(session: str) -> Plan | None:
 def _create(plan: Plan) -> int:
     key = plan.stories[0].epic if plan.stories else plan.updates[0].story
     settings = command_settings(get_settings(), issue_key=key)
-    client = JiraClient.from_settings(settings)
+    tracker = tracker_for(settings)
     try:
         space = settings.jira_project_key
-        basis = basis_of(plan, view_of(read_backlog(client, space), Facts()))
-        result = publish(plan, client, space, basis)
+        basis = basis_of(plan, view_of(tracker.read_backlog(), Facts()))
+        result = publish(plan, tracker, space, basis)
     finally:
-        client.close()
+        tracker.close()
     print()
     for item in result.created:
-        print(f"Created {item.kind} {item.key} under {item.parent}: {client.browse_url(item.key)}")
+        print(f"Created {item.kind} {item.key} under {item.parent}: {tracker.browse_url(item.key)}")
     if result.error:
         print(f"Error: {result.error}", file=sys.stderr)
     for problem in result.mismatches:

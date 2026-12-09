@@ -49,7 +49,7 @@ from core.project_settings import (
     settings_for,
 )
 from core.settings import Settings
-from core.trackers.jira.client import JiraClient
+from core.trackers.factory import TrackerFactory, tracker_for
 from pipeline.control.process.processes import CommandLine, command_line
 from pipeline.publisher.agent.attachments import message_with_files
 from pipeline.publisher.agent.chat import REPO_ROOT, PublisherChat
@@ -64,7 +64,7 @@ class PublisherService(PublisherViews, PublisherConfirm):
         settings: Settings,
         engine: Engine,
         runner: AgentRunner,
-        client_factory: Callable[[Settings], JiraClient] = JiraClient.from_settings,
+        tracker_factory: TrackerFactory = tracker_for,
         claude_home: Path = CLAUDE_HOME,
         cwd: Path = REPO_ROOT,
         now: Callable[[], datetime] = lambda: datetime.now(UTC),
@@ -73,7 +73,7 @@ class PublisherService(PublisherViews, PublisherConfirm):
         self._settings = settings
         self._engine = engine
         self._runner = runner
-        self._client_factory = client_factory
+        self._tracker_factory = tracker_factory
         self._claude_home = claude_home
         self._cwd = cwd
         self._now = now
@@ -164,7 +164,7 @@ class PublisherService(PublisherViews, PublisherConfirm):
             return settings_for(self._settings, session.get(Project, row.project_id))
 
     def _chat_for(self, own: Settings) -> PublisherChat:
-        return PublisherChat(own, self._runner, self._client_factory, repo_root=self._cwd)
+        return PublisherChat(own, self._runner, self._tracker_factory, repo_root=self._cwd)
 
     def _chat_row(self, session: Session, chat_id: int) -> ChatSession:
         row = session.get(ChatSession, chat_id)

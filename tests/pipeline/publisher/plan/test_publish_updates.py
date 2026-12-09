@@ -19,13 +19,13 @@ def fake():
 def proposed(fake, raw=None):
     """A checked plan and the record of the Jira it was made from."""
     seen = view(fake)
-    check = check_plan(raw or plan(updates=[update()]), seen, "SMT")
+    check = check_plan(raw or plan(updates=[update()]), seen, fake.tracker(), "SMT")
     assert check.ok, check.problems
     return check.plan, basis_of(check.plan, seen)
 
 
 def run(fake, made, facts=NO_FACTS, asked=frozenset()):
-    return publish(made[0], fake.client(), "SMT", made[1], facts, asked)
+    return publish(made[0], fake.tracker(), "SMT", made[1], facts, asked)
 
 
 def writes(fake):

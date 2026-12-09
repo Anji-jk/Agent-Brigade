@@ -36,12 +36,12 @@ class PublisherConfirm:
             else:
                 facts = self._facts(own)
                 asked = chat_memory.load(self._settings.data_dir, chat_id).asked
-                client = self._client_factory(own)
+                tracker = self._tracker_factory(own)
                 try:
                     space = own.jira_project_key
-                    result = publish(plan, client, space, items.get("basis"), facts, asked)
+                    result = publish(plan, tracker, space, items.get("basis"), facts, asked)
                 finally:
-                    client.close()
+                    tracker.close()
             with get_session(self._engine) as session:
                 record = session.get(PublishRecord, record_id)
                 if record is None:

@@ -7,6 +7,7 @@ saw it. Only a plan that passes can be confirmed, and Confirm publishes exactly 
 
 import json
 
+from core.trackers.contract import Tracker
 from pipeline.publisher.cli import KEY_PATTERN
 from pipeline.publisher.plan.blocks import find_plan_block, without_plan_block
 from pipeline.publisher.plan.check_updates import check_update
@@ -98,13 +99,17 @@ def _new_story_problems(plan: Plan, view: JiraView, space: str) -> list[str]:
 
 
 def check_against_jira(
-    plan: Plan, view: JiraView, space: str, asked: frozenset[str] = frozenset()
+    plan: Plan,
+    view: JiraView,
+    tracker: Tracker,
+    space: str,
+    asked: frozenset[str] = frozenset(),
 ) -> list[str]:
     """Every key is real, new work is new, and each change to existing work is safe."""
     found = [f"{k} does not exist in Jira." for k in sorted(_named_keys(plan) - set(view.by_key))]
     found += _unread(plan, view) + _new_story_problems(plan, view, space)
     for change in plan.updates:
-        found += check_update(change, view, asked)
+        found += check_update(change, view, tracker, asked)
     return found
 
 
@@ -122,13 +127,19 @@ def _unread(plan: Plan, view: JiraView) -> list[str]:
 
 
 def check_plan(
-    raw: str, view: JiraView, space: str, asked: frozenset[str] = frozenset()
+    raw: str,
+    view: JiraView,
+    tracker: Tracker,
+    space: str,
+    asked: frozenset[str] = frozenset(),
 ) -> PlanCheck:
     """The full check: shape and rules first, then Jira (only if the shape is right).
 
-    `asked`: the Sub-task keys the chat asked about in an earlier reply.
+    `tracker`: prepares (never writes) the edits a plan makes. `asked`: the Sub-task keys the
+    chat asked about in an earlier reply.
     """
     parsed = parse_plan(raw)
     if parsed.plan is None or parsed.problems:
         return parsed
-    return PlanCheck(parsed.plan, tuple(check_against_jira(parsed.plan, view, space, asked)))
+    found = check_against_jira(parsed.plan, view, tracker, space, asked)
+    return PlanCheck(parsed.plan, tuple(found))

@@ -4,7 +4,7 @@ uvicorn backend.main:create_app --factory --port 8000
 """
 
 import mimetypes
-from collections.abc import AsyncGenerator, Callable
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -26,7 +26,6 @@ from core.db import get_session, init_db, make_engine
 from core.project_settings import seed_env_project
 from core.settings import Settings, get_settings
 from core.trackers.factory import TrackerFactory, tracker_for
-from core.trackers.jira.client import JiraClient
 from pipeline.control.process.launch import launch_loop
 from pipeline.control.process.processes import CommandLine, command_line
 from pipeline.publisher.agent.transcript import CLAUDE_HOME
@@ -57,7 +56,6 @@ def create_app(
     settings: Settings | None = None,
     *,
     runner: AgentRunner | None = None,
-    jira_factory: Callable[[Settings], JiraClient] = JiraClient.from_settings,
     tracker_factory: TrackerFactory = tracker_for,
     claude_home: Path = CLAUDE_HOME,
     planning_executor: Executor | None = None,
@@ -79,7 +77,7 @@ def create_app(
         app.state.projects = ProjectService(settings, engine)
         agents = runner or ClaudeCliRunner()
         app.state.publisher = PublisherService(
-            settings, engine, agents, jira_factory, claude_home, lines=command_line
+            settings, engine, agents, tracker_factory, claude_home, lines=command_line
         )
         app.state.planning = PlanningService(
             settings, engine, agents, tracker_factory, planning_executor

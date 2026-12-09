@@ -13,20 +13,18 @@ import argparse
 import json
 import re
 import sys
-from collections.abc import Callable
 from typing import Any
 
 from core.db import get_session, make_engine
 from core.project_settings import ProjectError, find_project, settings_for
 from core.settings import Settings, get_settings
+from core.trackers.contract import Tracker
 from core.trackers.errors import TrackerError
-from core.trackers.jira.client import JiraClient
-from core.trackers.jira.jql import quote_jql
+from core.trackers.factory import TrackerFactory, tracker_for
 from core.trackers.models import Issue
 
 MAX_RESULTS = 50
 MAX_TEXT_CHARS = 100
-SEARCH_FIELDS = ["summary", "issuetype", "parent", "status"]
 SMALL_SPACE_EPICS = 10  # up to this many Epics, `epics` also shows a short description of each
 SHORT_DESCRIPTION_CHARS = 200
 EPIC_DESCRIPTION_CHARS = 1000
@@ -55,8 +53,8 @@ def cut(text: str, limit: int) -> tuple[str, bool]:
     return text[:limit].rstrip() + "…", True
 
 
-def epics(client: JiraClient, space: str) -> dict[str, Any]:
-    found = client.epics(space, limit=MAX_RESULTS)
+def epics(tracker: Tracker, space: str) -> dict[str, Any]:
+    found = tracker.list_epics(limit=MAX_RESULTS)
     small = len(found) <= SMALL_SPACE_EPICS
     items = []
     for found_epic in found:
@@ -67,20 +65,18 @@ def epics(client: JiraClient, space: str) -> dict[str, Any]:
     return {"space": space, "epics": items}
 
 
-def epic(client: JiraClient, space: str, key: str) -> dict[str, Any]:
+def epic(tracker: Tracker, space: str, key: str) -> dict[str, Any]:
     """One Epic of the space, with its description (cut) and the Stories already under it."""
     key = key.strip().upper()
     if not KEY_PATTERN.match(key) or not key.startswith(f"{space}-"):
         raise UsageError(f"--key must be an Epic of space {space}, like {space}-1.")
-    found = client.issue(key)
+    found = tracker.get_item(key)
     if found is None:
         raise TrackerError(f"{key} was not found in space {space}.")
     if found.kind != "epic":
         raise UsageError(f"{key} is a {found.kind}, not an Epic. This command reads Epics only.")
     description, truncated = cut(found.description, EPIC_DESCRIPTION_CHARS)
-    # key is checked above, so it is safe to put in the query unquoted
-    jql = f"project = {quote_jql(space)} AND parent = {key} ORDER BY key ASC"
-    stories = client.search(jql, MAX_RESULTS, SEARCH_FIELDS)
+    stories = tracker.children(key, MAX_RESULTS)
     return {
         "space": space,
         "epic": {
@@ -92,14 +88,13 @@ def epic(client: JiraClient, space: str, key: str) -> dict[str, Any]:
     }
 
 
-def search(client: JiraClient, space: str, text: str) -> dict[str, Any]:
+def search(tracker: Tracker, space: str, text: str) -> dict[str, Any]:
     text = " ".join(text.split())
     if not text:
         raise UsageError("--text must not be empty.")
     if len(text) > MAX_TEXT_CHARS:
         raise UsageError(f"--text must be at most {MAX_TEXT_CHARS} characters.")
-    jql = f"project = {quote_jql(space)} AND text ~ {quote_jql(text)} ORDER BY key ASC"
-    found = client.search(jql, MAX_RESULTS, SEARCH_FIELDS)
+    found = tracker.search(text, MAX_RESULTS)
     return {"space": space, "text": text, "results": [as_json(i) for i in found]}
 
 
@@ -134,7 +129,7 @@ def _of_project(settings: Settings) -> Settings:
 def run(
     argv: list[str],
     settings: Settings | None = None,
-    client_factory: Callable[[Settings], JiraClient] = JiraClient.from_settings,
+    tracker_factory: TrackerFactory = tracker_for,
 ) -> tuple[int, dict[str, Any]]:
     """Exit code and the JSON to print: 0 ok, 1 Jira or setup problem, 2 refused."""
     try:
@@ -158,15 +153,15 @@ def run(
         }
 
     try:
-        client = client_factory(settings)
+        tracker = tracker_factory(settings)
         try:
             if args.command == "epics":
-                return 0, {"ok": True, **epics(client, space)}
+                return 0, {"ok": True, **epics(tracker, space)}
             if args.command == "epic":
-                return 0, {"ok": True, **epic(client, space, args.key)}
-            return 0, {"ok": True, **search(client, space, args.text)}
+                return 0, {"ok": True, **epic(tracker, space, args.key)}
+            return 0, {"ok": True, **search(tracker, space, args.text)}
         finally:
-            client.close()
+            tracker.close()
     except UsageError as exc:
         return 2, {"ok": False, "error": f"Refused: {exc}"}
     except TrackerError as exc:

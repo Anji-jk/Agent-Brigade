@@ -21,8 +21,7 @@ from pathlib import Path
 from core.project_settings import ProjectError, command_settings
 from core.settings import Settings, get_settings
 from core.trackers.errors import TrackerError
-from core.trackers.jira.backlog import read_backlog
-from core.trackers.jira.client import JiraClient
+from core.trackers.factory import TrackerFactory, tracker_for
 from pipeline.publisher.agent.reading import MAX_EPIC_ROUNDS, SYSTEM_MARKER, ChatError, Reading
 from pipeline.publisher.plan.blocks import find_epics_block
 from pipeline.publisher.plan.guard import (
@@ -35,7 +34,7 @@ from pipeline.publisher.plan.guard import (
 )
 from pipeline.publisher.plan.stale import basis_of, before_of
 from pipeline.publisher.tracker_copy.states import NO_FACTS, Facts
-from pipeline.publisher.tracker_copy.view import JiraView, view_of
+from pipeline.publisher.tracker_copy.view import view_of
 from pipeline.runner.agent_types import AgentError, AgentReply, AgentRequest, AgentRunner
 from pipeline.runner.claude_runner import ClaudeCliRunner
 
@@ -77,13 +76,13 @@ class PublisherChat:
         self,
         settings: Settings,
         runner: AgentRunner,
-        client_factory: Callable[[Settings], JiraClient] = JiraClient.from_settings,
+        tracker_factory: TrackerFactory = tracker_for,
         repo_root: Path = REPO_ROOT,
         new_session_id: Callable[[], str] = lambda: str(uuid.uuid4()),
     ) -> None:
         self._settings = settings
         self._runner = runner
-        self._client_factory = client_factory
+        self._tracker_factory = tracker_factory
         self._repo_root = repo_root
         self._new_session_id = new_session_id
 
@@ -112,57 +111,53 @@ class PublisherChat:
         if not space:
             raise ChatError("This project has no Jira key: set it on the Projects page.")
 
-        resume = session_id is not None
-        reading = Reading(
-            self._read_jira(space, facts),
-            self._settings.publisher_jira_max_chars,
-            self._settings.publisher_jira_read,
-            matched,
-            read_epics or {},
-            memory if resume else None,
-        )
-        prompt = f"{message}\n\n{reading.copy()}"
-        talk = _Talk(self._ask, reading)
-        reply = talk.say(prompt, session_id or self._new_session_id(), resume)
-        check: PlanCheck | None = None
-        block = find_plan_block(reply.text)
-        if block is not None:
-            check = check_plan(block, reading.checked_view(), space, asked)
-            for _ in range(FIX_ROUNDS):
-                if check.ok or not check.fixable:
-                    break
-                reply = talk.say(fix_prompt(check.problems), reply.session_id, True)
-                block = find_plan_block(reply.text)
-                if block is None:
-                    check = PlanCheck(None, ("The corrected reply has no plan block.",))
-                    break
-                check = check_plan(block, reading.checked_view(), space, asked)
-        if find_epics_block(reply.text) is not None and block is None:
-            check = PlanCheck(None, ("The Publisher kept asking for Epics without a plan.",))
-
-        plan = check.plan if check and check.ok else None
-        view = reading.view
-        return Turn(
-            session_id=reply.session_id,
-            reply=without_plan_block(reply.text),
-            plan=plan,
-            problems=check.problems if check else (),
-            cost_usd=talk.cost,
-            sent=dict(reading.sent or {}),
-            basis=basis_of(plan, view) if plan else None,
-            before=before_of(plan, view) if plan else None,
-            matched=reading.matched,
-            read_epics=dict(reading.read),
-            scope=reading.scope(),
-        )
-
-    def _read_jira(self, space: str, facts: Facts) -> JiraView:
-        """All of the space, or an error: the Publisher never plans from a part of it."""
-        client = self._client_factory(self._settings)
+        tracker = self._tracker_factory(self._settings)
         try:
-            return view_of(read_backlog(client, space), facts)
+            resume = session_id is not None
+            reading = Reading(
+                view_of(tracker.read_backlog(), facts),  # all of it or an error, never a part
+                self._settings.publisher_jira_max_chars,
+                self._settings.publisher_jira_read,
+                matched,
+                read_epics or {},
+                memory if resume else None,
+            )
+            prompt = f"{message}\n\n{reading.copy()}"
+            talk = _Talk(self._ask, reading)
+            reply = talk.say(prompt, session_id or self._new_session_id(), resume)
+            check: PlanCheck | None = None
+            block = find_plan_block(reply.text)
+            if block is not None:
+                check = check_plan(block, reading.checked_view(), tracker, space, asked)
+                for _ in range(FIX_ROUNDS):
+                    if check.ok or not check.fixable:
+                        break
+                    reply = talk.say(fix_prompt(check.problems), reply.session_id, True)
+                    block = find_plan_block(reply.text)
+                    if block is None:
+                        check = PlanCheck(None, ("The corrected reply has no plan block.",))
+                        break
+                    check = check_plan(block, reading.checked_view(), tracker, space, asked)
+            if find_epics_block(reply.text) is not None and block is None:
+                check = PlanCheck(None, ("The Publisher kept asking for Epics without a plan.",))
+
+            plan = check.plan if check and check.ok else None
+            view = reading.view
+            return Turn(
+                session_id=reply.session_id,
+                reply=without_plan_block(reply.text),
+                plan=plan,
+                problems=check.problems if check else (),
+                cost_usd=talk.cost,
+                sent=dict(reading.sent or {}),
+                basis=basis_of(plan, view) if plan else None,
+                before=before_of(plan, view) if plan else None,
+                matched=reading.matched,
+                read_epics=dict(reading.read),
+                scope=reading.scope(),
+            )
         finally:
-            client.close()
+            tracker.close()
 
     def _ask(self, prompt: str, session_id: str, resume: bool) -> AgentReply:
         return self._runner.run(

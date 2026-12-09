@@ -54,7 +54,6 @@ def make_world(tmp_path, *answers, executor=None):
     app = create_app(
         config,
         runner=claude,
-        jira_factory=jira.client,
         tracker_factory=lambda own: jira.tracker(own.jira_project_key),
         claude_home=tmp_path / "claude-home",
         planning_executor=executor or Inline(),

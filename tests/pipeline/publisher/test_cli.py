@@ -6,8 +6,10 @@ import httpx
 import pytest
 
 from core.settings import Settings
+from core.trackers.jira.adapter import JiraTracker
 from core.trackers.jira.adf import text_to_adf
 from core.trackers.jira.client import JiraClient
+from core.trackers.names import StatusNames
 from pipeline.publisher import cli
 
 SITE = "https://x.atlassian.net"
@@ -39,12 +41,13 @@ def settings(key="SMT"):
 
 
 def runner(reply, seen):
-    def factory(_settings):
+    def factory(own):
         def handler(request):
             seen.append(json.loads(request.content) if request.content else None)
             return reply(request)
 
-        return JiraClient(SITE, "a@b.com", "t", transport=httpx.MockTransport(handler))
+        client = JiraClient(SITE, "a@b.com", "t", transport=httpx.MockTransport(handler))
+        return JiraTracker(client, own.jira_project_key, StatusNames.from_settings(own))
 
     return factory
 
@@ -98,7 +101,7 @@ def test_search_is_limited_to_the_env_space_and_quotes_the_text():
     }
     jql = seen[0]["jql"]
     assert jql == 'project = "SMT" AND text ~ "quiz \\"final\\"" ORDER BY key ASC'
-    assert seen[0]["fields"] == cli.SEARCH_FIELDS and seen[0]["maxResults"] == 50
+    assert seen[0]["maxResults"] == 50
 
 
 @pytest.mark.parametrize(

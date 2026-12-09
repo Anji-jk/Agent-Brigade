@@ -8,11 +8,10 @@ Nothing is undone or deleted.
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from core.trackers.contract import PreparedEdit, Tracker, WorkTypes
 from core.trackers.errors import TrackerError
-from core.trackers.jira.adf import adf_to_text, text_to_adf
-from core.trackers.jira.client import JiraClient
 from core.trackers.models import BacklogItem
-from pipeline.publisher.plan.apply import edited, text_of
+from pipeline.publisher.plan.apply import edited
 from pipeline.publisher.plan.plan_model import Plan, PlannedStory, PlannedSubtask, Update
 from pipeline.publisher.plan.result import DONE, NOT_DONE, UNKNOWN, Created, PublishResult, Step
 from pipeline.publisher.tracker_copy.snapshot import text_print
@@ -28,9 +27,9 @@ class Expected:
 
 
 class Writer:
-    def __init__(self, client: JiraClient, space: str, types: tuple[str, str]) -> None:
-        self.client, self.space = client, space
-        self.story_type, self.subtask_type = types
+    def __init__(self, tracker: Tracker, types: WorkTypes) -> None:
+        """`types`: read before the first write, so a project without them writes nothing."""
+        self.tracker, self.types = tracker, types
         self.result = PublishResult()
         self.expected: dict[str, Expected] = {}
         self._queue: list[tuple[Step, Callable[[Step], None]]] = []
@@ -58,9 +57,8 @@ class Writer:
         self, step: Step, item: PlannedStory | PlannedSubtask, kind: str, parent: str
     ) -> None:
         step.parent = parent
-        step.key = self.client.create_issue(
-            self.space,
-            self.story_type if kind == "story" else self.subtask_type,
+        step.key = self.tracker.create_item(
+            kind,
             item.summary,
             item.description,
             parent=parent,
@@ -68,7 +66,7 @@ class Writer:
             priority=item.priority,
         )
         self.result.created.append(Created(kind, step.key, item.summary, parent))
-        wanted = adf_to_text(text_to_adf(item.description)).strip()
+        wanted = self.tracker.expected_text(item.description)
         self.expected[step.key] = Expected(item.summary, wanted)
 
     def _queue_update(self, change: Update, view: JiraView) -> None:
@@ -76,40 +74,33 @@ class Writer:
             self._create_step(subtask, "sub-task", lambda c=change: c.story)
         for edit in change.subtask_edits:
             item = view.by_key[edit.key]
-            document, _ = edited(item, edit.edits)
-            self._queue_edit(item, edit.new_summary, document)
+            prepared, _ = edited(self.tracker, item, edit.edits)
+            self._queue_edit(item, edit.new_summary, prepared)
         story = view.by_key[change.story]
-        document, _ = edited(story, change.edits, change.add_criteria)
-        if document is not None or change.new_summary:
-            self._queue_edit(story, change.new_summary, document)
+        prepared, _ = edited(self.tracker, story, change.edits, change.add_criteria)
+        if prepared is not None or change.new_summary:
+            self._queue_edit(story, change.new_summary, prepared)
         text = _comment(change)
         self._add(
             Step("comment", "what changed", story.key),
-            lambda _step: self.client.add_comment(change.story, text),
+            lambda _step: self.tracker.add_comment(change.story, text),
         )
 
-    def _queue_edit(self, item: BacklogItem, summary: str | None, document: dict | None) -> None:
+    def _queue_edit(
+        self, item: BacklogItem, summary: str | None, prepared: PreparedEdit | None
+    ) -> None:
         def write(_step: Step) -> None:
             self._unchanged(item)
-            self.client.edit_issue(item.key, summary=summary, description=document)
-            wanted = text_of(document) if document is not None else item.description
+            self.tracker.apply_edit(item.key, summary, prepared)
+            wanted = prepared.text if prepared is not None else item.description
             self.expected[item.key] = Expected(summary or item.summary, wanted)
 
         self._add(Step("edit", summary or item.summary, item.key, item.parent or ""), write)
 
     def _unchanged(self, item: BacklogItem) -> None:
         """Read the item again just before editing it, so nobody's change is overwritten."""
-        raw = self.client.issue_raw(item.key, ["summary", "description"])
-        fields = (raw or {}).get("fields") or {}
-        now = BacklogItem(
-            item.key,
-            item.kind,
-            str(fields.get("summary") or "").strip(),
-            parent=item.parent,
-            text=adf_to_text(fields.get("description")).strip(),
-            native=fields.get("description"),
-        )
-        if raw is None or text_print(now) != text_print(item):
+        now = self.tracker.read_item(item.key)
+        if now is None or text_print(now) != text_print(item):
             raise _ChangedMeanwhile(f"{item.key} changed in Jira while publishing.")
 
     def run(self) -> None:
@@ -151,13 +142,13 @@ def _comment(change: Update) -> str:
     return "\n".join(lines)
 
 
-def verify(client: JiraClient, writer: Writer) -> list[str]:
+def verify(tracker: Tracker, writer: Writer) -> list[str]:
     """Every created and edited item read back from Jira and compared with the plan."""
     problems = []
     kinds = {c.key: c for c in writer.result.created}
     for key, wanted in writer.expected.items():
         try:
-            found = client.issue(key)
+            found = tracker.get_item(key)
         except TrackerError as exc:
             problems.append(f"{key} could not be read back: {exc}")
             continue

@@ -40,7 +40,10 @@ def world(tmp_path):
     claude = FakeClaude(tmp_path / "claude")
     jira = FakeJira().add("SMT-2", "epic", "Employee Profile")
     app = create_app(
-        settings, runner=claude, jira_factory=jira.client, claude_home=tmp_path / "claude"
+        settings,
+        runner=claude,
+        tracker_factory=lambda own: jira.tracker(own.jira_project_key),
+        claude_home=tmp_path / "claude",
     )
     with TestClient(app) as client:
         yield client, claude, jira

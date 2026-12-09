@@ -69,7 +69,11 @@ def make_chat(jira, runner, **extra):
         jira_api_token=SecretStr("t"),
         jira_project_key="SMT",
     )
-    return PublisherChat(settings, runner, jira.client, new_session_id=lambda: SESSION)
+
+    def tracker(own):
+        return jira.tracker(own.jira_project_key)
+
+    return PublisherChat(settings, runner, tracker, new_session_id=lambda: SESSION)
 
 
 def test_a_new_chat_starts_a_claude_session(jira):

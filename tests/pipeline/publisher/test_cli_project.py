@@ -17,6 +17,8 @@ def test_the_lookup_command_reads_the_chosen_space(tmp_path):
     jira = FakeJira().add("AA-1", "epic", "Mine").add("BB-1", "epic", "Theirs")
 
     chosen = base.model_copy(update={"project_id": other})
-    code, answer = run(["epics"], settings=chosen, client_factory=jira.client)
+    code, answer = run(
+        ["epics"], settings=chosen, tracker_factory=lambda own: jira.tracker(own.jira_project_key)
+    )
     assert code == 0, answer
     assert "BB-1" in str(answer) and "AA-1" not in str(answer)

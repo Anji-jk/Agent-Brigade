@@ -11,6 +11,7 @@ from tests.pipeline.publisher.plan.plan_setup import (
     row,
     story,
     subtask,
+    tracker,
     update,
     view,
 )
@@ -19,11 +20,11 @@ SUB_CRITERIA = "Acceptance criteria:\n- it works"
 
 
 def problems(raw, facts=NO_FACTS, asked=frozenset(), fake=None):
-    return check_plan(raw, view(fake or jira(), facts), "SMT", asked).problems
+    return check_plan(raw, view(fake or jira(), facts), tracker(fake), "SMT", asked).problems
 
 
 def test_an_update_of_an_existing_story_passes():
-    check = check_plan(plan(updates=[update()]), view(jira()), "SMT")
+    check = check_plan(plan(updates=[update()]), view(jira()), tracker(), "SMT")
     assert check.problems == ()
     assert check.plan is not None and check.plan.has_changes
     assert check.plan.counts() == {
@@ -36,7 +37,7 @@ def test_an_update_of_an_existing_story_passes():
 
 
 def test_everything_covered_is_a_good_plan_with_nothing_to_publish():
-    check = check_plan(plan(), view(jira()), "SMT")
+    check = check_plan(plan(), view(jira()), tracker(), "SMT")
     assert check.ok and check.plan is not None and not check.plan.has_changes
 
 
@@ -166,7 +167,7 @@ def test_the_coverage_must_account_for_every_point(raw, expected):
 def test_a_question_is_kept_with_the_plan():
     asked = {"id": "Q1", "points": ["R1"], "items": ["SMT-11"], "text": "Rewrite SMT-11?"}
     check = check_plan(
-        plan(coverage=[row(outcome="question")], questions=[asked]), view(jira()), "SMT"
+        plan(coverage=[row(outcome="question")], questions=[asked]), view(jira()), tracker(), "SMT"
     )
     assert check.ok and check.plan is not None
     assert check.plan.questions[0].items == ("SMT-11",)
