@@ -78,9 +78,8 @@ def test_a_key_of_no_project_is_refused(world, monkeypatch, capsys):
 def test_the_readiness_checks_look_at_the_storys_project(world, monkeypatch):
     seen = []
     use(monkeypatch, readiness, world.base)
-    client = SimpleNamespace(close=lambda: None)
-    monkeypatch.setattr(readiness.JiraClient, "from_settings", staticmethod(lambda _: client))
-    monkeypatch.setattr(readiness, "read_story", lambda *_: object())
+    tracker = SimpleNamespace(read_story=lambda _: object(), close=lambda: None)
+    monkeypatch.setattr(readiness, "tracker_for", lambda _: tracker)
     monkeypatch.setattr(
         readiness, "run_checks", lambda _, own: seen.append(own) or SimpleNamespace(ready=True)
     )
