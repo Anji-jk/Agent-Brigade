@@ -11,8 +11,8 @@ import urllib.error
 import urllib.parse
 
 from core.trackers.github.adapter import GitHubTracker
-from core.trackers.github.issues import IssuesClient
-from core.trackers.github.projects import ProjectClient
+from core.trackers.github.clients.issues import IssuesClient
+from core.trackers.github.clients.projects import ProjectClient
 from core.trackers.names import StatusNames
 
 OWNER, NAME, BOARD = "owner", "app", 3

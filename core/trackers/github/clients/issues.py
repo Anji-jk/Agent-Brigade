@@ -8,7 +8,7 @@ import urllib.parse
 import urllib.request
 from typing import Any
 
-from core.trackers.github.transport import GitHubError, Opener
+from core.trackers.github.clients.transport import GitHubError, Opener
 
 
 class IssuesClient:

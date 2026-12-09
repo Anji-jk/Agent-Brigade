@@ -6,9 +6,9 @@ from core.settings import Settings
 from core.trackers.contract import Tracker
 from core.trackers.errors import TrackerError
 from core.trackers.github.adapter import GitHubTracker
-from core.trackers.github.issues import IssuesClient
-from core.trackers.github.projects import ProjectClient
-from core.trackers.github.transport import PROJECT_TOKEN_VARIABLE
+from core.trackers.github.clients.issues import IssuesClient
+from core.trackers.github.clients.projects import ProjectClient
+from core.trackers.github.clients.transport import PROJECT_TOKEN_VARIABLE
 from core.trackers.jira.adapter import JiraTracker
 from core.trackers.jira.client import JiraClient
 from core.trackers.names import StatusNames

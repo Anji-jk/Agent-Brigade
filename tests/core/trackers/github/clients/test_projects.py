@@ -7,8 +7,8 @@ from email.message import Message
 
 import pytest
 
-from core.trackers.github.projects import ProjectClient
-from core.trackers.github.transport import GitHubError, ProjectError
+from core.trackers.github.clients.projects import ProjectClient
+from core.trackers.github.clients.transport import GitHubError, ProjectError
 
 SECRET = "ghp_" + "S" * 36
 OWNER, NUMBER = "Anji-jk", 2

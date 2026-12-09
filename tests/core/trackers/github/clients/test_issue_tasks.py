@@ -9,8 +9,8 @@ import urllib.error
 
 import pytest
 
-from core.trackers.github.issues import GitHubError, IssuesClient
-from tests.core.trackers.github.issues_setup import REPO, SECRET, capture_urlopen
+from core.trackers.github.clients.issues import GitHubError, IssuesClient
+from tests.core.trackers.github.clients.issues_setup import REPO, SECRET, capture_urlopen
 
 
 @pytest.fixture

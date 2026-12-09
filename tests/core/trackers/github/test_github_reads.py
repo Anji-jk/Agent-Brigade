@@ -6,7 +6,7 @@ import pytest
 
 from core.trackers.errors import TrackerError
 from core.trackers.github import reads
-from core.trackers.github.issues import IssuesClient
+from core.trackers.github.clients.issues import IssuesClient
 from tests.doubles.github import API, REPO, FakeGitHub
 
 STORY = "Sign in.\n\n### Acceptance criteria\n- [ ] a user can sign in\n- [x] it is fast"

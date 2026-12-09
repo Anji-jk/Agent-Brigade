@@ -15,8 +15,8 @@ never items and are left out everywhere here. Endpoints, as GitHub's REST refere
 from typing import Any
 
 from core.trackers.errors import TrackerError
-from core.trackers.github.issues import IssuesClient
-from core.trackers.github.transport import API, GitHubError
+from core.trackers.github.clients.issues import IssuesClient
+from core.trackers.github.clients.transport import API, GitHubError
 
 MAX_ISSUES = 5000
 MAX_SUB_ISSUES = 100

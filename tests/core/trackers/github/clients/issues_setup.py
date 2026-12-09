@@ -1,6 +1,6 @@
 """Shared by the Issues client tests: a fake urlopen that records the requests it gets."""
 
-from core.trackers.github import issues as github_client
+from core.trackers.github.clients import issues as github_client
 
 REPO = "Anji-jk/Agent-lab"
 SECRET = "ghp_SUPERSECRETTOKEN123"

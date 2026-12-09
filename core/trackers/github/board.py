@@ -9,7 +9,7 @@ the chosen option; the project's five status names are the board's column names.
 from typing import Any
 
 from core.trackers.errors import TrackerError
-from core.trackers.github.projects import ProjectClient
+from core.trackers.github.clients.projects import ProjectClient
 
 STATUS = "status"
 

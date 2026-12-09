@@ -6,7 +6,7 @@ dependencies, which are not read yet: `blocked_by` is empty.
 """
 
 from core.trackers.github import reads
-from core.trackers.github.issues import IssuesClient
+from core.trackers.github.clients.issues import IssuesClient
 from core.trackers.github.items import Items
 from core.trackers.github.keys import number_of
 from core.trackers.github.kinds import kind_of_issue

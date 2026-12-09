@@ -8,9 +8,9 @@ from email.message import Message
 import pytest
 
 from core.trackers.errors import TrackerError
-from core.trackers.github import transport
-from core.trackers.github.projects import ProjectClient
-from core.trackers.github.transport import (
+from core.trackers.github.clients import transport
+from core.trackers.github.clients.projects import ProjectClient
+from core.trackers.github.clients.transport import (
     PROJECT_TOKEN_VARIABLE,
     GitHubError,
     ProjectError,

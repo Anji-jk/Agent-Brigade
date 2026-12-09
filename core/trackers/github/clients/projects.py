@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any
 
-from core.trackers.github.transport import (
+from core.trackers.github.clients.transport import (
     GitHubError,
     ProjectError,
     ProjectTransport,
