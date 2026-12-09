@@ -18,9 +18,6 @@ SUBTASK_TEXT = "Build the form.\n\nAcceptance criteria:\n- the form shows"
 GITHUB_STORY = "Users sign in with email.\n\n### Acceptance criteria\n- [ ] a user can sign in"
 GITHUB_SUBTASK = "Build the form.\n\n### Acceptance criteria\n- [ ] the form shows"
 
-# The tasks whose writes each tracker has; it skips the write tests of the others.
-WRITERS = {"jira": {"Task 12", "Task 13", "Task 14"}, "github": {"Task 12", "Task 13", "Task 14"}}
-
 
 def jira_tracker():
     fake = (
@@ -46,12 +43,6 @@ def github_tracker():
 
 
 BUILDERS = {"jira": jira_tracker, "github": github_tracker}
-
-
-def needs_writes(tracker, task: str) -> None:
-    """Skip a test of writes for a tracker whose writes are not built yet."""
-    if task not in WRITERS.get(tracker.name, set()):
-        pytest.skip(f"the {tracker.name} adapter's writes and setup check come in {task}")
 
 
 @pytest.fixture(params=sorted(BUILDERS))
