@@ -160,3 +160,27 @@ def test_a_token_never_appears_in_any_check_text():
     for token in (ISSUE_TOKEN, PROJECT_TOKEN):
         for part in (token, token[4:], token[-8:]):
             assert not any(part in text for text in texts)
+
+
+def test_triage_access_does_not_count_as_writing_issues():
+    fake = good()
+    fake.permissions = {"admin": False, "maintain": False, "push": False, "triage": True}
+    writes = check(tracker(fake).check_setup(), "write")
+    assert writes.ok is False
+    assert "triage" in writes.what and "edit" in writes.what
+
+
+def test_an_unreadable_board_says_why_by_status_and_how_to_fix_it():
+    fake = good()
+    fake.fail_once("GET", f"/projectsV2/{BOARD}", 404)
+    board = check(tracker(fake).check_setup(), f"Project {BOARD} of {OWNER}")
+    assert board.what.endswith("(HTTP 404).")
+    assert "classic token" in board.fix
+
+
+def test_an_unreadable_status_field_says_what_to_check():
+    fake = good()
+    fake.fail_once("GET", "/fields", 403)
+    status = check(tracker(fake).check_setup(), "Status field")
+    assert status.ok is False and "403" in status.what
+    assert status.fix and status.url == f"https://github.com/users/{OWNER}/projects/{BOARD}"

@@ -8,6 +8,7 @@ import pytest
 from core.db import get_session, init_db, make_engine
 from core.db.models import StoryRun, TrackerItem
 from core.project_settings import seed_env_project
+from core.trackers.contract import SetupCheck, SetupReport
 from core.trackers.jira import __main__ as jira_cli
 from pipeline.documenting import __main__ as documenting_cli
 from pipeline.planning import __main__ as planning_cli
@@ -78,14 +79,20 @@ def test_a_key_of_no_project_is_refused(world, monkeypatch, capsys):
 def test_the_readiness_checks_look_at_the_storys_project(world, monkeypatch):
     seen = []
     use(monkeypatch, readiness, world.base)
-    tracker = SimpleNamespace(read_story=lambda _: object(), close=lambda: None)
+    ready = SetupReport("jira", (SetupCheck(True, "Signed in"),))
+    tracker = SimpleNamespace(
+        read_story=lambda _: object(), check_setup=lambda: ready, close=lambda: None
+    )
     monkeypatch.setattr(readiness, "tracker_for", lambda _: tracker)
     monkeypatch.setattr(
-        readiness, "run_checks", lambda _, own: seen.append(own) or SimpleNamespace(ready=True)
+        readiness,
+        "run_checks",
+        lambda _, own, setup: seen.append((own, setup)) or SimpleNamespace(ready=True),
     )
     monkeypatch.setattr(readiness, "format_checks", lambda _: "")
     assert readiness.main(["BB-2"]) == 0
-    assert seen[0].project_path == world.folder_b
+    assert seen[0][0].project_path == world.folder_b
+    assert seen[0][1] is ready
 
 
 def test_the_documentation_review_uses_the_runs_project(world, monkeypatch):

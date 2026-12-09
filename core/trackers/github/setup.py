@@ -32,7 +32,7 @@ TOKENS_URL = "https://github.com/settings/tokens"
 FINE_GRAINED_URL = "https://github.com/settings/personal-access-tokens"
 REQUIRED_TYPES = ("Epic", "Story", "Sub-task")
 NEWEST = 100
-WRITE_ROLES = ("admin", "maintain", "push", "triage")
+WRITE_ROLES = ("admin", "maintain", "push")  # triage cannot edit other people's issue bodies
 REFUSED = {
     401: "GitHub refused the token (HTTP 401)",
     403: "GitHub refused it to this token (HTTP 403)",
@@ -80,12 +80,19 @@ def _writes(repo: str, found: object) -> SetupCheck:
             f"The issue token's account may write issues in {repo} (what the token itself may "
             "do is not shown: it needs Issues: Read and write)",
         )
+    what = (
+        f"The issue token's account has only triage access to {repo}: triage may label and "
+        "close issues but cannot edit the text of issues other people wrote, which Brigade "
+        "must do (it needs write)."
+        if permissions.get("triage") is True
+        else f"The issue token's account may only read {repo}: it cannot write issues, "
+        "labels or comments."
+    )
     return SetupCheck(
         False,
-        f"The issue token's account may only read {repo}: it cannot write issues, labels "
-        "or comments.",
-        "Give the account write or triage access to the repository, or use a token of an "
-        "account that has it.",
+        what,
+        "Give the account write access to the repository, or use a token of an account "
+        "that has it.",
         f"https://github.com/{repo}/settings/access",
     )
 
@@ -148,9 +155,10 @@ def board_checks(project: ProjectClient) -> list[SetupCheck]:
         return [
             SetupCheck(
                 False,
-                f"{where} cannot be read: {exc}",
-                "Check the owner and the Project number on the Projects page, and the board's "
-                f"token in {PROJECT_TOKEN_VARIABLE}.",
+                f"{where} cannot be read: {_why(exc)}.",
+                "Check the owner and the Project number on the Projects page, and that "
+                f"{project.token_variable} holds a classic token with the 'project' scope "
+                "(a user's Project refuses fine-grained tokens).",
                 url,
             ),
             SetupCheck(
@@ -189,7 +197,15 @@ def status_checks(project: ProjectClient, names: StatusNames) -> list[SetupCheck
     try:
         _field, options = status_options(project)
     except GitHubError as exc:
-        return [SetupCheck(False, f"The board's Status field could not be read: {_why(exc)}.")]
+        return [
+            SetupCheck(
+                False,
+                f"The board's Status field could not be read: {_why(exc)}.",
+                f"Check that {project.token_variable} holds a classic token with the 'project' "
+                "scope, and that the Project still exists.",
+                url,
+            )
+        ]
     except TrackerError:
         return [
             SetupCheck(
