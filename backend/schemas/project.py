@@ -9,9 +9,9 @@ class ProjectIn(BaseModel):
     name: str = Field(min_length=1, max_length=80)
     local_path: str = Field(min_length=1)
     base_branch: str = Field(min_length=1)
-    tracker: Literal["jira", "github"] = "jira"
+    tracker: Literal["jira", "github"] = "jira"  # left out on an edit: kept as it is
     tracker_key: str = Field(min_length=1)
-    board_number: int | None = Field(None, ge=1)  # a GitHub project's board; Jira has none
+    board_number: int | None = Field(None, ge=1)  # GitHub's board; Jira has none; kept if left out
     repository: str | None = None  # left out on an edit: kept as it is
     docs_dir: str | None = None
     jira_site_url: str | None = None

@@ -185,3 +185,17 @@ def test_docs_dir(tmp_path):
 def test_docs_dir_must_be_inside_the_project(tmp_path, folder):
     with pytest.raises(ValidationError, match="folder inside the project"):
         load(tmp_path, f"BRIGADE_DOCS_DIR={folder}\n")
+
+
+def test_a_project_row_is_the_only_source_of_the_tracker_key_and_board(tmp_path, monkeypatch):
+    monkeypatch.setenv("TRACKER_KEY", "ENVKEY")
+    monkeypatch.setenv("GITHUB_PROJECT_NUMBER", "9")
+    s = load(tmp_path, "TRACKER_KEY=FILEKEY\nGITHUB_PROJECT_NUMBER=8\n")
+    assert (s.tracker_key, s.github_project_number) == ("", None)
+
+
+def test_the_tracker_key_and_board_can_still_be_given_by_name(tmp_path):
+    s = Settings(_env_file=None, tracker_key="PAY", github_project_number=4)  # type: ignore[call-arg]
+    assert (s.tracker_key, s.github_project_number) == ("PAY", 4)
+    own = s.model_copy(update={"tracker_key": "SM", "github_project_number": 5})
+    assert (own.tracker_key, own.github_project_number) == ("SM", 5)

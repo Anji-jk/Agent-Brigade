@@ -23,7 +23,8 @@ from core.db.repositories.projects import list_projects
 from core.settings import Settings, relative_docs_folder
 from pipeline.workspace.vcs.git import GitError, commit_of, repository_root, run_git
 
-JIRA_KEY = re.compile(r"[A-Z][A-Z0-9_]{0,9}")
+KEY_CODE = re.compile(r"[A-Z][A-Z0-9_]{0,9}")  # a Jira key and a GitHub key code alike
+KEY_RULE = "start with a letter, then letters, digits or underscores, 10 characters at most"
 CLOUD_HOST = re.compile(r"[a-z0-9-]+\.(atlassian\.net|jira\.com)")
 ATTEMPT_BRANCHES = "agent-attempt/"  # one try of one task: never a base branch
 # the settings a project may leave empty: sent as they are
@@ -89,21 +90,19 @@ class ProjectService:
         others = [p for p in session.scalars(select(Project)) if p.id != row.id]
         name = data.name.strip()
         key = data.tracker_key.strip().upper()
-        jira = data.tracker == "jira"
+        tracker, board = _tracker_and_board(data, row)
+        jira = tracker == "jira"
         if not name:
             raise PlanningServiceError("Give the project a name.")
-        if not JIRA_KEY.fullmatch(key):
-            raise PlanningServiceError(
-                f"{data.tracker_key} is not a Jira key such as SM."
-                if jira
-                else f"{data.tracker_key} is not a key code such as SMT: letters and digits."
-            )
+        if not KEY_CODE.fullmatch(key):
+            such_as = "a Jira key such as SM" if jira else "a key code such as SMT"
+            raise PlanningServiceError(f"{data.tracker_key} is not {such_as}: {KEY_RULE}.")
         if any(p.name == name for p in others):
             raise Conflict(f"A project named {name} already exists.")
         if any(p.tracker_key == key for p in others):
             raise Conflict(f"The key {key} already belongs to another project.")
         repository = _repository_name(data, row)
-        _check_board(data, repository)
+        _check_board(tracker, board, repository)
         root = _repository(data.local_path)
         # only a folder being taken is refused: older rows may already share one
         taken = row.id is None or _root_of(row.local_path) != root
@@ -118,10 +117,10 @@ class ProjectService:
             raise PlanningServiceError(f"Docs folder: {exc}.") from None
         site = _site(data.jira_site_url, self._base.jira_site_url) if jira else None
         if row.id is not None:
-            self._check_locks(session, row, data.tracker, key, site, root)
+            self._check_locks(session, row, tracker, key, site, root)
 
         row.name, row.tracker_key, row.local_path = name, key, str(root)
-        row.tracker, row.board_number = data.tracker, data.board_number
+        row.tracker, row.board_number = tracker, board
         row.base_branch, row.docs_dir, row.jira_site_url = branch, docs, site
         if "repository" in data.model_fields_set:
             row.repository = repository or None
@@ -139,9 +138,10 @@ class ProjectService:
             )
 
         used = any(map(has, (TrackerItem, ChatSession, StoryRun)))
-        if used and (row.tracker or "jira") != tracker:
+        current = row.tracker or "jira"
+        if used and current != tracker:
             raise Conflict(
-                f"The tracker cannot change: this project already has work in {row.tracker}."
+                f"The tracker cannot change: this project already has work in {current}."
             )
         if row.tracker_key and key != row.tracker_key and used:
             name = "Jira key" if tracker == "jira" else "key code"
@@ -164,15 +164,23 @@ def _repository_name(data: ProjectIn, row: Project) -> str:
     return row.repository or ""
 
 
-def _check_board(data: ProjectIn, repository: str) -> None:
+def _tracker_and_board(data: ProjectIn, row: Project) -> tuple[str, int | None]:
+    """The tracker and board the form names; ones it does not send are the ones the row has."""
+    sent = data.model_fields_set
+    tracker = data.tracker if "tracker" in sent else row.tracker or "jira"
+    board = data.board_number if "board_number" in sent else row.board_number
+    return tracker, board
+
+
+def _check_board(tracker: str, board: int | None, repository: str) -> None:
     """A GitHub project needs a repository and a board; a Jira project has no board."""
-    if data.tracker == "jira":
-        if data.board_number is not None:
+    if tracker == "jira":
+        if board is not None:
             raise PlanningServiceError("A Jira project has no board number.")
         return
     if not repository:
         raise PlanningServiceError("Give the GitHub project's repository, such as owner/name.")
-    if data.board_number is None:
+    if board is None:
         raise PlanningServiceError("Give the GitHub project's board number.")
 
 

@@ -32,6 +32,9 @@ def child_environment(extra: Mapping[str, str]) -> dict[str, str]:
     return {**os.environ, **extra}
 
 
+ROW_ONLY = ("tracker_key", "github_project_number")  # never read from .env or the environment
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=ENV_FILE,
@@ -40,6 +43,22 @@ class Settings(BaseSettings):
         extra="ignore",
         populate_by_name=True,
     )
+
+    @classmethod
+    def settings_customise_sources(
+        cls, settings_cls, init_settings, env_settings, dotenv_settings, file_secret_settings
+    ):
+        """The usual sources, except that the environment and .env leave out the row-only fields."""
+
+        def without_row_fields(source):
+            return lambda: {k: v for k, v in source().items() if k not in ROW_ONLY}
+
+        return (
+            init_settings,
+            without_row_fields(env_settings),
+            without_row_fields(dotenv_settings),
+            file_secret_settings,
+        )
 
     # Credentials
     jira_email: str = Field("", validation_alias="JIRA_EMAIL")
