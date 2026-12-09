@@ -25,6 +25,7 @@ from backend.services.story_planning.planning import Executor, PlanningService
 from core.db import get_session, init_db, make_engine
 from core.project_settings import seed_env_project
 from core.settings import Settings, get_settings
+from core.trackers.factory import TrackerFactory, tracker_for
 from core.trackers.jira.client import JiraClient
 from pipeline.control.process.launch import launch_loop
 from pipeline.control.process.processes import CommandLine, command_line
@@ -57,6 +58,7 @@ def create_app(
     *,
     runner: AgentRunner | None = None,
     jira_factory: Callable[[Settings], JiraClient] = JiraClient.from_settings,
+    tracker_factory: TrackerFactory = tracker_for,
     claude_home: Path = CLAUDE_HOME,
     planning_executor: Executor | None = None,
     loop_launcher: Launcher = launch_loop,
@@ -80,7 +82,7 @@ def create_app(
             settings, engine, agents, jira_factory, claude_home, lines=command_line
         )
         app.state.planning = PlanningService(
-            settings, engine, agents, jira_factory, planning_executor
+            settings, engine, agents, tracker_factory, planning_executor
         )
         app.state.progress = ProgressService(settings, engine, command_line)
         app.state.overview = OverviewService(settings, engine)

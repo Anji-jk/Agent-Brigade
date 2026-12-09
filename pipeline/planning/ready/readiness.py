@@ -23,8 +23,7 @@ import sys
 from core.project_settings import ProjectError, command_settings
 from core.settings import Settings, get_settings
 from core.trackers.errors import TrackerError
-from core.trackers.jira.client import JiraClient
-from core.trackers.jira.story import read_story
+from core.trackers.factory import tracker_for
 from core.trackers.models import Story
 from pipeline.planning.ready.check_model import (
     FAILED,
@@ -114,11 +113,11 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         settings = command_settings(get_settings(), issue_key=args.story)
-        client = JiraClient.from_settings(settings)
+        tracker = tracker_for(settings)
         try:
-            story = read_story(client, args.story, settings.jira_project_key or None)
+            story = tracker.read_story(args.story)
         finally:
-            client.close()
+            tracker.close()
     except (TrackerError, ProjectError) as exc:
         print(f"Could not read {args.story}: {exc}", file=sys.stderr)
         return 1

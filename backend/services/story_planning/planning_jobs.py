@@ -20,8 +20,7 @@ from core.db.repositories.story_runs import FAILED, SUPERSEDED, WAITING, get_run
 from core.project_settings import settings_for
 from core.settings import Settings
 from core.trackers.errors import TrackerError
-from core.trackers.jira.client import JiraClient
-from core.trackers.jira.story import read_story
+from core.trackers.factory import TrackerFactory
 from pipeline.planning.agent.planner import NotReady, PlanningError, PlanResult, plan_story
 from pipeline.planning.agent.replan import replan_story
 from pipeline.planning.ready.readiness import format_checks
@@ -46,18 +45,18 @@ class JobContext:
     settings: Settings
     engine: Engine
     runner: AgentRunner
-    client_factory: Callable[[Settings], JiraClient]
+    tracker_factory: TrackerFactory
     now: Callable[[], datetime]
 
 
 def _plan(job: PlanningJob, context: JobContext) -> PlanResult:
     with get_session(context.engine) as session:
         settings = settings_for(context.settings, session.get(Project, job.project_id))
-    client = context.client_factory(settings)
+    tracker = context.tracker_factory(settings)
     try:
-        story = read_story(client, job.story_key, settings.jira_project_key or None)
+        story = tracker.read_story(job.story_key)
     finally:
-        client.close()
+        tracker.close()
     if job.previous_run_id:
         return replan_story(
             story,

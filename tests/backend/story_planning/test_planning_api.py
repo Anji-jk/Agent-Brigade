@@ -7,7 +7,6 @@ from fastapi.testclient import TestClient
 from backend.main import create_app
 from core.db import get_session, make_engine
 from core.db.repositories import story_runs
-from core.trackers.jira.story import read_story
 from pipeline.planning.plan.plan_file import load_plan
 from tests.doubles.jira import SITE
 from tests.pipeline.planning.planning_setup import GOOD, jira_board, planner
@@ -56,6 +55,7 @@ def make_world(tmp_path, *answers, executor=None):
         config,
         runner=claude,
         jira_factory=jira.client,
+        tracker_factory=lambda own: jira.tracker(own.jira_project_key),
         claude_home=tmp_path / "claude-home",
         planning_executor=executor or Inline(),
     )
@@ -199,7 +199,7 @@ def test_approve_writes_the_links_and_one_approved_run_per_story(world):
     first = plan(client)["run_id"]
     out = client.post(f"/api/runs/{first}/approve").json()
     assert out["status"] == "approved" and out["plan"]["approval"]["status"] == "approved"
-    item = {i.key: i for i in read_story(jira.client(), "SMT-56", "SMT").subtasks}["SMT-59"]
+    item = {i.key: i for i in jira.tracker().read_story("SMT-56").subtasks}["SMT-59"]
     assert "SMT-58" in item.blocked_by
     again = client.post(f"/api/runs/{first}/approve")
     assert again.status_code == 409

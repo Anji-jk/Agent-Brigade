@@ -13,7 +13,6 @@ from core.db import get_session
 from core.db.models import StoryRun
 from core.db.repositories import story_runs as runs
 from core.db.repositories.tracker_items import board, last_synced
-from core.trackers.jira.story import read_story
 from core.trackers.keys import check_story_key
 from pipeline.planning.plan.plan_file import PlanFileError, load_plan
 from pipeline.planning.ready.readiness import StoryCheck, run_checks
@@ -37,11 +36,11 @@ class PlanningReads:
         with get_session(self._engine) as session:
             own = self._of_key(session, key)
         key = check_story_key(key, own.jira_project_key or None)
-        client = self._client_factory(own)
+        tracker = self._tracker_factory(own)
         try:
-            story = read_story(client, key, own.jira_project_key or None)
+            story = tracker.read_story(key)
         finally:
-            client.close()
+            tracker.close()
         return run_checks(story, own)
 
     def checks_context(self, key: str) -> tuple[str, str]:

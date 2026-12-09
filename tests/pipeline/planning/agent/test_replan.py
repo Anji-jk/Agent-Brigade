@@ -64,7 +64,7 @@ def test_a_replan_needs_your_idea(tmp_path):
 
 def test_an_approved_plan_cannot_be_replanned(tmp_path):
     repo, settings, fake, first = first_plan(tmp_path)
-    approve_plan(repo, first.run_id, jira_board().client(), "SMT")
+    approve_plan(repo, first.run_id, jira_board().tracker())
     with pytest.raises(PlanningError, match="already approved.*Plan the story again"):
         replan_story(story(), settings, fake, first.run_id, "Docs first.")
     assert len(fake.requests) == 1

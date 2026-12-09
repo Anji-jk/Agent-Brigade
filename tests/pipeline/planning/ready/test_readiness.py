@@ -199,7 +199,7 @@ def test_main_reads_the_story_and_exits_by_result(tmp_path, monkeypatch, capsys)
     )
     config = settings(tmp_path, project_path=repo, jira_project_key="SMT")
     monkeypatch.setattr(r, "get_settings", lambda: config)
-    monkeypatch.setattr(r.JiraClient, "from_settings", classmethod(lambda c, s: jira.client()))
+    monkeypatch.setattr(r, "tracker_for", lambda _s: jira.tracker())
     assert r.main(["SMT-10"]) == 2
     assert "Missing in SMT-12." in capsys.readouterr().out
     assert r.main(["SMT-99"]) == 1

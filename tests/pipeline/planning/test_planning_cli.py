@@ -8,17 +8,19 @@ from tests.pipeline.planning.ready.test_readiness import settings as make_settin
 from tests.pipeline.planning.story_samples import story
 
 
-class Client:
+class Tracker:
     closed = False
 
+    def read_story(self, key):
+        return story()
+
     def close(self):
-        Client.closed = True
+        Tracker.closed = True
 
 
 @pytest.fixture
 def jira(monkeypatch):
-    monkeypatch.setattr(cli.JiraClient, "from_settings", staticmethod(lambda _s: Client()))
-    monkeypatch.setattr(cli, "read_story", lambda _client, key, _space: story())
+    monkeypatch.setattr(cli, "tracker_for", lambda _s: Tracker())
 
 
 def use(monkeypatch, settings):
@@ -32,7 +34,7 @@ def test_plan_prints_the_plan(tmp_path, monkeypatch, capsys, jira):
     out = capsys.readouterr().out
     assert out.startswith("Planning SMT-56.")
     assert "Plan for story SMT-56" in out and "Plan file:" in out
-    assert Client.closed
+    assert Tracker.closed
 
 
 def test_plan_shows_the_checks_when_not_ready(tmp_path, monkeypatch, capsys, jira):
@@ -104,7 +106,7 @@ def test_approve_writes_the_links_and_says_what_it_did(tmp_path, monkeypatch, ca
     result, _, repo = planned(tmp_path)
     use(monkeypatch, make_settings(tmp_path, project_path=repo))
     board = jira_board()
-    monkeypatch.setattr(cli.JiraClient, "from_settings", staticmethod(lambda _s: board.client()))
+    monkeypatch.setattr(cli, "tracker_for", lambda _s: board.tracker())
     assert cli.main(["approve", result.run_id]) == 0
     out = capsys.readouterr().out
     assert out.startswith(f"Approved {result.run_id} (SMT-56) at ")
@@ -117,6 +119,6 @@ def test_approve_with_nothing_to_write_says_so(tmp_path, monkeypatch, capsys):
     result, _, repo = planned(tmp_path)
     use(monkeypatch, make_settings(tmp_path, project_path=repo))
     board = jira_board().block("SMT-59", "SMT-58")
-    monkeypatch.setattr(cli.JiraClient, "from_settings", staticmethod(lambda _s: board.client()))
+    monkeypatch.setattr(cli, "tracker_for", lambda _s: board.tracker())
     assert cli.main(["approve", result.run_id]) == 0
     assert "  already in Jira: SMT-59 is blocked by SMT-58" in capsys.readouterr().out

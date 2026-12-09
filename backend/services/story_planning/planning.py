@@ -41,8 +41,7 @@ from core.project_settings import (
 )
 from core.runs import new_run_id, run_directory
 from core.settings import Settings
-from core.trackers.jira.client import JiraClient
-from core.trackers.jira.sync import board_items
+from core.trackers.factory import TrackerFactory, tracker_for
 from core.trackers.keys import check_story_key
 from core.trackers.sync import SyncResult, sync_board
 from pipeline.planning.approval import ApprovalError, approve_plan, mark_superseded
@@ -57,16 +56,16 @@ class PlanningService(PlanningReads):
         settings: Settings,
         engine: Engine,
         runner: AgentRunner,
-        client_factory: Callable[[Settings], JiraClient] = JiraClient.from_settings,
+        tracker_factory: TrackerFactory = tracker_for,
         executor: Executor | None = None,
         now: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         self._settings = settings
         self._engine = engine
-        self._client_factory = client_factory
+        self._tracker_factory = tracker_factory
         self._executor = executor or ThreadPoolExecutor(2, thread_name_prefix="planning")
         self._now = now
-        self._context = JobContext(settings, engine, runner, client_factory, now)
+        self._context = JobContext(settings, engine, runner, tracker_factory, now)
         self._lock = threading.Lock()  # starting runs and approving: one decision at a time
 
     # ---------- start and stop ----------
@@ -85,13 +84,13 @@ class PlanningService(PlanningReads):
     def sync(self, project_id: int | None = None) -> SyncResult:
         with get_session(self._engine) as session:
             own = self._of_project(session, project_id)
-        client = self._client_factory(own)
+        tracker = self._tracker_factory(own)
         try:
-            items = board_items(client, own.jira_project_key)
+            items = tracker.board_items()
             with get_session(self._engine) as session:
                 return sync_board(session, own.project_id, items, own.jira_project_key)
         finally:
-            client.close()
+            tracker.close()
 
     # ---------- planning ----------
 
@@ -140,11 +139,11 @@ class PlanningService(PlanningReads):
             if own.project_path is None:
                 raise PlanningServiceError(NO_PROJECT)
             root = repository_root(own.project_path)
-            client = self._client_factory(own)
+            tracker = self._tracker_factory(own)
             try:
-                approve_plan(root, run_id, client, own.jira_project_key or None)
+                approve_plan(root, run_id, tracker)
             finally:
-                client.close()
+                tracker.close()
             with get_session(self._engine) as session:
                 self._row(session, project_id, run_id).status = runs.APPROVED
                 for other in earlier:

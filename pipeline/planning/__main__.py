@@ -19,8 +19,7 @@ from pathlib import Path
 from core.project_settings import ProjectError, command_settings
 from core.settings import Settings, get_settings
 from core.trackers.errors import TrackerError
-from core.trackers.jira.client import JiraClient
-from core.trackers.jira.story import read_story
+from core.trackers.factory import tracker_for
 from core.trackers.models import Story
 from pipeline.planning.agent.planner import NotReady, PlanningError, PlanResult, plan_story
 from pipeline.planning.agent.replan import replan_story
@@ -42,11 +41,11 @@ def project_root(settings: Settings) -> Path:
 
 
 def fetch_story(key: str, settings: Settings) -> Story:
-    client = JiraClient.from_settings(settings)
+    tracker = tracker_for(settings)
     try:
-        return read_story(client, key, settings.jira_project_key or None)
+        return tracker.read_story(key)
     finally:
-        client.close()
+        tracker.close()
 
 
 def finish(make_result) -> int:
@@ -96,11 +95,11 @@ def replan(args: argparse.Namespace, settings: Settings, runner: AgentRunner) ->
 def approve(args: argparse.Namespace, settings: Settings) -> int:
     try:
         root = project_root(settings)
-        client = JiraClient.from_settings(settings)
+        tracker = tracker_for(settings)
         try:
-            record = approve_plan(root, args.run_id, client, settings.jira_project_key or None)
+            record = approve_plan(root, args.run_id, tracker)
         finally:
-            client.close()
+            tracker.close()
     except HANDLED as exc:
         print(f"Not approved: {exc}", file=sys.stderr)
         return 1

@@ -16,9 +16,8 @@ from pathlib import Path
 from typing import Any
 
 from core.runs import utc_now
+from core.trackers.contract import Tracker
 from core.trackers.errors import TrackerError
-from core.trackers.jira.client import JiraClient
-from core.trackers.jira.story import read_story
 from pipeline.planning.plan.plan_file import PlanFileError, load_plan, save_approval
 from pipeline.planning.plan.story_plan import APPROVED
 
@@ -87,16 +86,14 @@ def _check(record: dict[str, Any], story: Any) -> None:
             )
 
 
-def approve_plan(
-    project_root: Path, run_id: str, client: JiraClient, space: str | None = None
-) -> dict[str, Any]:
+def approve_plan(project_root: Path, run_id: str, tracker: Tracker) -> dict[str, Any]:
     """Write the plan's new dependencies to Jira, read them back, and mark the plan approved."""
     try:
         record = load_plan(project_root, run_id)
         approval = _waiting(record, run_id)
         links = approval.get("jira_links") or []
         key = record["source"]["key"]
-        story = read_story(client, key, space)
+        story = tracker.read_story(key)
         _check(record, story)
         written = [dict(entry) for entry in approval.get("written") or []]
         by_pair = {_pair(entry): entry for entry in written}
@@ -108,16 +105,16 @@ def approve_plan(
                 already.append({"subtask": pair[0], "blocked_by": pair[1]})
                 continue
             if entry is None:
-                client.add_blocks_link(link["blocked_by"], link["subtask"])
+                tracker.add_blocked_by(link["blocked_by"], link["subtask"])
                 entry = {"subtask": pair[0], "blocked_by": pair[1], "commented": False}
                 written.append(entry)
                 by_pair[pair] = entry
                 save_approval(project_root, run_id, {**approval, "written": written})
             if not entry["commented"]:
-                client.add_comment(link["subtask"], _comment(run_id, link))
+                tracker.add_comment(link["subtask"], _comment(run_id, link))
                 entry["commented"] = True
                 save_approval(project_root, run_id, {**approval, "written": written})
-        seen = {item.key: item.blocked_by for item in read_story(client, key, space).subtasks}
+        seen = {item.key: item.blocked_by for item in tracker.read_story(key).subtasks}
         missing = [f"{a} is blocked by {b}" for a, b in map(_pair, links) if b not in seen[a]]
         if missing:
             raise ApprovalError(
