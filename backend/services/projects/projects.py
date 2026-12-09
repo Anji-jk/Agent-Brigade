@@ -1,10 +1,10 @@
 """The Projects use cases: list, add, edit, a folder's branches and the shared defaults.
 
-A key code (a Jira space or a GitHub key code) and a folder each belong to one project. The key
-and the tracker cannot change once the project has items, chats or runs, the Jira site once it
-has items or runs, and the folder once it has runs, because what is stored would then point
-somewhere else. A GitHub project needs a repository and a board number; a Jira project has no
-board number.
+A key code (a Jira space or a GitHub key code) and a folder each belong to one project. The key,
+the tracker and a GitHub project's repository and board cannot change once the project has
+items, chats or runs, the Jira site once it has items or runs, and the folder once it has runs,
+because what is stored would then point somewhere else. A GitHub project needs a repository and
+a board number; a Jira project has no board number.
 """
 
 import re
@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 
 from backend.schemas.project import ProjectDefaultsOut, ProjectIn
 from backend.services.common.planning_types import Conflict, NotFound, PlanningServiceError
+from backend.services.projects.github_locks import check_github_locks
 from core.db import get_session
 from core.db.models import ChatSession, Project, StoryRun, TrackerItem
 from core.db.repositories.projects import list_projects
@@ -121,6 +122,7 @@ class ProjectService:
         site = _site(data.jira_site_url, self._base.jira_site_url) if jira else None
         if row.id is not None:
             self._check_locks(session, row, tracker, key, site, root)
+            check_github_locks(session, row, tracker, repository, board)
 
         row.name, row.tracker_key, row.local_path = name, key, str(root)
         row.tracker, row.board_number = tracker, board
