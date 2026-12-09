@@ -2,7 +2,8 @@
 
 Items are the repository's issues, keyed `<code>-<number>`; a story under an epic is a
 sub-issue of the epic, a sub-task a sub-issue of its story; statuses are the Status column of
-each issue's card on the project's board. Pull requests are never items.
+each issue's card on the project's board. Pull requests are never items, nor are issues
+without one of Brigade's issue types: listings skip them, and asking for one by key raises.
 
 Issue types: GitHub's REST API lists issue types only for an organisation
 (`GET /orgs/{org}/issue-types`); nothing lists a personal account's types. So `work_types`
@@ -22,7 +23,7 @@ from core.trackers.github.board import card_statuses
 from core.trackers.github.issues import IssuesClient
 from core.trackers.github.items import Items
 from core.trackers.github.keys import number_of
-from core.trackers.github.kinds import kind_of_issue, work_type_names
+from core.trackers.github.kinds import has_usable_type, kind_of_issue, work_type_names
 from core.trackers.github.projects import ProjectClient
 from core.trackers.models import BacklogItem, Issue, Story
 from core.trackers.names import StatusNames
@@ -67,6 +68,10 @@ class GitHubTracker:
     def _parent(self, issue: dict) -> int | None:
         return reads.parent_number(self.issues, issue)
 
+    def _listed(self) -> list[dict]:
+        """Every issue that is a Brigade item, in number order."""
+        return [issue for issue in reads.all_issues(self.issues) if has_usable_type(issue)]
+
     def _issue(self, key: str) -> dict | None:
         return reads.find_issue(self.issues, number_of(key, self.code))
 
@@ -74,7 +79,7 @@ class GitHubTracker:
         return story.read_story(self.issues, self._items(), key)
 
     def read_backlog(self, limit: int = reads.MAX_ISSUES) -> tuple[BacklogItem, ...]:
-        found = reads.all_issues(self.issues, limit)
+        found = [issue for issue in reads.all_issues(self.issues, limit) if has_usable_type(issue)]
         items = self._items()
         return tuple(items.backlog_item(issue, self._parent(issue)) for issue in found)
 
@@ -87,7 +92,7 @@ class GitHubTracker:
         return None if issue is None else self._items().issue(issue, self._parent(issue))
 
     def _matching(self, keep, limit: int) -> list[Issue]:
-        found = [issue for issue in reads.all_issues(self.issues) if keep(issue)][:limit]
+        found = [issue for issue in self._listed() if keep(issue)][:limit]
         items = self._items()
         return [items.issue(issue, self._parent(issue)) for issue in found]
 
@@ -99,7 +104,6 @@ class GitHubTracker:
         wanted = text.strip().lower()
 
         def holds(issue: dict) -> bool:
-            kind_of_issue(issue)  # an untyped issue is refused by name, as everywhere
             return wanted in f"{issue.get('title') or ''}\n{issue.get('body') or ''}".lower()
 
         return self._matching(holds, limit)
@@ -108,12 +112,13 @@ class GitHubTracker:
         number = number_of(key, self.code)
         if reads.find_issue(self.issues, number) is None:
             return []
-        found = sorted(reads.sub_issues(self.issues, number), key=lambda issue: issue["number"])
+        subs = [issue for issue in reads.sub_issues(self.issues, number) if has_usable_type(issue)]
+        found = sorted(subs, key=lambda issue: issue["number"])
         items = self._items()
         return [items.issue(issue, number) for issue in found[:limit]]
 
     def board_items(self) -> list[BoardItem]:
-        found = reads.all_issues(self.issues)
+        found = self._listed()
         items = self._items()
         return [items.board_item(issue, self._parent(issue)) for issue in found]
 

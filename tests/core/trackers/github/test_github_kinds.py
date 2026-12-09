@@ -3,7 +3,13 @@
 import pytest
 
 from core.trackers.errors import TrackerError
-from core.trackers.github.kinds import kind_of_issue, kind_of_type, work_type_names
+from core.trackers.github.kinds import (
+    has_usable_type,
+    kind_of_issue,
+    kind_of_type,
+    untyped_count,
+    work_type_names,
+)
 
 
 @pytest.mark.parametrize(
@@ -50,3 +56,15 @@ def test_work_type_names_use_the_spelling_the_issues_use():
 
 def test_work_type_names_default_without_typed_issues():
     assert work_type_names([{"type": {"name": "Feature"}}]) == ("Story", "Sub-task")
+
+
+def test_has_usable_type_and_untyped_count():
+    issues = [
+        {"type": {"name": "Epic"}},
+        {"type": {"name": "bug"}},
+        {"type": None},
+        {"type": {"name": "Task"}},
+        {},
+    ]
+    assert [has_usable_type(issue) for issue in issues] == [True, True, False, False, False]
+    assert untyped_count(issues) == 3

@@ -131,7 +131,43 @@ def test_expected_text_is_the_text():
     assert board().tracker().expected_text("a\n\n- b") == "a\n\n- b"
 
 
-def test_an_untyped_issue_stops_the_backlog_with_a_clear_message():
-    fake = board().add(7, None, "Old issue")
-    with pytest.raises(TrackerError, match="Issue #7 has no usable issue type"):
-        fake.tracker().read_backlog()
+def with_untyped() -> FakeGitHub:
+    """The board plus an untyped issue and a custom-typed one, both under the epic."""
+    fake = board().add(7, None, "Old accounts issue", parent=1)
+    return fake.add(8, "story", "Accounts task", parent=1, type_name="Task")
+
+
+def test_listings_skip_issues_without_a_brigade_type():
+    tracker = with_untyped().tracker()
+    assert [item.key for item in tracker.read_backlog()] == [
+        "SMT-1",
+        "SMT-2",
+        "SMT-3",
+        "SMT-4",
+        "SMT-6",
+    ]
+    assert [row.key for row in tracker.board_items()] == [
+        "SMT-1",
+        "SMT-2",
+        "SMT-3",
+        "SMT-4",
+        "SMT-6",
+    ]
+    assert [item.key for item in tracker.search("accounts")] == ["SMT-1"]
+    assert [epic.key for epic in tracker.list_epics()] == ["SMT-1", "SMT-6"]
+    assert [child.key for child in tracker.children("SMT-1")] == ["SMT-2", "SMT-4"]
+
+
+@pytest.mark.parametrize("read", ["get_item", "read_item", "read_story"])
+@pytest.mark.parametrize(("key", "has"), [("SMT-7", "no type"), ("SMT-8", "type Task")])
+def test_asking_for_an_untyped_issue_by_key_names_it(read, key, has):
+    tracker = with_untyped().tracker()
+    with pytest.raises(TrackerError, match=f"Issue #{key[4:]} has no usable issue type") as info:
+        getattr(tracker, read)(key)
+    assert has in str(info.value) and "https://github.com/settings/issue-types" in str(info.value)
+
+
+def test_an_untyped_sub_task_stops_reading_its_story():
+    fake = board().add(9, None, "Loose", parent=2)
+    with pytest.raises(TrackerError, match="Issue #9"):
+        fake.tracker().read_story("SMT-2")

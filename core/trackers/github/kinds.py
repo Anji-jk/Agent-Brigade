@@ -3,7 +3,8 @@
 GitHub keeps an issue's type on the issue (`type: {name: ...}`). Names are matched without
 regard to case; Sub-task and Subtask are both a sub-task, and Bug counts as a story. Any other
 type, or none, is refused by name, because the database and the Publisher need exactly these
-three kinds and GitHub does not say at which level another type sits.
+three kinds and GitHub does not say at which level another type sits. Listings skip such
+issues (they are not Brigade items); asking for one by its key raises.
 """
 
 from collections.abc import Iterable
@@ -40,6 +41,16 @@ def kind_of_type(type_name: str | None, number: int | None = None) -> str:
             f"Epic, Story, Sub-task or Bug; a personal account creates them at {TYPES_URL}."
         )
     return kind
+
+
+def has_usable_type(issue: dict[str, Any]) -> bool:
+    """The issue's type is one of Brigade's (Epic, Story, Bug, Sub-task)."""
+    return (type_name(issue) or "").strip().lower() in KINDS
+
+
+def untyped_count(issues: Iterable[dict[str, Any]]) -> int:
+    """How many of `issues` have no type, or a type Brigade does not use."""
+    return sum(1 for issue in issues if not has_usable_type(issue))
 
 
 def kind_of_issue(issue: dict[str, Any]) -> str:
