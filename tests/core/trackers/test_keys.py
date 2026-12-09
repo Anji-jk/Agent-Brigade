@@ -30,12 +30,12 @@ def test_good_keys_are_upper_cased(key):
 
 @pytest.mark.parametrize("key", ["", "SMT", "SMT-0", "9-SMT", "SMT 9", "SMT-9; drop"])
 def test_bad_keys_are_refused(key):
-    with pytest.raises(StoryError, match="not a Jira key"):
+    with pytest.raises(StoryError, match="not a key"):
         check_story_key(key)
 
 
 def test_a_key_from_another_space_is_refused():
-    with pytest.raises(StoryError, match="not in the Jira space SMT"):
+    with pytest.raises(StoryError, match="its key code is SMT"):
         check_story_key("KAN-9", "smt")
 
 
@@ -50,7 +50,7 @@ def test_format_lists_criteria_blockers_and_what_is_missing():
     assert "blocked by SMT-11" in text
     assert "        - One works" in text
     assert "acceptance criteria: NONE FOUND" in text
-    assert text.endswith('Add an "Acceptance criteria:" part to their descriptions in Jira.')
+    assert text.endswith('Add an "Acceptance criteria:" part to their descriptions in the tracker.')
     assert "No acceptance criteria found in: SMT-13." in text
 
 

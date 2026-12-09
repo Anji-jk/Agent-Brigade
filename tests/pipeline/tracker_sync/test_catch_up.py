@@ -30,10 +30,10 @@ def test_a_run_without_a_report_is_refused(tmp_path):
         catch_up(config, RUN, engine, board().tracker())
 
 
-def test_without_jira_set_up_it_says_so(tmp_path):
+def test_without_a_tracker_set_up_it_says_so(tmp_path):
     _, config, engine = project(tmp_path)
     s.run_story(config, RUN, StoryRunner(), engine=engine)
-    with pytest.raises(BuildError, match="no Jira site"):
+    with pytest.raises(BuildError, match="tracker is not set up"):
         catch_up(config, RUN, engine)
 
 

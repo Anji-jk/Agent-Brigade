@@ -49,7 +49,7 @@ def jira():
 
 
 def publish(made, jira, basis=None):
-    """Publish `made` as proposed from the Jira there is now (or from `basis`)."""
+    """Publish `made` as proposed from the tracker as it is now (or from `basis`)."""
     basis = basis or basis_of(made, view(jira, Facts()))
     return publish_plan(made, jira.tracker(), "SMT", basis)
 
@@ -106,7 +106,7 @@ def test_a_space_without_sub_tasks_creates_nothing(jira):
     )
 
 
-def test_jira_is_checked_again_before_anything_is_created(jira):
+def test_the_tracker_is_checked_again_before_anything_is_created(jira):
     before = basis_of(plan(), view(jira))
     jira.add("SMT-50", "story", "Story 1", "SMT-2")  # someone created it after the proposal
     result = publish(plan(), jira, before)
@@ -127,7 +127,7 @@ def test_a_failure_part_way_stops_and_says_what_exists(jira):
     assert not any(method == "DELETE" for method, _, _ in jira.requests)
 
 
-def test_jira_down_creates_nothing(jira):
+def test_a_tracker_that_is_down_creates_nothing(jira):
     before = basis_of(plan(), view(jira))
     jira.down = True
     result = publish(plan(), jira, before)
@@ -202,7 +202,10 @@ def test_the_command_creates_the_last_plan_of_the_chat_under_a_test_epic(command
     code = publish_module.main(["--session", "x", "--epic", "smt-7", "--yes"])
     out = capsys.readouterr().out
     assert code == 0 and command.creates == 3
-    assert "Created story SMT-100 under SMT-7" in out and "read back from Jira as planned" in out
+    assert (
+        "Created story SMT-100 under SMT-7" in out
+        and "read back from the tracker as planned" in out
+    )
 
 
 def test_the_command_creates_in_the_project_of_the_epic(tmp_path, monkeypatch):

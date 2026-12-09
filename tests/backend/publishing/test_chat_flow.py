@@ -135,7 +135,7 @@ def test_a_confirm_that_creates_nothing_withdraws_the_proposal(world):
 
     body = client.post(f"/api/publisher/sessions/{chat}/confirm").json()
     assert body["ok"] is False and body["created"] == [] and body["record_id"] is None
-    assert "Jira changed since this plan (added: SMT-9)" in body["error"]
+    assert "The tracker changed since this plan (added: SMT-9)" in body["error"]
     assert client.get(f"/api/publisher/sessions/{chat}").json()["records"] == []
 
 

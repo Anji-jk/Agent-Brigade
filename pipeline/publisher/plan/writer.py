@@ -1,7 +1,7 @@
 """The writes of one publish, in order, each with the step that reports how it ended.
 
 Every step is listed before the first write, so after a failure the result says what was
-done, what was not, and what is unknown (Jira may have done it before the connection failed).
+done, what was not, and what is unknown (the tracker may have done it before the connection failed).
 Nothing is undone or deleted.
 """
 
@@ -101,7 +101,7 @@ class Writer:
         """Read the item again just before editing it, so nobody's change is overwritten."""
         now = self.tracker.read_item(item.key)
         if now is None or text_print(now) != text_print(item):
-            raise _ChangedMeanwhile(f"{item.key} changed in Jira while publishing.")
+            raise _ChangedMeanwhile(f"{item.key} changed in the tracker while publishing.")
 
     def run(self) -> None:
         for step, action in self._queue:
@@ -118,7 +118,7 @@ class Writer:
         self.result.error = (
             f"Stopped at {step.action} '{step.summary}' ({step.status}): {exc} "
             f"Done before the stop: {', '.join(done) or 'nothing'}. Nothing was deleted or "
-            "undone. For an unknown step, look in Jira before asking again."
+            "undone. For an unknown step, look in the tracker before asking again."
         )
 
 
@@ -143,7 +143,7 @@ def _comment(change: Update) -> str:
 
 
 def verify(tracker: Tracker, writer: Writer) -> list[str]:
-    """Every created and edited item read back from Jira and compared with the plan."""
+    """Every created and edited item read back from the tracker and compared with the plan."""
     problems = []
     kinds = {c.key: c for c in writer.result.created}
     for key, wanted in writer.expected.items():

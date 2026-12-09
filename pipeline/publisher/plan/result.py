@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass, field
 
-NOTE_START = "[Brigade system note: created in Jira after Confirm]"
+NOTE_START = "[Brigade system note: created in the tracker after Confirm]"
 NOTE_END = "[End of note]"
 DONE, NOT_DONE, UNKNOWN = "done", "not done", "unknown"
 
@@ -21,7 +21,7 @@ class Step:
     summary: str
     key: str = ""  # the item written to; a create gets its key when done
     parent: str = ""
-    status: str = NOT_DONE  # done | not done | unknown (Jira may or may not have done it)
+    status: str = NOT_DONE  # done | not done | unknown (the tracker may or may not have done it)
 
 
 @dataclass
@@ -45,7 +45,7 @@ class PublishResult:
 
     @property
     def published_anything(self) -> bool:
-        """True when Jira holds, or may hold, something this publish wrote."""
+        """True when the tracker holds, or may hold, something this publish wrote."""
         return bool(self.created) or any(s.status != NOT_DONE for s in self.steps)
 
 

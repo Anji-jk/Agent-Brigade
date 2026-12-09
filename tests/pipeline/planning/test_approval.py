@@ -79,7 +79,7 @@ def test_approve_twice_is_refused(tmp_path):
 def test_a_stop_half_way_keeps_what_was_written_and_approving_again_carries_on(tmp_path):
     run_id, repo, jira = setup(tmp_path, TWO_LINKS)
     jira.fail_link_at = 2
-    with pytest.raises(ApprovalError, match="Jira stopped the approval.*approve again"):
+    with pytest.raises(ApprovalError, match="The tracker stopped the approval.*approve again"):
         approve_plan(repo, run_id, jira.tracker())
     kept = load_plan(repo, run_id)["approval"]
     assert kept["status"] == "waiting"
@@ -94,7 +94,7 @@ def test_a_stop_half_way_keeps_what_was_written_and_approving_again_carries_on(t
 def test_a_comment_that_failed_is_added_on_the_next_try_without_a_second_link(tmp_path):
     run_id, repo, jira = setup(tmp_path)
     jira.fail_comments = True
-    with pytest.raises(ApprovalError, match="Jira stopped"):
+    with pytest.raises(ApprovalError, match="The tracker stopped"):
         approve_plan(repo, run_id, jira.tracker())
     (entry,) = load_plan(repo, run_id)["approval"]["written"]
     assert entry["commented"] is False and blockers(jira, "SMT-59") == {"SMT-58"}
@@ -103,7 +103,7 @@ def test_a_comment_that_failed_is_added_on_the_next_try_without_a_second_link(tm
     assert jira.link_posts == 1 and len(jira.comments) == 1
 
 
-def test_a_link_jira_does_not_show_afterwards_is_not_approved(tmp_path):
+def test_a_link_the_tracker_does_not_show_afterwards_is_not_approved(tmp_path):
     run_id, repo, jira = setup(tmp_path)
     jira.drop_links = True
     with pytest.raises(ApprovalError, match="SMT-59 is blocked by SMT-58.*not marked approved"):
@@ -111,7 +111,7 @@ def test_a_link_jira_does_not_show_afterwards_is_not_approved(tmp_path):
     assert load_plan(repo, run_id)["approval"]["status"] == "waiting"
 
 
-def test_a_story_that_changed_in_jira_needs_a_new_plan(tmp_path):
+def test_a_story_that_changed_in_the_tracker_needs_a_new_plan(tmp_path):
     run_id, repo, jira = setup(tmp_path)
     jira.issues["SMT-59"]["fields"]["status"]["statusCategory"]["key"] = "done"
     with pytest.raises(ApprovalError, match="SMT-59 is no longer an open sub-task"):
@@ -119,10 +119,10 @@ def test_a_story_that_changed_in_jira_needs_a_new_plan(tmp_path):
     assert jira.link_posts == 0
 
 
-def test_jira_being_down_changes_nothing(tmp_path):
+def test_a_tracker_that_is_down_changes_nothing(tmp_path):
     run_id, repo, jira = setup(tmp_path)
     jira.down = True
-    with pytest.raises(JiraWriteError, match="Jira stopped the approval"):
+    with pytest.raises(JiraWriteError, match="The tracker stopped the approval"):
         approve_plan(repo, run_id, jira.tracker())
     assert load_plan(repo, run_id)["approval"]["status"] == "waiting"
 

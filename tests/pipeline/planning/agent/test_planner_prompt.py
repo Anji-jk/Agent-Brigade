@@ -24,11 +24,11 @@ def test_the_prompt_holds_the_project_story_subtasks_and_files():
         "--- BEGIN STORY SMT-56 ---\nTitle: Export a person's skills\nEpic: SMT-2 Profiles" in text
     )
     assert "### SMT-58  Add the export endpoint" in text
-    assert "Blocked by in Jira: SMT-57" in text
+    assert "Blocked by in the tracker: SMT-57" in text
     assert text.endswith("## Tracked files of the project\nREADME.md\nbackend/app.py")
 
 
-def test_done_subtasks_are_context_only_and_open_ones_keep_jiras_order():
+def test_done_subtasks_are_context_only_and_open_ones_keep_the_trackers_order():
     text = prompt()
     assert "- SMT-60  Old spike (Done)" in text
     assert "### SMT-60" not in text

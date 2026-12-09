@@ -13,14 +13,12 @@ class StoryError(TrackerError):
 
 
 def check_story_key(key: str, space: str | None = None) -> str:
-    """A key such as SMT-9, upper case, in the given Jira space."""
+    """A key such as SMT-9, upper case, in the project's key code."""
     key = (key or "").strip().upper()
     if not STORY_KEY.fullmatch(key):
-        raise StoryError(f"{key or '(empty)'} is not a Jira key such as SMT-9.")
+        raise StoryError(f"{key or '(empty)'} is not a key such as SMT-9.")
     if space and key.split("-")[0] != space.upper():
-        raise StoryError(
-            f"{key} is not in the Jira space {space.upper()} (the project's Jira key)."
-        )
+        raise StoryError(f"{key} is not in this project: its key code is {space.upper()}.")
     return key
 
 
@@ -61,6 +59,6 @@ def format_story(story: Story) -> str:
     elif missing:
         lines.append(
             f"\nNo acceptance criteria found in: {', '.join(missing)}. "
-            'Add an "Acceptance criteria:" part to their descriptions in Jira.'
+            'Add an "Acceptance criteria:" part to their descriptions in the tracker.'
         )
     return "\n".join(lines)

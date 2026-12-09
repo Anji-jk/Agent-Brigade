@@ -17,7 +17,7 @@ def fake():
 
 
 def proposed(fake, raw=None):
-    """A checked plan and the record of the Jira it was made from."""
+    """A checked plan and the record of the tracker it was made from."""
     seen = view(fake)
     check = check_plan(raw or plan(updates=[update()]), seen, fake.tracker(), "SMT")
     assert check.ok, check.problems
@@ -107,7 +107,7 @@ def test_a_status_change_on_an_item_the_plan_does_not_name_is_ignored(fake):
     assert run(fake, made).ok
 
 
-def test_a_proposal_without_a_record_of_jira_is_not_published(fake):
+def test_a_proposal_without_a_record_of_the_tracker_is_not_published(fake):
     made = proposed(fake)
     result = run(fake, (made[0], None))
     assert "Ask the Publisher again" in result.error and writes(fake) == []
@@ -147,7 +147,7 @@ def test_an_item_edited_by_someone_during_publishing_is_not_overwritten(fake, mo
     monkeypatch.setattr(fake, "_create", create_and_edit)
     result = run(fake, made)
 
-    assert "SMT-11 changed in Jira while publishing" in result.error
+    assert "SMT-11 changed in the tracker while publishing" in result.error
     assert text(fake, "SMT-11").strip() == "their text"
 
 

@@ -1,4 +1,4 @@
-"""Acceptance criteria in a Jira description: the lines under an "Acceptance criteria" label.
+"""Acceptance criteria in an item's description: the lines under an "Acceptance criteria" label.
 
 The Publisher writes them that way. They end at the next known label, such as Dependencies or
 Notes. A description without them gives None; the checks before planning decide what that means.

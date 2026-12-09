@@ -1,11 +1,11 @@
-"""A story's plan: Jira's fields, the planner's choices, and the checks that join them.
+"""A story's plan: the tracker's fields, the planner's choices, and the checks that join them.
 
-``merge_planner_output`` takes the planner's answer and the story. It copies the Jira-owned
+``merge_planner_output`` takes the planner's answer and the story. It copies the tracker-owned
 fields (story_tasks) unchanged and takes only PLANNER_FIELDS from the planner. The planner may
-add dependencies, each with a reason, but cannot remove a Jira "is blocked by" link: those are
-always kept. Added dependencies become Jira links, written only when a person approves.
+add dependencies, each with a reason, but cannot remove a tracker "is blocked by" link: those are
+always kept. Added dependencies become tracker links, written only when a person approves.
 
-Nothing here reads or writes Jira, Git or files.
+Nothing here reads or writes the tracker, Git or files.
 """
 
 from dataclasses import dataclass, field
@@ -32,7 +32,7 @@ PLANNER_FIELDS = (
 
 
 def _jira_reason(item: WorkItem, blocker: str) -> str:
-    return f"Jira: {item.key} is blocked by {blocker}"
+    return f"In the tracker: {item.key} is blocked by {blocker}"
 
 
 def _inside(path: str, folder: str) -> bool:
@@ -44,8 +44,8 @@ class _Review:
     """What checking the planner's answer found for one story."""
 
     story: Story
-    by_key: dict[str, dict[str, Any]]  # open sub-task key -> its Jira-owned task
-    done: set[str]  # sub-tasks already done in Jira
+    by_key: dict[str, dict[str, Any]]  # open sub-task key -> its tracker-owned task
+    done: set[str]  # sub-tasks already done in the tracker
     problems: list[str] = field(default_factory=list)  # any one refuses the answer
     notes: list[str] = field(default_factory=list)  # what code changed, shown with the plan
     jira_links: list[dict[str, str]] = field(default_factory=list)  # written on Approve
@@ -61,7 +61,9 @@ def _answers(review: _Review, raw_tasks: list[Any]) -> dict[str, dict[str, Any]]
         elif key in answers:
             review.problems.append(f"{key} is planned twice.")
         elif key in review.done:
-            review.notes.append(f"{key} is done in Jira; the planner's entry for it was left out.")
+            review.notes.append(
+                f"{key} is done in the tracker; the planner's entry for it was left out."
+            )
         elif key not in review.by_key:
             review.problems.append(f"{key} is not an open sub-task of {review.story.story.key}.")
         else:
@@ -77,14 +79,14 @@ def _answers(review: _Review, raw_tasks: list[Any]) -> dict[str, dict[str, Any]]
 def _jira_dependencies(
     review: _Review, item: WorkItem, given: list[Any], reasons_given: dict[str, Any]
 ) -> dict[str, str]:
-    """Jira's own "is blocked by" links among the open sub-tasks: always kept."""
+    """The tracker's own "is blocked by" links among the open sub-tasks: always kept."""
     reasons: dict[str, str] = {}
     task_id = review.by_key[item.key]["id"]
     for blocker in (key for key in item.blocked_by if key in review.by_key):
         if blocker not in given:
             review.notes.append(
                 f"{task_id} ({item.key}) waits for {review.by_key[blocker]['id']} ({blocker}): "
-                "a Jira link the planner left out, put back."
+                "a tracker link the planner left out, put back."
             )
         reason = reasons_given.get(blocker)
         reasons[blocker] = (
@@ -98,7 +100,7 @@ def _jira_dependencies(
 def _dependencies(
     review: _Review, item: WorkItem, given: list[Any], reasons_given: dict[str, Any]
 ) -> dict[str, str]:
-    """Jira's dependencies plus the planner's, each with its reason, by sub-task key."""
+    """The tracker's dependencies plus the planner's, each with its reason, by sub-task key."""
     reasons = _jira_dependencies(review, item, given, reasons_given)
     for blocker in given:
         if not isinstance(blocker, str):
@@ -109,7 +111,7 @@ def _dependencies(
         reason = reasons_given.get(blocker)
         if blocker in review.done:
             review.notes.append(
-                f"{item.key}: its dependency {blocker} is already done in Jira; left out."
+                f"{item.key}: its dependency {blocker} is already done in the tracker; left out."
             )
         elif blocker not in review.by_key or blocker == item.key:
             review.problems.append(
@@ -160,7 +162,7 @@ def _merge_one(review: _Review, item: WorkItem, raw: dict[str, Any], docs_dir: s
 
 
 def merge_planner_output(story: Story, output: dict[str, Any], docs_dir: str) -> dict[str, Any]:
-    """Join the planner's choices to Jira's fields; refuse an answer that does not fit.
+    """Join the planner's choices to the tracker's fields; refuse an answer that does not fit.
 
     Returns ``{"summary", "tasks", "notes", "jira_links"}``. Every problem found is named in
     one PlanValidationError, so the planner can be asked to fix them all at once.

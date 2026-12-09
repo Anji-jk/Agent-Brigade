@@ -1,4 +1,4 @@
-"""Is Jira still what the plan was made from?
+"""Is the tracker still what the plan was made from?
 
 Any Epic, Story or Sub-task added, removed or reworded anywhere makes the plan out of date,
 because it could now duplicate or overwrite that work. Status and work state count only for
@@ -61,7 +61,7 @@ def before_of(plan: Plan, view: JiraView) -> dict[str, Any]:
 def out_of_date(basis: dict[str, Any] | None, view: JiraView) -> str | None:
     """Why the plan may no longer be published, or None."""
     if not basis:
-        return "Brigade has no record of the Jira this proposal was made from."
+        return "Brigade has no record of the tracker items this proposal was made from."
     before: dict[str, str] = basis.get("text") or {}
     now = {item.key: text_print(item) for item in view.items}
     reasons = []
@@ -79,4 +79,4 @@ def out_of_date(basis: dict[str, Any] | None, view: JiraView) -> str | None:
     ]
     if moved:
         reasons.append(f"status or work state changed: {', '.join(sorted(moved))}")
-    return f"Jira changed since this plan ({'; '.join(reasons)})." if reasons else None
+    return f"The tracker changed since this plan ({'; '.join(reasons)})." if reasons else None

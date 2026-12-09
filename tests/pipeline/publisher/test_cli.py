@@ -223,7 +223,7 @@ def test_jira_error_comes_back_as_json():
 
 def test_missing_space_key_is_reported():
     code, out = cli.run(["epics"], settings(key=""), runner(ok([]), []))
-    assert code == 1 and "no Jira key" in out["error"]
+    assert code == 1 and "no key code" in out["error"]
 
 
 def test_agent_definition_names_only_this_tool():

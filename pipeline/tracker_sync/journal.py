@@ -1,7 +1,7 @@
-"""Every call made to Jira for a run, one JSON line each, in the run's folder.
+"""Every call made to the tracker for a run, one JSON line each, in the run's folder.
 
 It is also the memory of what was already said: a comment is written once, and a status that
-Jira does not have is reported once, however often the mirror runs.
+the tracker does not have is reported once, however often the mirror runs.
 """
 
 import json

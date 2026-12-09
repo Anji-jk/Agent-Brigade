@@ -1,4 +1,4 @@
-"""Make Jira show what wanted_for() says: correct only the difference, never stop a build.
+"""Make the tracker show what wanted_for() says: correct only the difference, never stop a build.
 
 Each step of each issue stands alone: a failed comment does not stop the status move after
 it, and a failure is logged and returned as text. The next run catches the board up.
@@ -31,7 +31,7 @@ class _Mirror:
         return True
 
     def missing(self, space: str) -> set[str] | None:
-        """Configured names Jira does not have (lower case); None: Jira cannot be reached."""
+        """Configured names the tracker lacks (lower case); None: the tracker cannot be reached."""
         try:
             known = {n.lower() for n in self.tracker.known_statuses()}
         except TrackerError as exc:
@@ -47,8 +47,8 @@ class _Mirror:
             return
         if target.lower() in gone:
             said = (
-                f"Jira space {space} has no status named '{target}', so {key} cannot move there. "
-                f"Statuses are named on the Projects page: {', '.join(self.names.all())}."
+                f"The tracker's board for {space} has no status named '{target}', so {key} "
+                f"cannot move there. Brigade uses these statuses: {', '.join(self.names.all())}."
             )
             if not self.journal.has_note(said):
                 self.journal.log(key, "note", False, said)
@@ -88,7 +88,7 @@ class _Mirror:
             return
         if state is None:
             self.journal.log(key, "read", False, "not found")
-            self.problems.append(f"{key} was not found in Jira, so it was left alone.")
+            self.problems.append(f"{key} was not found in the tracker, so it was left alone.")
             return
         current = state.status
         if not (w.only_from_todo and self.names.meaning_of(current) != TODO):
@@ -100,7 +100,7 @@ class _Mirror:
 def mirror(
     tracker: Tracker, names: StatusNames, space: str, wanted: dict[str, Wanted], journal: Journal
 ) -> list[str]:
-    """Correct Jira to `wanted` (keys in order). Returns what could not be done, as text."""
+    """Correct the tracker to `wanted` (keys in order). Returns what could not be done, as text."""
     run = _Mirror(tracker, names, journal)
     gone = run.missing(space)
     if gone is None:

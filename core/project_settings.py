@@ -44,7 +44,7 @@ class UnknownProject(ProjectError):
 def seed_env_project(session: Session, base: Settings) -> Project | None:
     """The project .env names becomes the first row, once. The row is never overwritten after.
 
-    An older row of that name with no Jira key is given .env's key. Returns the row of that
+    An older row of that name with no key is given .env's key. Returns the row of that
     name, or None when .env names no folder or the projects are already managed on the page.
     """
     name = base.resolved_project_name

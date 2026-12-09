@@ -2,8 +2,8 @@
 
 The earlier plan is never overwritten. The new plan is a new run, its plan.json says which run it
 came from and what was asked, and the earlier run is marked replaced so the two can be compared.
-A plan that is approved cannot be re-planned: its links are already in Jira, so plan the story
-again instead. The budget of the earlier plan carries over unless a new one is given.
+A plan that is approved cannot be re-planned: its links are already in the tracker, so plan
+the story again instead. The budget of the earlier plan carries over unless a new one is given.
 """
 
 from core.settings import Settings
@@ -42,8 +42,8 @@ def replan_story(
     approval = previous.get("approval") or {}
     if approval.get("status") == APPROVED:
         raise PlanningError(
-            f"Run {previous_run_id} is already approved and its links are in Jira, so it cannot "
-            "be re-planned. Plan the story again instead."
+            f"Run {previous_run_id} is already approved and its links are in the tracker, so it "
+            "cannot be re-planned. Plan the story again instead."
         )
     if approval.get("status") == SUPERSEDED:
         raise PlanningError(

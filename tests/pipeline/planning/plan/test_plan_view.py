@@ -12,20 +12,20 @@ def test_the_plan_reads_like_the_planning_screen(tmp_path):
     assert f"Branch:      agent/{result.run_id} (from main at " in text
     assert "Model:       opus" in text
     assert "Summary:     Formatter first" in text
-    assert "Tasks (3), in Jira's order:" in text
+    assert "Tasks (3), in the tracker's order:" in text
     assert "  T2  SMT-58  Add the export endpoint" in text
-    assert "      Needs:   T1 (SMT-57): Jira: SMT-58 is blocked by SMT-57\n" in text
+    assert "      Needs:   T1 (SMT-57): In the tracker: SMT-58 is blocked by SMT-57\n" in text
     assert (
         "      Needs:   T2 (SMT-58): It documents the endpoint SMT-58 adds. "
-        "[new: added to Jira after approval]"
+        "[new: added to the tracker after approval]"
     ) in text
     assert "      Run as:  small, one at a time -> sonnet, low effort, 100 turns" in text
     assert "      Accept:  Commas in names are quoted." in text
     assert "      Doc:     docs/export.md" in text
     assert "      Read:    CLAUDE.md, backend/models.py" in text
     assert "      Notes:   Use csv." in text
-    assert "Left out, done in Jira: SMT-60 (Done)" in text
-    assert "Jira changes after approval (1):\n  + SMT-59 is blocked by SMT-58" in text
+    assert "Left out, done in the tracker: SMT-60 (Done)" in text
+    assert "Tracker changes after approval (1):\n  + SMT-59 is blocked by SMT-58" in text
     assert "Status:      waiting for approval" in text
     assert "Planner:     duration s 1.5, cost USD 0.0100, turns 3, rounds 1" in text
     assert text.endswith("Plan file:   plan.json")
@@ -50,7 +50,7 @@ def test_notes_no_links_and_approval_are_shown(tmp_path):
     assert (
         "What Brigade changed in the Planner's answer:\n  - T1 (SMT-57) runs one at a time" in text
     )
-    assert "  none: every dependency is already a Jira link" in text
+    assert "  none: every dependency is already a tracker link" in text
     assert "Status:      approved today" in text
     assert "Needs:   nothing" in text
 

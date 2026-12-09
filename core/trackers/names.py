@@ -1,7 +1,7 @@
-"""What Brigade means by a status, and the Jira names that stand for it in this space.
+"""What Brigade means by a status, and the names that stand for it in the project's tracker.
 
-The code only knows five meanings. Their names in Jira come from the project's settings,
-so a space whose "In Review" is called "Needs review" changes a setting, not the code.
+The code only knows five meanings. Their names come from the project's settings, so a space or
+board whose "In Review" is called "Needs review" changes a setting, not the code.
 """
 
 from dataclasses import dataclass
@@ -44,6 +44,6 @@ class StatusNames:
         return [self.name(meaning) for meaning in MEANINGS]
 
     def meaning_of(self, name: str | None) -> str | None:
-        """The meaning a Jira status name has here (case does not matter), or None."""
+        """The meaning a tracker status name has here (case does not matter), or None."""
         wanted = (name or "").strip().lower()
         return next((m for m in MEANINGS if self.name(m).lower() == wanted), None)

@@ -5,7 +5,7 @@ skipped, with what to fix. A failure stops planning, since the plan and the mone
 would be wasted; a warning only reports something that helps when filled in.
 
 Story     it has sub-tasks and some are open; each open one has acceptance criteria; its text
-          does not forbid the work; Jira's blocked-by links between the sub-tasks do not loop
+          does not forbid the work; the tracker's blocked-by links between the sub-tasks do not loop
 Checkout  the base branch exists; the checkout has no uncommitted changes and is on that
           branch, so the plan matches what the build starts from
 Project   CLAUDE.md has its structure, commands and rules; the docs folder exists (warnings)
@@ -130,7 +130,7 @@ def format_checks(result: StoryCheck) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m pipeline.planning.ready.readiness")
-    parser.add_argument("story", help="the story's Jira key, such as SMT-12")
+    parser.add_argument("story", help="the story's key, such as SMT-12")
     args = parser.parse_args(argv)
     try:
         settings = command_settings(get_settings(), issue_key=args.story)

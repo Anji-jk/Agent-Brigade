@@ -8,12 +8,12 @@
 window.Brigade = window.Brigade || {};
 
 Brigade.planCoverage = (function () {
-  // In the order a reviewer needs them: what wants a decision or changes Jira comes first.
+  // In the order a reviewer needs them: what wants a decision or changes the tracker comes first.
   const GROUPS = [
     ["question", "Needs your answer", "need your answer"],
     ["update", "Changes to existing Stories", "change an existing Story"],
     ["new", "Needs a new Story", "need a new Story"],
-    ["covered", "Already written in Jira", "already written in Jira"],
+    ["covered", "Already written in the tracker", "already written in the tracker"],
   ];
 
   function el(tag, className, text) {
@@ -115,7 +115,7 @@ Brigade.planCoverage = (function () {
       const section = el(folded ? "details" : "div", "plan-outcome-group");
       section.append(el(folded ? "summary" : "div", "plan-section-title", title + " (" + own.length + ")"));
       if (outcome === "covered") {
-        section.append(el("div", "muted small", "Written in Jira does not mean built. Select a point to see why."));
+        section.append(el("div", "muted small", "Written in the tracker does not mean built. Select a point to see why."));
       }
       section.append(...group(plan, own, texts, jiraSite, keyLabel));
       box.append(section);

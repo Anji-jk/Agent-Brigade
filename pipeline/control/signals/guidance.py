@@ -17,7 +17,7 @@ MAX_CHARS = 2000
 
 def _path(run_dir: Path, key: str) -> Path:
     if not isinstance(key, str) or not STORY_KEY_PATTERN.fullmatch(key):
-        raise ValueError(f"Not a Jira key: {key!r}")
+        raise ValueError(f"Not a tracker key: {key!r}")
     return Path(run_dir) / control.FOLDER / f"{key}.guidance"
 
 

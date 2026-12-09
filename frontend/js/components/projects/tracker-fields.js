@@ -11,8 +11,8 @@ Brigade.projectTracker = (function () {
   const NAMES = { jira: "Jira", github: "GitHub" };
   const STATUSES = ["status_todo", "status_in_progress", "status_in_review", "status_done", "status_error"];
   const JIRA_TEXTS = ["jira_site_url", ...STATUSES];
-  const KEYS = { jira: "Jira key", github: "Key code" };
-  const EXAMPLES = { jira: "Enter Jira key (e.g. SM)", github: "Enter key code (e.g. SMT)" };
+  const KEY = "Key code"; // a Jira project key or a GitHub key code: the front of every item key
+  const EXAMPLE = "Key code, e.g. SMT";
   const NOTES = {
     jira: "The Jira email and token stay in .env, so that account must be able to open every project's site.",
     github: "The GitHub token stays in .env, so that token must be able to open every project's repository and board.",
@@ -28,8 +28,8 @@ Brigade.projectTracker = (function () {
   /** Shows the fields `tracker` uses and the words that name it. */
   function paint(tracker) {
     for (const node of document.querySelectorAll("#pj-fields [data-for]")) node.hidden = node.dataset.for !== tracker;
-    $("pj-key-label").textContent = KEYS[tracker] || "Key";
-    $("pj-tracker_key").placeholder = EXAMPLES[tracker] || "";
+    $("pj-key-label").textContent = KEY;
+    $("pj-tracker_key").placeholder = EXAMPLE;
     $("pj-note").textContent = NOTES[tracker] || "";
   }
 
@@ -51,5 +51,5 @@ Brigade.projectTracker = (function () {
     return tracker === "github" ? [!data.repository && "repository", !data.board_number && "Project number"].filter(Boolean) : [];
   }
 
-  return { name, fill, paint, body, numbers, lacking, statuses: STATUSES, keyName: (t) => KEYS[t] || "Key" };
+  return { name, fill, paint, body, numbers, lacking, statuses: STATUSES, keyName: () => KEY };
 })();

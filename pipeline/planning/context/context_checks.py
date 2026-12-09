@@ -1,6 +1,6 @@
 """Is the context report complete? Every sub-task, criterion and new file answered for.
 
-These checks use only Jira's sub-tasks and the plan's own file lists, so they hold for any
+These checks use only the tracker's sub-tasks and the plan's own file lists, so they hold for any
 project. Each returns sentences the Planner can act on.
 """
 

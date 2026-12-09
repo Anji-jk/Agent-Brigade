@@ -1,6 +1,6 @@
 "use strict";
 /*
- * The Planning tab: the Jira tree (Sync), then for each story Check and Plan (with the optional
+ * The Planning tab: the tracker tree (Sync), then for each story Check and Plan (with the optional
  * budget). Talks to /api/tracker and /api/stories (backend/api/planning.py). A plan takes
  * minutes, so after Plan the page asks for the run every few seconds until it has finished.
  * The plan itself is read and approved in the panel on the right (tabs/plan-panel.js).
@@ -68,7 +68,7 @@ Brigade.planning = (function () {
     $("plan-epics").parentElement.classList.toggle("left-closed", !state.leftOpen);
     const epic = epics.find((item) => item.key === state.epicKey);
     if (!epic) {
-      const empty = tree.epics.length ? "No story matches the search." : "Nothing synced yet. Press Sync from JIRA.";
+      const empty = tree.epics.length ? "No story matches the search." : "Nothing synced yet. Press Sync from tracker.";
       $("plan-main").replaceChildren(el("p", "empty", empty));
       return;
     }

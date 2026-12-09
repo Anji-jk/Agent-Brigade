@@ -64,6 +64,11 @@ Brigade.projects = (function () {
     choose,
     current: () => id,
     shareSite: (site) => (sharedSite = site || ""),
+    /** What the page calls the selected project's tracker: "Jira", "GitHub", or "the tracker". */
+    trackerName: () => {
+      const tracker = (list.find((p) => p.id === id) || {}).tracker;
+      return tracker ? Brigade.projectTracker.name(tracker) : "the tracker";
+    },
     jiraSite: () => (list.find((p) => p.id === id) || {}).jira_site_url || sharedSite,
     list: () => list,
     query: (url) => (id === null ? url : url + (url.includes("?") ? "&" : "?") + "project=" + id),

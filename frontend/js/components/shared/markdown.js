@@ -3,7 +3,7 @@
  * A small, safe Markdown renderer for chat answers: paragraphs, "-" and numbered lists
  * (indented ones nested by their spaces), "#" headings, tables, ``` code blocks, ">" quotes,
  * divider lines, **bold**, *italic*, `code` and http(s) links.
- * It builds DOM nodes and never uses innerHTML, so text from the agent or from Jira cannot
+ * It builds DOM nodes and never uses innerHTML, so text from the agent or from the tracker cannot
  * inject HTML into the page. Anything it does not know is shown as the text it is.
  */
 window.Brigade = window.Brigade || {};

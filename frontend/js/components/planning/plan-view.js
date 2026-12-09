@@ -59,7 +59,7 @@ Brigade.planView = (function () {
   function notes(plan) {
     const nodes = [];
     if ((plan.skipped_subtasks || []).length) {
-      nodes.push(row("Left out, done in Jira", plan.skipped_subtasks.map((s) => s.key + " (" + s.status + ")").join(", ")));
+      nodes.push(row("Left out, done in the tracker", plan.skipped_subtasks.map((s) => s.key + " (" + s.status + ")").join(", ")));
     }
     if ((plan.orchestrator_notes || []).length) {
       nodes.push(row("What Brigade changed in the Planner's answer", plan.orchestrator_notes));
@@ -70,12 +70,12 @@ Brigade.planView = (function () {
   function links(plan, approved) {
     const approval = plan.approval || {};
     const list = approved ? approval.written || [] : approval.jira_links || [];
-    const title = approved ? "Written to Jira" : "Jira changes after approval";
+    const title = approved ? "Written to the tracker" : "Tracker changes after approval";
     const lines = list.map((l) => l.subtask + " is blocked by " + l.blocked_by);
     for (const l of approved ? approval.already_in_jira || [] : []) {
-      lines.push(l.subtask + " is blocked by " + l.blocked_by + " (already in Jira)");
+      lines.push(l.subtask + " is blocked by " + l.blocked_by + " (already in the tracker)");
     }
-    return row(title + " (" + lines.length + ")", lines.length ? lines : "none: every dependency is already a Jira link");
+    return row(title + " (" + lines.length + ")", lines.length ? lines : "none: every dependency is already a tracker link");
   }
 
   function metrics(plan) {
@@ -107,7 +107,7 @@ Brigade.planView = (function () {
       runAs: run.run_as || {},
       approved,
     };
-    root.append(header(plan, run), ...Brigade.planReport.overview(plan), el("h4", "pl-tasks-title", "Tasks (" + plan.tasks.length + "), in Jira's order:"));
+    root.append(header(plan, run), ...Brigade.planReport.overview(plan), el("h4", "pl-tasks-title", "Tasks (" + plan.tasks.length + "), in the tracker's order:"));
     for (const task of plan.tasks) root.append(Brigade.planTask.render(task, ctx));
     const tail = el("section", "pl-tail");
     tail.append(...notes(plan), links(plan, approved));

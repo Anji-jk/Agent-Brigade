@@ -21,7 +21,7 @@ OWN_BRANCH_PREFIXES = ("agent/", "agent-attempt/")
 
 def _key(key: str) -> str:
     if not isinstance(key, str) or not STORY_KEY_PATTERN.fullmatch(key):
-        raise ValueError(f"Not a Jira key: {key!r}")
+        raise ValueError(f"Not a tracker key: {key!r}")
     return key
 
 

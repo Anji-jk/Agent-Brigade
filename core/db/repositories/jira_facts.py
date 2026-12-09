@@ -1,4 +1,4 @@
-"""What the Jira comments quote from the database: the money spent on each sub-task of a run."""
+"""What the tracker comments quote from the database: the money spent on each sub-task of a run."""
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session

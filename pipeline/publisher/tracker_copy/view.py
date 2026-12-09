@@ -1,4 +1,4 @@
-"""Jira as one Publisher turn sees it: every item, the Sub-task states and the busy Stories."""
+"""The tracker as one Publisher turn sees it: items, Sub-task states and busy Stories."""
 
 from collections.abc import Mapping
 from dataclasses import dataclass

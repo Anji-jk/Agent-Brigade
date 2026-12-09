@@ -1,7 +1,7 @@
 "use strict";
 /*
-* The "JIRA Plan" tree of a proposal: Epic > Story > Sub-task, with type badges.
-* Before Confirm every Story and Sub-task carries a "New" badge; after Confirm the real Jira keys
+* The "Plan" tree of a proposal: Epic > Story > Sub-task, with type badges.
+* Before Confirm every Story and Sub-task carries a "New" badge; after Confirm the real tracker keys
 * replace them, as links. Keys come in creation order: the new Sub-tasks of each update,
 * then each new Story and its Sub-tasks. Changes to existing work are drawn by plan-changes.js.
 */
@@ -62,7 +62,7 @@ Brigade.planTree = (function () {
   function render(plan, keys, jiraSite) {
     const root = el("div", "plan");
     const head = el("div", "plan-head");
-    head.append(icon("diamond"), "JIRA Plan");
+    head.append(icon("diamond"), "Plan");
     root.append(head);
  
     const remaining = (keys || []).slice();

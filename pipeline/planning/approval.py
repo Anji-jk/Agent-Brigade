@@ -1,13 +1,13 @@
 """Approve a plan, and mark a plan replaced by a re-plan.
 
-Approve writes the dependencies the Planner added to Jira, and nothing else:
+Approve writes the dependencies the Planner added to the tracker, and nothing else:
 
 * each one as an "is blocked by" link between two sub-tasks, followed by a comment on the blocked
   sub-task giving the reason and the run (a comment sent with the link would land on the blocker);
-* a link that is already in Jira is not written twice, and its comment is not repeated;
+* a link that is already in the tracker is not written twice, and its comment is not repeated;
 * after every write the plan's ``approval`` block records what was done, so a stop half-way
   keeps it and approving again carries on from there;
-* at the end every link is read back from Jira. Only then does the plan say ``approved``.
+* at the end every link is read back from the tracker. Only then does the plan say ``approved``.
 
 Git is not touched. A plan that is approved or replaced can no longer be approved.
 """
@@ -29,7 +29,7 @@ class ApprovalError(Exception):
 
 
 class JiraWriteError(ApprovalError):
-    """Jira could not be read or written; what was done is kept, so approving again goes on."""
+    """The tracker could not be read or written; what was done is kept, so approve again."""
 
 
 def _pair(link: dict[str, Any]) -> tuple[str, str]:
@@ -54,7 +54,7 @@ def mark_superseded(
     """Keep the old plan, but say that `new_run_id` replaces it.
 
     `approved_too`: an approved plan may be replaced as well (another plan of the same story was
-    approved; one approved plan per story). Its record of what was written to Jira is kept.
+    approved; one approved plan per story). Its record of what was written to the tracker is kept.
     """
     record = load_plan(project_root, run_id)
     approval = record.get("approval") or {}
@@ -82,12 +82,12 @@ def _check(record: dict[str, Any], story: Any) -> None:
         if gone:
             raise ApprovalError(
                 f"{', '.join(gone)} is no longer an open sub-task of {story.story.key}: "
-                "the story changed in Jira since this plan. Plan the story again."
+                "the story changed in the tracker since this plan. Plan the story again."
             )
 
 
 def approve_plan(project_root: Path, run_id: str, tracker: Tracker) -> dict[str, Any]:
-    """Write the plan's new dependencies to Jira, read them back, and mark the plan approved."""
+    """Write the plan's new dependencies to the tracker, read them back, mark the plan approved."""
     try:
         record = load_plan(project_root, run_id)
         approval = _waiting(record, run_id)
@@ -118,7 +118,7 @@ def approve_plan(project_root: Path, run_id: str, tracker: Tracker) -> dict[str,
         missing = [f"{a} is blocked by {b}" for a, b in map(_pair, links) if b not in seen[a]]
         if missing:
             raise ApprovalError(
-                f"Jira does not show these links after writing them: {'; '.join(missing)}. "
+                f"The tracker does not show these links after writing them: {'; '.join(missing)}. "
                 "The plan was not marked approved."
             )
         return save_approval(
@@ -134,7 +134,7 @@ def approve_plan(project_root: Path, run_id: str, tracker: Tracker) -> dict[str,
         )
     except TrackerError as exc:
         raise JiraWriteError(
-            f"Jira stopped the approval: {exc} What was written is kept in the plan; "
+            f"The tracker stopped the approval: {exc} What was written is kept in the plan; "
             "approve again to carry on."
         ) from None
     except PlanFileError as exc:

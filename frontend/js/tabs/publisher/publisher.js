@@ -88,7 +88,7 @@ Brigade.publisher = (function () {
   async function confirm(bubble, time, plan, bar, tree) {
     if (state.busy) return;
     setBusy(true);
-    bar.replaceChildren(el("span", "dots"), el("span", "muted", "Publishing to Jira..."));
+    bar.replaceChildren(el("span", "dots"), el("span", "muted", "Publishing to " + projects.trackerName() + "..."));
     try {
       const result = await api("POST", API + "/" + state.chatId + "/confirm");
       bar.remove();

@@ -38,9 +38,9 @@ python -m pipeline.stages loop <run_id>
     what the Start button runs: prepare the run if it is not prepared yet (a failed setup stops
     it, a baseline that already fails is only reported), then the story loop as above
 python -m pipeline.stages jira-mirror <run_id>
-    make Jira show where a finished run ended (statuses, labels, comments), from its story
-    report. The build does this itself after every step; use this when Jira was unreachable or
-    a status name was wrong (Projects page). Writes only to Jira; no agent, no cost
+    make the tracker show where a finished run ended (statuses, labels, comments), from its story
+    report. The build does this itself after every step; use this when the tracker was unreachable
+    or a status name was wrong (Projects page). Writes only to the tracker; no agent, no cost
 python -m pipeline.stages rows <run_id>
     the sub_tasks, attempts, agent_runs and checks rows the builds of this run wrote
 python -m pipeline.stages clean <run_id> [--discard]
@@ -119,7 +119,7 @@ def run_flow(args: argparse.Namespace, settings, runner: AgentRunner) -> int | N
         return 0 if merged.merged else 2
     if args.command == "jira-mirror":
         problems = catch_up(settings, args.run_id)
-        print("\n".join(problems) if problems else "Jira shows where the run ended.")
+        print("\n".join(problems) if problems else "The tracker shows where the run ended.")
         return 2 if problems else 0
     if args.command == "story":
         story = run_story(settings, args.run_id, runner)

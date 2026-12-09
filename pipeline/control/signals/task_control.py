@@ -40,7 +40,7 @@ class Settled:
 
 def _path(run_dir: Path, key: str, suffix: str) -> Path:
     if not isinstance(key, str) or not STORY_KEY_PATTERN.fullmatch(key):
-        raise ValueError(f"Not a Jira key: {key!r}")
+        raise ValueError(f"Not a tracker key: {key!r}")
     return Path(run_dir) / FOLDER / f"{key}.{suffix}"
 
 
@@ -111,7 +111,7 @@ def settle(
 
 
 def settled(run_dir: Path, key: str) -> Settled | None:
-    path = _path(run_dir, key, "json")  # a key that is not a Jira key is refused here, loudly
+    path = _path(run_dir, key, "json")  # a key that is not a tracker key is refused here, loudly
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):

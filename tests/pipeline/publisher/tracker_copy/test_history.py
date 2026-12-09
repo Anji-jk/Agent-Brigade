@@ -1,4 +1,4 @@
-"""Reading the Jira copies back from a chat, so an old plan is drawn as it looked."""
+"""Reading the tracker copies back from a chat, so an old plan is drawn as it looked."""
 
 from dataclasses import replace
 

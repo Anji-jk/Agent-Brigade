@@ -5,7 +5,7 @@ python -m pipeline.planning plan SMT-56 [--budget 12]
 python -m pipeline.planning replan <run_id> --changes "your idea" [--budget 12]
     a new plan from an earlier one; the earlier one is kept and marked replaced
 python -m pipeline.planning approve <run_id>
-    write the plan's new dependencies to Jira as "is blocked by" links
+    write the plan's new dependencies to the tracker as "is blocked by" links
 python -m pipeline.planning show <run_id>
     print a saved plan again
 
@@ -111,9 +111,9 @@ def approve(args: argparse.Namespace, settings: Settings) -> int:
     for link in approval["written"]:
         print(f"  written: {link['subtask']} is blocked by {link['blocked_by']} (with a comment)")
     for link in approval["already_in_jira"]:
-        print(f"  already in Jira: {link['subtask']} is blocked by {link['blocked_by']}")
+        print(f"  already in the tracker: {link['subtask']} is blocked by {link['blocked_by']}")
     if not approval["written"] and not approval["already_in_jira"]:
-        print("  no new links: every dependency was already in Jira.")
+        print("  no new links: every dependency was already in the tracker.")
     return 0
 
 
@@ -138,13 +138,15 @@ def parser() -> argparse.ArgumentParser:
         )
 
     one = commands.add_parser("plan", help="check, plan and save a story")
-    one.add_argument("story", help="the story's Jira key, such as SMT-56")
+    one.add_argument("story", help="the story's key, such as SMT-56")
     planning_options(one)
     again = commands.add_parser("replan", help="a new plan from an earlier one")
     again.add_argument("run_id")
     again.add_argument("--changes", required=True, help="what should change: your own idea")
     planning_options(again)
-    commands.add_parser("approve", help="write the new dependencies to Jira").add_argument("run_id")
+    commands.add_parser("approve", help="write the new dependencies to the tracker").add_argument(
+        "run_id"
+    )
     commands.add_parser("show", help="print a saved plan").add_argument("run_id")
     return top
 

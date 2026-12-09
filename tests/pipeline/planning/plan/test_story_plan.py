@@ -18,7 +18,7 @@ def test_a_good_answer_becomes_the_plan_and_records_only_new_jira_links():
     assert t1["doc_target"] == "docs/export.md"
     assert t1["context"] == {"read_first": ["CLAUDE.md", "backend/models.py"], "notes": "Use csv."}
     assert t2["depends_on"] == ["T1"]
-    assert t2["dependency_reasons"] == {"T1": "Jira: SMT-58 is blocked by SMT-57"}
+    assert t2["dependency_reasons"] == {"T1": "In the tracker: SMT-58 is blocked by SMT-57"}
     assert t3["depends_on"] == ["T2"]
     assert t3["dependency_reasons"] == {"T2": "It documents the endpoint SMT-58 adds."}
     assert result["jira_links"] == [
@@ -31,7 +31,7 @@ def test_a_good_answer_becomes_the_plan_and_records_only_new_jira_links():
     assert result["notes"] == []
 
 
-def test_the_planner_cannot_change_jira_owned_fields():
+def test_the_planner_cannot_change_tracker_owned_fields():
     changed = answer(
         SMT_57={
             "title": "Changed",
@@ -50,10 +50,10 @@ def test_the_planner_cannot_change_jira_owned_fields():
     ]
 
 
-def test_a_jira_dependency_the_planner_left_out_is_put_back():
+def test_a_tracker_dependency_the_planner_left_out_is_put_back():
     result = merge(answer(SMT_58={"depends_on": []}))
     assert result["tasks"][1]["depends_on"] == ["T1"]
-    assert "a Jira link the planner left out, put back" in result["notes"][0]
+    assert "a tracker link the planner left out, put back" in result["notes"][0]
     assert result["jira_links"] == ANSWER_LINKS
 
 
@@ -66,7 +66,7 @@ ANSWER_LINKS = [
 ]
 
 
-def test_the_planners_reason_for_a_jira_link_is_kept():
+def test_the_planners_reason_for_a_tracker_link_is_kept():
     result = merge(answer(SMT_58={"dependency_reasons": {"SMT-57": "Needs the formatter."}}))
     assert result["tasks"][1]["dependency_reasons"] == {"T1": "Needs the formatter."}
     assert result["jira_links"] == ANSWER_LINKS  # still not a new link
@@ -108,11 +108,11 @@ def test_bad_dependencies_are_refused():
 
 def test_done_subtasks_are_left_out_with_notes():
     with_done = {"tasks": [*ANSWER["tasks"], entry("SMT-60")]}
-    assert "SMT-60 is done in Jira" in merge(with_done)["notes"][0]
+    assert "SMT-60 is done in the tracker" in merge(with_done)["notes"][0]
     on_done = answer(SMT_59={"depends_on": ["SMT-60"], "dependency_reasons": {"SMT-60": "x"}})
     result = merge(on_done)
     assert result["tasks"][2]["depends_on"] == []
-    assert "already done in Jira" in result["notes"][0]
+    assert "already done in the tracker" in result["notes"][0]
 
 
 def test_cycles_sizes_paths_and_empty_outcomes_are_refused():

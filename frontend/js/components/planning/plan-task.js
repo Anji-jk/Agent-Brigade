@@ -34,7 +34,7 @@ Brigade.planTask = (function () {
       const reason = (task.dependency_reasons || {})[id] || "";
       const line = el("div", "", id + " (" + other.jira_key + "): " + reason + " ");
       if (ctx.newLinks.has(task.jira_key + "|" + other.jira_key)) {
-        line.append(el("span", "pl-new", ctx.approved ? "added to Jira" : "new: added to Jira on approval"));
+        line.append(el("span", "pl-new", ctx.approved ? "added to the tracker" : "new: added to the tracker on approval"));
       }
       return line;
     });

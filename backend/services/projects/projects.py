@@ -23,7 +23,7 @@ from core.db.repositories.projects import list_projects
 from core.settings import Settings, relative_docs_folder
 from pipeline.workspace.vcs.git import GitError, commit_of, repository_root, run_git
 
-KEY_CODE = re.compile(r"[A-Z][A-Z0-9_]{0,9}")  # a Jira key and a GitHub key code alike
+KEY_CODE = re.compile(r"[A-Z][A-Z0-9_]{0,9}")  # a Jira project key and a GitHub key code alike
 KEY_RULE = "start with a letter, then letters, digits or underscores, 10 characters at most"
 TRACKERS = ["jira", "github"]
 CLOUD_HOST = re.compile(r"[a-z0-9-]+\.(atlassian\.net|jira\.com)")
@@ -97,8 +97,9 @@ class ProjectService:
         if not name:
             raise PlanningServiceError("Give the project a name.")
         if not KEY_CODE.fullmatch(key):
-            such_as = "a Jira key such as SM" if jira else "a key code such as SMT"
-            raise PlanningServiceError(f"{data.tracker_key} is not {such_as}: {KEY_RULE}.")
+            raise PlanningServiceError(
+                f"{data.tracker_key} is not a key code such as SMT: {KEY_RULE}."
+            )
         if any(p.name == name for p in others):
             raise Conflict(f"A project named {name} already exists.")
         if any(p.tracker_key == key for p in others):
@@ -146,9 +147,9 @@ class ProjectService:
                 f"The tracker cannot change: this project already has work in {current}."
             )
         if row.tracker_key and key != row.tracker_key and used:
-            name = "Jira key" if tracker == "jira" else "key code"
             raise Conflict(
-                f"The {name} cannot change: this project already has work under {row.tracker_key}."
+                "The key code cannot change: this project already has work under "
+                f"{row.tracker_key}."
             )
         shared = self._base.jira_site_url
         old = row.jira_site_url or shared

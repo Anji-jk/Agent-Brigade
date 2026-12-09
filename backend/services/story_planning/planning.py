@@ -4,7 +4,7 @@ The planning itself is in pipeline.planning; this service adds what needs the da
 - every planning run is a story_runs row, named by its run id (SMT-56-20261112-a3f9);
 - Plan and Re-plan answer at once and plan in the background (planning_jobs.py); the page asks
   for the run's status, so a reload loses nothing. One planning run per story at a time;
-- Approve writes the plan's links to Jira. One approved run per story: approving another plan
+- Approve writes the plan's links to the tracker. One approved run per story: approving another plan
   of the story marks the earlier approved one superseded, in its row and in its plan.json;
 - a run left planning when Brigade stopped is marked failed at the next start (recover).
 """
@@ -100,7 +100,7 @@ class PlanningService(PlanningReads):
             key = check_story_key(key, own.jira_project_key or None)
             item = session.get(TrackerItem, key)
             if item is None or item.project_id != own.project_id or item.type != "story":
-                raise NotFound(f"{key} is not a story on the board: Sync from Jira first.")
+                raise NotFound(f"{key} is not a story on the board: Sync from the tracker first.")
             row = self._start(session, own, key, budget)
         return self._submit(PlanningJob(row.project_id, key, run_id_of(row), budget))
 

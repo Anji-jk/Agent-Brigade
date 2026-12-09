@@ -25,7 +25,7 @@ def _loops(story: Story) -> list[str]:
 
 
 def check_story(story: Story) -> list[Check]:
-    """The story and its sub-tasks, as Jira has them now."""
+    """The story and its sub-tasks, as the tracker has them now."""
     key = story.story.key
     if not story.subtasks:
         return [Check("Story", FAILED, f"{key} has sub-tasks", "It has none: nothing to plan.")]
@@ -33,9 +33,9 @@ def check_story(story: Story) -> list[Check]:
     open_items = story.open_subtasks()
     done = [item.key for item in story.subtasks if item.done]
     if not open_items:
-        detail = "Every sub-task is Done in Jira; nothing is left to do."
+        detail = "Every sub-task is Done in the tracker; nothing is left to do."
         return [*found, Check("Story", FAILED, "Some sub-tasks are still open", detail)]
-    left_out = f"Done in Jira and left out: {', '.join(done)}" if done else ""
+    left_out = f"Done in the tracker and left out: {', '.join(done)}" if done else ""
     found.append(Check("Story", OK, f"{len(open_items)} open", left_out))
 
     what = "Every open sub-task has acceptance criteria"
@@ -46,7 +46,7 @@ def check_story(story: Story) -> list[Check]:
             FAILED,
             what,
             f'Missing in {", ".join(missing)}. Add an "Acceptance criteria:" part to their '
-            "descriptions in Jira.",
+            "descriptions in the tracker.",
         )
         if missing
         else Check("Story", OK, what)
@@ -62,7 +62,7 @@ def check_story(story: Story) -> list[Check]:
         Check("Story", FAILED, what, "; ".join(reasons)) if reasons else Check("Story", OK, what)
     )
 
-    what = "Jira's blocked-by links do not loop"
+    what = "the tracker's blocked-by links do not loop"
     looping = _loops(story)
     links = sum(len(item.blocked_by) for item in open_items)
     if looping:

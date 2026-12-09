@@ -23,15 +23,15 @@ Brigade.epicList = (function () {
     const button = el("button", "rail-btn pl-rail");
     button.type = "button";
     button.setAttribute("aria-expanded", "false");
-    button.setAttribute("aria-label", "Show JIRA Projects");
+    button.setAttribute("aria-label", "Show tracker project");
     const chevron = el("span", "pl-rail-chevron");
     chevron.append(icon("chevron"));
-    button.append(chevron, el("span", "rail-label", "JIRA Projects"));
+    button.append(chevron, el("span", "rail-label", "Tracker project"));
     button.addEventListener("click", onToggle);
     return button;
   }
 
-  /** The pane: "JIRA Projects" with the space, then "Epics (n)". `fold` = { collapsed, onToggle }. */
+  /** The pane: "Tracker project" with the space, then "Epics (n)". `fold` = { collapsed, onToggle }. */
   function render(space, epics, current, onPick, fold) {
     if (fold.collapsed) return rail(fold.onToggle);
     const pane = el("div", "pl-left-inner");
@@ -41,10 +41,10 @@ Brigade.epicList = (function () {
     const hide = el("button", "icon-btn small pl-fold");
     hide.type = "button";
     hide.setAttribute("aria-expanded", "true");
-    hide.setAttribute("aria-label", "Hide JIRA Projects");
+    hide.setAttribute("aria-label", "Hide tracker project");
     hide.append(icon("chevron"));
     hide.addEventListener("click", fold.onToggle);
-    head.append(board, el("b", "pl-left-title", "JIRA Projects"), hide);
+    head.append(board, el("b", "pl-left-title", "Tracker project"), hide);
     const project = el("div", "pl-project");
     project.append(icon("folder"), el("b", "", space), el("span", "pl-count", plural(epics.length, "Epic")));
     pane.append(head, project, el("h3", "pl-subhead", "Epics (" + epics.length + ")"));

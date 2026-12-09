@@ -1,6 +1,6 @@
 """Which task of a plan is the documentation task.
 
-Planning is not changed: the orchestrator looks at the title Jira already gave the task. The
+Planning is not changed: the orchestrator looks at the title the tracker already gave the task. The
 Publisher writes every documentation sub-task as 'Documentation: ...' (the guard insists on it),
 so the title is the one signal the saved plan already carries. A hand-made sub-task titled
 differently is simply not recognised, and its story gets the fallback report instead.
@@ -23,7 +23,7 @@ def is_documentation_task(task: Mapping[str, Any]) -> bool:
 
 
 def documentation_keys(tasks: Iterable[Mapping[str, Any]]) -> list[str]:
-    """The Jira keys of the documentation tasks of a plan, in plan order."""
+    """The keys of the documentation tasks of a plan, in plan order."""
     return [
         str(task["jira_key"])
         for task in tasks

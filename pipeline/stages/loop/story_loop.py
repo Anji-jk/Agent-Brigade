@@ -70,10 +70,10 @@ class _Loop(LoopSteps):
         self.limit = max(1, settings.max_parallel)
         self.running: dict[str, tuple[Future, int]] = {}  # key -> (its worker, attempt number)
         sync = make_sync(settings, self.run_dir, run_id, self.plan, engine, tracker)
-        self.sync = BackgroundSync(sync) if sync else None  # Jira never slows the loop
+        self.sync = BackgroundSync(sync) if sync else None  # the tracker never slows the loop
 
     def push(self, finished: bool = False) -> None:
-        """Let Jira show where the build is (best effort: it never stops the build)."""
+        """Let the tracker show where the build is (best effort: it never stops the build)."""
         if self.sync:
             self.sync.update(self.result, set(self.running), finished)
 
@@ -108,7 +108,7 @@ class _Loop(LoopSteps):
         self.note("story_finished" if self.result.ok else "story_stopped", **self.result.statuses())
         self.push(finished=True)
         if self.sync:
-            self.sync.close()  # waits a little for Jira, then lets the run end
+            self.sync.close()  # waits a little for the tracker, then lets the run end
         return self.result
 
 

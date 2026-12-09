@@ -1,4 +1,4 @@
-"""Proposals and Confirm: keeping a checked plan, creating it in Jira, telling the agent after.
+"""Proposals and Confirm: keeping a checked plan, creating it in the tracker, telling the agent.
 
 The third part of PublisherService (publisher.py), which provides the settings, the database,
 the per-chat lock and the checks these use.
@@ -46,7 +46,7 @@ class PublisherConfirm:
                 record = session.get(PublishRecord, record_id)
                 if record is None:
                     raise Conflict("The proposal record no longer exists.")
-                if not result.published_anything:  # Jira is untouched: withdraw the proposal
+                if not result.published_anything:  # the tracker is untouched: withdraw the proposal
                     session.delete(record)
                     record_id = None
                 else:

@@ -1,6 +1,6 @@
-"""What Jira should show for a story run, worked out from what the loop knows. No Jira here.
+"""What the tracker should show for a story run, from what the loop knows. No tracker calls here.
 
-The rules are the table of the technical document (12.1): the database decides, Jira follows.
+The rules are the table of the technical document (12.1): the database decides, the tracker follows.
 Every comment has an id, so the mirror writes each one once however often it runs.
 """
 

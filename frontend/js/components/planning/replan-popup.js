@@ -20,7 +20,7 @@ Brigade.replanPopup = (function () {
     label.append(box);
     body.append(
       label,
-      el("p", "muted small", "The Planner makes a new plan from your idea. The plan you are reading stays open until the new one is ready. Sub-tasks cannot be added or removed here: change those in Jira."),
+      el("p", "muted small", "The Planner makes a new plan from your idea. The plan you are reading stays open until the new one is ready. Sub-tasks cannot be added or removed here: change those in the tracker."),
     );
     const popup = Brigade.popup.open({
       title: "Re-plan this story",

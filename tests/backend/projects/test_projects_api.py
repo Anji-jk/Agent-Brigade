@@ -71,7 +71,7 @@ def test_edit_keeps_the_repository_the_form_does_not_send(world):
     [
         ({"local_path": "no-such-folder"}, 400, "not a folder"),
         ({"base_branch": "nope"}, 400, "nope"),
-        ({"tracker_key": "1X"}, 400, "Jira key"),
+        ({"tracker_key": "1X"}, 400, "key code"),
         ({"docs_dir": "../x"}, 400, "inside the project"),
         ({"max_parallel": 9}, 422, "max_parallel"),
         ({"tracker_key": "SM"}, 409, "already"),
@@ -104,7 +104,7 @@ def test_the_key_and_folder_are_locked_once_there_is_a_run(world):
     give_a_run(client, made["id"], "PAY-1")
     url = f"/api/projects/{made['id']}"
     key = client.put(url, json=body(made["local_path"], tracker_key="NEW"))
-    assert key.status_code == 409 and "Jira key" in key.text
+    assert key.status_code == 409 and "key code" in key.text
     folder = client.put(url, json=body(make_repo(tmp_path / "other")))
     assert folder.status_code == 409 and "folder" in folder.text
     assert client.put(url, json=body(made["local_path"], name="Pay")).status_code == 200

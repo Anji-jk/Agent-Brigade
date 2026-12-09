@@ -163,7 +163,7 @@ class Settings(BaseSettings):
 
     @property
     def resolved_project_name(self) -> str:
-        """Name shown in the project selector: explicit name, repository, folder, Jira key."""
+        """Name shown in the project selector: explicit name, repository, folder, key code."""
         if self.project_name.strip():
             return self.project_name.strip()
         if self.repository.strip():

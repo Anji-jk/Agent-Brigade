@@ -1,8 +1,8 @@
 """What the Publisher may run, and the check every proposed plan must pass before Confirm.
 
 The agent only proposes. Its reply ends with a ```plan block (see .claude/agents/publisher.md);
-this module takes that block out and checks it against the rules and against Jira as the agent
-saw it. Only a plan that passes can be confirmed, and Confirm publishes exactly that plan.
+this module takes that block out and checks it against the rules and against the tracker as the
+agent saw it. Only a plan that passes can be confirmed, and Confirm publishes exactly that plan.
 """
 
 import json
@@ -41,7 +41,7 @@ MAX_STORIES = 15
 
 
 def parse_plan(raw: str) -> PlanCheck:
-    """The plan JSON turned into a Plan, with every rule that does not need Jira checked."""
+    """The plan JSON turned into a Plan, with every rule that does not need the tracker checked."""
     try:
         data = json.loads(raw)
     except ValueError as exc:
@@ -106,7 +106,9 @@ def check_against_jira(
     asked: frozenset[str] = frozenset(),
 ) -> list[str]:
     """Every key is real, new work is new, and each change to existing work is safe."""
-    found = [f"{k} does not exist in Jira." for k in sorted(_named_keys(plan) - set(view.by_key))]
+    found = [
+        f"{k} does not exist in the tracker." for k in sorted(_named_keys(plan) - set(view.by_key))
+    ]
     found += _unread(plan, view) + _new_story_problems(plan, view, space)
     for change in plan.updates:
         found += check_update(change, view, tracker, asked)
@@ -133,7 +135,7 @@ def check_plan(
     space: str,
     asked: frozenset[str] = frozenset(),
 ) -> PlanCheck:
-    """The full check: shape and rules first, then Jira (only if the shape is right).
+    """The full check: shape and rules first, then the tracker (only if the shape is right).
 
     `tracker`: prepares (never writes) the edits a plan makes. `asked`: the Sub-task keys the
     chat asked about in an earlier reply.

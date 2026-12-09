@@ -137,7 +137,7 @@ def test_a_story_not_on_the_board_or_a_bad_key_is_refused(tmp_path):
     app, *_ = make_world(tmp_path)
     with TestClient(app) as client:
         response = client.post("/api/stories/SMT-56/plan")  # not synced yet
-        assert response.status_code == 404 and "Sync from Jira first" in response.text
+        assert response.status_code == 404 and "Sync from the tracker first" in response.text
         assert client.post("/api/stories/OTHER-1/plan").status_code == 400
         assert client.post("/api/stories/SMT-56/plan", json={"budget": 0}).status_code == 422
         assert client.post("/api/stories/SMT-56/plan", json={"budget": -5}).status_code == 422
@@ -215,7 +215,7 @@ def test_approve_with_jira_down_keeps_the_plan_waiting(world):
     run_id = plan(client)["run_id"]
     jira.down = True
     response = client.post(f"/api/runs/{run_id}/approve")
-    assert response.status_code == 502 and "Jira stopped the approval" in response.text
+    assert response.status_code == 502 and "The tracker stopped the approval" in response.text
     assert client.get(f"/api/runs/{run_id}").json()["status"] == "waiting"
 
 

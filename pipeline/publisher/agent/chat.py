@@ -4,7 +4,7 @@
     python -m pipeline.publisher.agent.chat --session <session id> "Make it one story"
 
 A chat is one Claude session: the first message starts it, every later message continues it with
---resume. Every message goes with a copy of Jira: the whole space, or what changed since the
+--resume. Every message goes with a copy of the tracker: the whole space, or what changed since the
 copy the chat already has (`memory`); a large project goes Epic by Epic (reading.py). The
 reply may end with a plan block; it is checked by the guard against what the agent was sent.
 Saving chats, proposals and memory, knowing what Brigade planned or is building, and
@@ -63,12 +63,12 @@ class Turn:
     plan: Plan | None  # the checked plan, ready for Confirm
     problems: tuple[str, ...]  # why the plan in the reply was not accepted
     cost_usd: float | None
-    sent: dict[str, str] = field(default_factory=dict)  # the chat's memory of the Jira copy
-    basis: dict | None = None  # the Jira the plan was made from, for the check at Confirm
+    sent: dict[str, str] = field(default_factory=dict)  # the chat's memory of the tracker copy
+    basis: dict | None = None  # the tracker items the plan was made from, for the check at Confirm
     before: dict | None = None  # the existing items the plan names, for the review
     matched: bool = False  # a large project: only the picked Epics were read
     read_epics: dict[str, str] = field(default_factory=dict)  # Epic key -> why picked
-    scope: list | None = None  # the Epics read, for the review; None: all of Jira
+    scope: list | None = None  # the Epics read, for the review; None: all of the tracker
 
 
 class PublisherChat:
@@ -99,7 +99,7 @@ class PublisherChat:
     ) -> Turn:
         """Send a message. No session id starts a new chat; a session id continues that one.
 
-        `memory`: what the chat already has of Jira; None sends the full copy. `asked`: the
+        `memory`: what the chat already has of the tracker; None sends the full copy. `asked`: the
         Sub-task keys asked about in earlier replies. `matched`, `read_epics`: whether the
         chat reads Epic by Epic, and the Epics it has read."""
         message = message.strip()
@@ -109,7 +109,7 @@ class PublisherChat:
             raise ChatError(f"The message is longer than {MAX_MESSAGE_CHARS} characters.")
         space = self._settings.jira_project_key
         if not space:
-            raise ChatError("This project has no Jira key: set it on the Projects page.")
+            raise ChatError("This project has no key code: set it on the Projects page.")
 
         tracker = self._tracker_factory(self._settings)
         try:

@@ -1,6 +1,6 @@
-"""The story loop's link to Jira: after each step, make the board show where the build is.
+"""The story loop's link to the tracker: after each step, make the board show where the build is.
 
-update() never raises and never waits long: a Jira that is down, slow or refusing costs the
+update() never raises and never waits long: a tracker that is down, slow or refusing costs the
 build nothing, and the next update catches the board up.
 """
 
@@ -41,7 +41,7 @@ class StorySync:
         self.last: dict[str, Wanted] | None = None
 
     def epic_key(self) -> str | None:
-        """The epic above the story (the story's parent in Jira), looked up once."""
+        """The epic above the story (the story's parent in the tracker), looked up once."""
         if not self.epic_looked_up:
             try:
                 story = self.tracker.get_item(self.story_key)
@@ -71,7 +71,7 @@ class StorySync:
             problems = mirror(self.tracker, self.names, self.space, wanted, self.journal)
             self.last = None if problems else wanted  # a problem is tried again next time
             return problems
-        except Exception as exc:  # noqa: BLE001 - Jira trouble must never stop a build
+        except Exception as exc:  # noqa: BLE001 - tracker trouble must never stop a build
             text = f"{type(exc).__name__}: {exc}"
             self.journal.log(self.story_key, "update", False, text)
             return [text]
@@ -85,7 +85,7 @@ def make_sync(
     engine: Engine,
     tracker: Tracker | None = None,
 ) -> StorySync | None:
-    """The sync for this run, or None when it is switched off or Jira is not set up."""
+    """The sync for this run, or None when it is switched off or the tracker is not set up."""
     if not settings.jira_sync:
         return None
     try:

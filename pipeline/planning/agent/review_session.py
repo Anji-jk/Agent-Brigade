@@ -78,7 +78,7 @@ def review_prompt(
         "",
         *story_block(story),
         "",
-        "## Open sub-tasks, in Jira's order",
+        "## Open sub-tasks, in the tracker's order",
         "",
         subtask_blocks(story),
         "",

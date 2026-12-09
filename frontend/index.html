@@ -154,8 +154,8 @@
                 <label class="pj-field" data-for="github"><span>Repository <i class="pj-need">*</i></span>
                   <span class="pj-box"><svg class="icon"><use href="#i-branch" /></svg><input id="pj-repository" type="text" placeholder="owner/name" autocomplete="off" /></span>
                 </label>
-                <label class="pj-field"><span id="pj-key-label">Jira key</span>
-                  <span class="pj-box"><svg class="icon"><use href="#i-diamond" /></svg><input id="pj-tracker_key" type="text" placeholder="Enter Jira key (e.g. SM)" autocomplete="off" /></span>
+                <label class="pj-field"><span id="pj-key-label">Key code</span>
+                  <span class="pj-box"><svg class="icon"><use href="#i-diamond" /></svg><input id="pj-tracker_key" type="text" placeholder="Key code, e.g. SMT" autocomplete="off" /></span>
                 </label>
                 <label class="pj-field" data-for="jira"><span>Update Jira during builds</span>
                   <span class="pj-switch"><input id="pj-jira_sync" type="checkbox" role="switch" /><i></i><b id="pj-sync-word">Yes</b></span>
@@ -255,7 +255,7 @@
             <p id="notice" class="notice" hidden></p>
 
             <div class="thread" id="thread" aria-live="polite">
-              <p class="empty" id="thread-empty">Tell the Publisher what you want to build, or attach a requirement document. It proposes changes to existing stories, and new stories only for unrelated work. Nothing changes in Jira until you confirm.</p>
+              <p class="empty" id="thread-empty">Tell the Publisher what you want to build, or attach a requirement document. It proposes changes to existing stories, and new stories only for unrelated work. Nothing changes in the tracker until you confirm.</p>
             </div>
 
             <div class="attached" id="attached" hidden></div>
@@ -278,11 +278,11 @@
           <header class="pl-head">
             <div class="page-head">
               <h1>Planning</h1>
-              <p>View JIRA work items and create an execution plan for each story.</p>
+              <p>View the tracker's work items and create an execution plan for each story.</p>
             </div>
             <div class="pl-tools">
               <div class="pl-sync">
-                <button type="button" id="plan-sync" class="btn btn-outline"><svg class="icon"><use href="#i-refresh" /></svg>Sync from JIRA</button>
+                <button type="button" id="plan-sync" class="btn btn-outline"><svg class="icon"><use href="#i-refresh" /></svg>Sync from tracker</button>
                 <span id="plan-synced" class="muted small">Last synced: never</span>
               </div>
               <label class="project-pick">

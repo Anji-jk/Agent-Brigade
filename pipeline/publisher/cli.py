@@ -1,4 +1,4 @@
-"""The Publisher agent's only tool: read-only Jira lookups in the project's space.
+"""The Publisher agent's only tool: read-only tracker lookups in the project's space.
 
     python -m pipeline.publisher.cli epics
     python -m pipeline.publisher.cli epic --key SMT-4
@@ -131,7 +131,7 @@ def run(
     settings: Settings | None = None,
     tracker_factory: TrackerFactory = tracker_for,
 ) -> tuple[int, dict[str, Any]]:
-    """Exit code and the JSON to print: 0 ok, 1 Jira or setup problem, 2 refused."""
+    """Exit code and the JSON to print: 0 ok, 1 tracker or setup problem, 2 refused."""
     try:
         args = parse(argv)
     except UsageError as exc:
@@ -149,7 +149,7 @@ def run(
     if not space:
         return 1, {
             "ok": False,
-            "error": "This project has no Jira key: set it on the Projects page.",
+            "error": "This project has no key code: set it on the Projects page.",
         }
 
     try:

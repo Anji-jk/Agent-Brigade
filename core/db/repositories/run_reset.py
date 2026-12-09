@@ -3,7 +3,7 @@
 The story loop trusts these rows: a task whose newest attempt is Done is merged from its saved
 commit, with no agent. That is right for resuming, and wrong after the run's branches were thrown
 away to start over, so a restart must remove them. The run's own row stays, with its status, and
-so do the Jira items and every other run.
+so do the tracker items and every other run.
 """
 
 from typing import cast

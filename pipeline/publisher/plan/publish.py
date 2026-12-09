@@ -1,10 +1,10 @@
-"""Confirm: publish the checked plan to Jira, then read everything back. No database here.
+"""Confirm: publish the checked plan to the tracker, then read everything back. No database here.
 
     python -m pipeline.publisher.plan.publish --session <session id>              (dry run)
     python -m pipeline.publisher.plan.publish --session <session id> --epic SMT-7 --yes
 
-Only a plan that passed the guard is published, and only exactly that plan. Jira is read again
-first: if it is no longer what the plan was made from, nothing is written (stale.py). The
+Only a plan that passed the guard is published, and only exactly that plan. The tracker is read
+again first: if it is no longer what the plan was made from, nothing is written (stale.py). The
 writes and what they report are in writer.py. Saving the result as a publish record and telling
 the agent on its next turn are the backend service's job; `created_note` gives the text.
 
@@ -67,7 +67,9 @@ def publish(
         view = view_of(tracker.read_backlog(), facts)
         reason = out_of_date(basis, view)
         if reason:
-            return _refused(f"{reason} Ask the Publisher again to plan from what Jira has now.")
+            return _refused(
+                f"{reason} Ask the Publisher again to plan from what the tracker has now."
+            )
         problems = check_against_jira(plan, view, tracker, space, asked)
         if problems:
             return _refused(" ".join(problems))
@@ -127,7 +129,7 @@ def _create(plan: Plan) -> int:
     for problem in result.mismatches:
         print(f"Check: {problem}", file=sys.stderr)
     if result.ok:
-        print(f"All {len(result.created)} items read back from Jira as planned.")
+        print(f"All {len(result.created)} items read back from the tracker as planned.")
     return 0 if result.ok else 1
 
 
@@ -145,7 +147,7 @@ def main(argv: list[str] | None = None) -> int:
         plan = _with_epic(plan, args.epic.upper())
     _show(plan)
     if not args.yes:
-        print("\nDry run: nothing created. Add --yes to create these in Jira.")
+        print("\nDry run: nothing created. Add --yes to create these in the tracker.")
         return 0
     try:
         return _create(plan)

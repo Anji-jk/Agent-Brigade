@@ -1,4 +1,4 @@
-"""One change to an existing Story, checked against Jira as the Publisher saw it."""
+"""One change to an existing Story, checked against the tracker as the Publisher saw it."""
 
 from core.trackers.contract import Tracker
 from core.trackers.criteria import acceptance_criteria
@@ -114,7 +114,7 @@ def check_update(
 ) -> list[str]:
     story = view.by_key.get(update.story)
     if story is None:
-        return [f"{update.story} does not exist in Jira."]
+        return [f"{update.story} does not exist in the tracker."]
     if story.kind != "story":
         return [f"{update.story} is a {story.kind}, not a story."]
     if story.key in view.busy:

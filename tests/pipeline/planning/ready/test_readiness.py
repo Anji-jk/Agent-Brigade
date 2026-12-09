@@ -60,7 +60,7 @@ def test_all_done_fails():
 
 def test_done_subtasks_are_left_out_and_not_checked():
     found = r.check_story(story(item("SMT-11", criteria=None, done=True), item("SMT-12")))
-    assert found[1].detail == "Done in Jira and left out: SMT-11"
+    assert found[1].detail == "Done in the tracker and left out: SMT-11"
     assert all(c.status == r.OK for c in found)
 
 

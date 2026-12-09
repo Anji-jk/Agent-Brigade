@@ -1,6 +1,7 @@
 """The Publisher use cases: chats, proposals, Confirm and Previous Chats.
 
-The agent work (running the Publisher, checking its plan, creating in Jira, reading a transcript)
+The agent work (running the Publisher, checking its plan, creating in the tracker, reading a
+transcript)
 is in pipeline.publisher. This service adds what needs the database:
 - a chat is a chat_sessions row, shown as PUB-1, holding Claude's session id;
 - a checked plan is a publish_records row without confirmed_at: the proposal Confirm creates.
@@ -8,8 +9,8 @@ is in pipeline.publisher. This service adds what needs the database:
 - Confirm stores the confirm time, every publish step and the created keys (in creation order:
   the new Sub-tasks of each update, then each new Story and its Sub-tasks), and the agent is told
   what was published before the user's next message. An open question blocks Confirm;
-- each message goes with a copy of Jira, full or changes only, from what chat_memory.py says the
-  chat already has, and with what Brigade knows is planned or being built (work_facts.py);
+- each message goes with a copy of the tracker, full or changes only, from what chat_memory.py
+  says the chat already has, and with what Brigade knows is planned or being built (work_facts.py);
 - one message or Confirm at a time per chat, because a Claude session cannot take two at once;
 - attached documents: their text goes into the message (pipeline.publisher.agent.attachments) and
 the original files are kept in <BRIGADE_DATA_DIR>/uploads/PUB-000001/, after the agent answered.

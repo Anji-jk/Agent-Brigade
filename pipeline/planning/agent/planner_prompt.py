@@ -1,10 +1,10 @@
 """The message the Planner receives: the story and the project, as data.
 
 Every rule the Planner follows is in .claude/agents/planner.md. This module only puts facts
-into one message: where the project is, the story, its sub-tasks with their Jira links and
+into one message: where the project is, the story, its sub-tasks with their tracker links and
 numbered acceptance criteria, and the tracked file list. For a re-plan it also holds the
 previous plan with its report and review, and the changes a person asked for. Nothing is cut
-short. The Planner gets no Jira tool and no credentials, only this text.
+short. The Planner gets no tracker tool and no credentials, only this text.
 """
 
 import json
@@ -45,7 +45,7 @@ def _subtask(item: WorkItem) -> str:
         [
             f"### {item.key}  {item.summary}",
             f"Status: {item.status} | Priority: {item.priority or 'none'} | Labels: {labels}",
-            f"Blocked by in Jira: {', '.join(item.blocked_by) or 'nothing'}",
+            f"Blocked by in the tracker: {', '.join(item.blocked_by) or 'nothing'}",
             "",
             _said(item.description),
             *_numbered(item),
@@ -54,7 +54,7 @@ def _subtask(item: WorkItem) -> str:
 
 
 def subtask_blocks(story: Story) -> str:
-    """Every open sub-task as the agents read it, in Jira's order."""
+    """Every open sub-task as the agents read it, in the tracker's order."""
     return "\n\n".join(_subtask(item) for item in story.open_subtasks())
 
 
@@ -138,11 +138,11 @@ def planner_prompt(
         "",
         *story_block(story),
         "",
-        "## Open sub-tasks, in Jira's order",
+        "## Open sub-tasks, in the tracker's order",
         "",
         subtask_blocks(story),
         "",
-        "## Done in Jira (context only, not planned)",
+        "## Done in the tracker (context only, not planned)",
         "\n".join(done) or "(none)",
     ]
     if previous:

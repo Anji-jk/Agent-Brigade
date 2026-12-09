@@ -1,4 +1,4 @@
-"""What one Publisher turn is given of Jira: all of it, or the Epics it picks.
+"""What one Publisher turn is given of the tracker: all of it, or the Epics it picks.
 
 In a large project the agent first gets the Epic list, answers with an ```epics block, and is
 sent those Epics whole. Nothing is ever cut to fit: over the limit, the turn stops.
@@ -17,7 +17,7 @@ _SETTING = "BRIGADE_PUBLISHER_JIRA_MAX_CHARS in .env"
 
 
 class ChatError(Exception):
-    """The message cannot be sent (empty, too long, settings missing, Jira too big)."""
+    """The message cannot be sent (empty, too long, settings missing, the tracker too big)."""
 
 
 class Reading:
@@ -36,7 +36,7 @@ class Reading:
         self.matched = was_matched or mode == "matched_epics" or self._whole_size() > limit
         epics = {i.key for i in view.items if i.kind == "epic"}
         self.read = {k: v for k, v in read.items() if k in epics} if self.matched else {}
-        # A chat that had the whole of Jira and now reads Epics starts its memory again.
+        # A chat that had the whole of the tracker and now reads Epics starts its memory again.
         self.sent = None if self.matched and not was_matched else memory
 
     def _whole_size(self) -> int:
@@ -57,7 +57,7 @@ class Reading:
     def _too_big(self, size: int) -> str:
         over = f"{size} characters, over the limit of {self.limit} ({_SETTING})"
         if not self.matched:
-            return f"The copy of Jira is {over}. Nothing was sent."
+            return f"The copy of the tracker is {over}. Nothing was sent."
         if not self.read:
             return f"The list of Epics alone is {over}. Nothing was sent."
         picked = ", ".join(sorted(self.read))
@@ -69,7 +69,7 @@ class Reading:
     def answer(self, requested: Mapping[str, str]) -> str:
         """The reply to an ```epics block: the new Epics whole, or why there are none."""
         epics = {i.key for i in self.view.items if i.kind == "epic"}
-        notes = [f"{k} is not an Epic in Jira." for k in sorted(set(requested) - epics)]
+        notes = [f"{k} is not an Epic in the tracker." for k in sorted(set(requested) - epics)]
         new = {k: v for k, v in requested.items() if k in epics and k not in self.read}
         if not new:
             notes = notes or ["Every Epic you asked for has already been sent whole."]
@@ -89,7 +89,7 @@ class Reading:
         return replace(self.view, readable=readable_keys(self.view.items, self.read))
 
     def scope(self) -> list[dict[str, str]] | None:
-        """The Epics read, for the person reviewing the plan; None when all of Jira was."""
+        """The Epics read, for the person reviewing the plan; None when all of the tracker was."""
         if not self.matched:
             return None
         titles = {i.key: i.summary for i in self.view.items}

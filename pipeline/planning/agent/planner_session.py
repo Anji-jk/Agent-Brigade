@@ -59,7 +59,7 @@ def checked_answer(
     opened: set[str],
     objections: tuple[dict[str, Any], ...] | list[dict[str, Any]] = (),
 ) -> dict[str, Any]:
-    """The answer joined to Jira's fields, with its commands, report and responses checked.
+    """The answer joined to the tracker's fields, with its commands, report and responses checked.
 
     Everything is checked before anything is refused, so the Planner is told every problem in
     one message.

@@ -118,7 +118,7 @@ def load_plan(project_root: Path, run_id: str) -> dict[str, Any]:
 def save_approval(project_root: Path, run_id: str, approval: dict[str, Any]) -> dict[str, Any]:
     """Replace the plan's ``approval`` block; every other part of plan.json stays as it is.
 
-    Approve calls this after each Jira link it writes, so a stop half-way keeps what was done.
+    Approve calls this after each tracker link it writes, so a stop half-way keeps what was done.
     """
     load_plan(project_root, run_id)  # the same checks as reading it
     path = plan_path(project_root, run_id)

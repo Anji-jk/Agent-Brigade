@@ -39,7 +39,7 @@ class Bubble:
     timestamp: str | None = None
     plan: str | None = None  # the raw plan block of this answer, if it had one
     files: tuple[str, ...] = ()  # stored names of documents attached to a user message
-    seen: Seen = field(default_factory=dict, compare=False)  # Jira as sent, for a plan
+    seen: Seen = field(default_factory=dict, compare=False)  # the tracker as sent, for a plan
 
 
 def project_folder_name(cwd: Path | str) -> str:
@@ -115,7 +115,7 @@ class _Builder:
         self._answer: list[str] = []
         self._answer_time: str | None = None
         self._replaces_last = False  # the next answer replaces the last (after a fix request)
-        self._seen: Seen = {}  # what the Jira copies sent so far say
+        self._seen: Seen = {}  # what the tracker copies sent so far say
 
     def user(self, record: dict, content: object) -> None:
         if record.get("isMeta") or record.get("isCompactSummary") or _is_tool_result(content):
@@ -177,7 +177,7 @@ def parse_transcript(lines: list[str]) -> list[Bubble]:
 
 
 def compactions(path: Path) -> int:
-    """How often Claude Code has shortened this chat. After each time, the copy of Jira the
+    """How often Claude Code has shortened this chat. After each time, the tracker copy the
     chat held may be gone, so a full one is sent again."""
     lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
     return sum(

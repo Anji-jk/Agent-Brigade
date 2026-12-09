@@ -1,7 +1,7 @@
 """What Brigade knows about work already planned or being built, for the Publisher.
 
-Jira cannot say that a To Do Sub-task is in a plan. Brigade's database can, and so can the plan
-files in the project, which also cover plans made from the command line. Whatever cannot be
+The tracker cannot say that a To Do Sub-task is in a plan. Brigade's database can, and so can the
+plan files in the project, which also cover plans made from the command line. Whatever cannot be
 read counts against editing: its whole Story is protected, so the user is asked first.
 """
 

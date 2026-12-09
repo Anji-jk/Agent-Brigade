@@ -1,4 +1,4 @@
-"""What a Publisher chat already has of Jira, kept beside Brigade's data.
+"""What a Publisher chat already has of the tracker, kept beside Brigade's data.
 
 `sent`: a fingerprint per item of the copy the chat was sent. `asked`: the Sub-task keys the
 Publisher has asked the user about. `compactions`: how often Claude Code had shortened the chat

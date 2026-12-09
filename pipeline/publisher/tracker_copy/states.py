@@ -4,7 +4,7 @@ unstarted: nobody has planned or started it, so the Publisher may propose new te
 protected: planned or started and not Done, so the Publisher must ask the user first.
 done: never edited; a change becomes a new Sub-task.
 
-Jira alone says done. "Planned or started" also uses what Brigade knows from its database and
+The tracker alone says done. "Planned or started" also uses what Brigade knows from its database and
 plan files; those facts come from the caller, because nothing here reads a database.
 """
 
@@ -23,7 +23,7 @@ class Facts:
     busy_stories: frozenset[str] = frozenset()  # being planned or built: do not change
 
 
-NO_FACTS = Facts()  # Jira alone: nothing known to be planned or built
+NO_FACTS = Facts()  # the tracker alone: nothing known to be planned or built
 
 
 def _state(item: BacklogItem, facts: Facts) -> str:

@@ -27,7 +27,7 @@ def kind_of(issue_type: dict) -> str:
 @dataclass(frozen=True)
 class Issue:
     key: str
-    kind: str  # the Jira work type as epic | story | sub-task (the projects schema's `type`)
+    kind: str  # the work type as epic | story | sub-task (the projects schema's `type`)
     summary: str
     description: str = ""
     status: str | None = None
@@ -78,11 +78,11 @@ class WorkItem:
     """A story or sub-task with what planning needs: text, criteria and links."""
 
     key: str
-    type: str  # Jira's own type name (Story, Subtask, Task...)
+    type: str  # the tracker's own type name (Story, Subtask, Task...)
     summary: str
     description: str
     status: str
-    done: bool  # Jira's status category is Done
+    done: bool  # the tracker says the item is done
     labels: tuple[str, ...]
     priority: str | None
     url: str

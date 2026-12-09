@@ -1,7 +1,7 @@
 """A proposal as it is stored, shown and confirmed.
 
 A proposal is the checked plan plus `before` (the existing items it names, as the user must
-see them), `scope` (a large project's Epics read, else None) and `basis` (the Jira it was
+see them), `scope` (a large project's Epics read, else None) and `basis` (the tracker items it was
 made from). After Confirm it also holds `result`, every publish step and how it ended. The
 page never needs `basis`.
 """
@@ -39,7 +39,7 @@ def plan_key(plan: Plan) -> str:
 
 def replayed(raw: str | None, shown_items: dict[str, dict], seen: Seen) -> dict | None:
     """A plan block from the transcript, with what it showed of existing work at the time:
-    as Brigade saved it, or, for older chats, read back from the Jira copies sent."""
+    as Brigade saved it, or, for older chats, read back from the tracker copies sent."""
     try:
         data = json.loads(raw) if raw else None
     except ValueError:

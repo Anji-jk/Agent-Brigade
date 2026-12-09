@@ -1,7 +1,7 @@
-"""The Jira-owned half of a story plan: one task per open sub-task, copied from Jira.
+"""The tracker-owned half of a story plan: one task per open sub-task, copied from the tracker.
 
 Code builds this before the planner starts, so the planner never sees or changes the title,
-description or acceptance criteria. Nothing here reads or writes Jira, Git or files.
+description or acceptance criteria. Nothing here reads or writes the tracker, Git or files.
 """
 
 import re
@@ -14,7 +14,7 @@ _BULLET = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s*)?")
 
 
 def criteria_list(text: str | None) -> list[str]:
-    """Jira's acceptance criteria, one per line, list markers removed and the words kept."""
+    """The tracker's acceptance criteria, one per line, list markers removed and the words kept."""
     found = []
     for line in (text or "").splitlines():
         line = _BULLET.sub("", line).strip()
@@ -30,14 +30,14 @@ def _cut(text: str, limit: int) -> str:
 
 
 def jira_tasks(story: Story) -> list[dict[str, Any]]:
-    """The Jira-owned part of each task, made before the planner is started."""
+    """The tracker-owned part of each task, made before the planner is started."""
     items = story.open_subtasks()
     if not items:
         raise PlanValidationError(f"{story.story.key} has no open sub-tasks to plan.")
     missing = [item.key for item in items if not criteria_list(item.acceptance_criteria)]
     if missing:
         raise PlanValidationError(
-            "No acceptance criteria in " + ", ".join(missing) + ". Add them in Jira; "
+            "No acceptance criteria in " + ", ".join(missing) + ". Add them in the tracker; "
             "the planner was not started."
         )
     if len(items) > MAX_TASKS:

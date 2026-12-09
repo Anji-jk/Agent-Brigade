@@ -10,7 +10,7 @@ from pipeline.publisher.agent.transcript import compactions
 
 
 def before_turn(data_dir: Path, chat_id: int, transcript: Path | None) -> chat_memory.Memory:
-    """What the chat has of Jira. Once Claude Code has shortened the chat since it was saved,
+    """What the chat has of the tracker. Once Claude Code has shortened the chat since it was saved,
     the copy may be gone, so what was sent is forgotten; the Epics read are kept."""
     memory = chat_memory.load(data_dir, chat_id)
     count = compactions(transcript) if transcript is not None else 0

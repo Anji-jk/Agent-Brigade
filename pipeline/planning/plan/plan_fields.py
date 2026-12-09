@@ -16,7 +16,7 @@ MAX_TEXT = 4000
 MAX_LIST_ITEMS = 30
 MAX_ITEM = 500
 TASK_ID_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,31}")
-# A Jira work item's key, such as SMT-56.
+# A tracker work item's key, such as SMT-56.
 JIRA_ISSUE_KEY = re.compile(r"[A-Z][A-Z0-9_]{0,9}-[1-9][0-9]{0,9}")
 
 

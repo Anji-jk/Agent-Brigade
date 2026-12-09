@@ -1,4 +1,4 @@
-"""Read back the Jira copies a chat was sent (snapshot.py writes them).
+"""Read back the tracker copies a chat was sent (snapshot.py writes them).
 
 A chat from before Brigade saved what each plan showed still holds every copy in its Claude
 transcript, so a reopened plan can show the titles, statuses and Stories it showed live.
@@ -7,11 +7,11 @@ transcript, so a reopened plan can show the titles, statuses and Stories it show
 import re
 from typing import Any
 
-from pipeline.publisher.tracker_copy.snapshot import JIRA_END, JIRA_START
+from pipeline.publisher.tracker_copy.snapshot import COPY_END, COPY_START
 from pipeline.publisher.tracker_copy.states import PROTECTED
 
 Seen = dict[str, dict[str, Any]]
-_REMOVED = "Removed from Jira: "
+_REMOVED = "Removed from the tracker: "
 
 
 def _item(block: str) -> tuple[str, dict[str, Any]]:
@@ -31,14 +31,14 @@ def _item(block: str) -> tuple[str, dict[str, Any]]:
 
 
 def read_copy(message: str, seen: Seen) -> None:
-    """Add what the message's Jira copy says to `seen`, replacing and removing as it does."""
-    start = message.find(JIRA_START)
+    """Add what the message's tracker copy says to `seen`, replacing and removing as it does."""
+    start = message.find(COPY_START)
     if start < 0:
         return
-    end = message.find(JIRA_END, start)
+    end = message.find(COPY_END, start)
     body = message[start : end if end >= 0 else len(message)]
     # Every description line starts with "|", so a block can only begin where Brigade began it.
-    for part in re.split(r"\n\n(?=### |Removed from Jira: )", body)[1:]:
+    for part in re.split(r"\n\n(?=### |Removed from the tracker: )", body)[1:]:
         if part.startswith(_REMOVED):
             for key in part[len(_REMOVED) :].strip().split(", "):
                 seen.pop(key, None)

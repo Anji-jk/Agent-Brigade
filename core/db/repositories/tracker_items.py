@@ -1,8 +1,8 @@
 """Queries for tracker_items: the local copy of one project's board.
 
-Sync replaces a project's rows with what Jira has now. An item that left Jira is deleted, unless
-a story run or a sub-task row points at it: then it stays, marked REMOVED_STATUS, so the run's
-history still has its title.
+Sync replaces a project's rows with what the tracker has now. An item that left the tracker is
+deleted, unless a story run or a sub-task row points at it: then it stays, marked
+REMOVED_STATUS, so the run's history still has its title.
 """
 
 from dataclasses import dataclass
@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from core.db.models import StoryRun, SubTask, TrackerItem
 
 KINDS = ("epic", "story", "sub-task")  # parents before children
-REMOVED_STATUS = "Removed in Jira"
+REMOVED_STATUS = "Removed from the tracker"
 
 
 @dataclass(frozen=True)
@@ -32,7 +32,7 @@ class SyncCounts:
     updated: int = 0
     unchanged: int = 0
     removed: int = 0
-    kept: int = 0  # gone from Jira but used by a run, so kept and marked
+    kept: int = 0  # gone from the tracker but used by a run, so kept and marked
 
     def describe(self) -> str:
         text = (
@@ -61,7 +61,7 @@ def _used_by_runs(session: Session, keys: set[str]) -> set[str]:
 def replace_board(
     session: Session, project_id: int, items: list[BoardItem], now: datetime
 ) -> SyncCounts:
-    """Make the project's rows match `items`, Jira's board as it is now."""
+    """Make the project's rows match `items`, the tracker's board as it is now."""
     present = {item.key: item for item in items}
     rows = {
         row.key: row

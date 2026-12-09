@@ -2,7 +2,7 @@
 
 A planning run takes minutes, so the request that starts it only makes the story_runs row
 (status planning) and hands a PlanningJob to an executor. run_job then reads the story from
-Jira, plans it (pipeline.planning) and writes the outcome on the row: waiting, with the plan
+the tracker, plans it (pipeline.planning) and writes the outcome on the row: waiting, with the plan
 file, branch and cost; or failed, with the reason. A re-plan that succeeds also marks the row
 it came from superseded. Nothing here raises: every stop ends as a failed row.
 """
@@ -114,7 +114,7 @@ def run_job(job: PlanningJob, context: JobContext) -> None:
     except PlanningError as exc:
         error = str(exc)
     except TrackerError as exc:
-        error = f"Could not read {job.story_key} from Jira: {exc}"
+        error = f"Could not read {job.story_key} from the tracker: {exc}"
     except Exception as exc:  # a worker thread has no one to raise to: keep it on the row
         log.exception("Planning run %s stopped unexpectedly", job.run_id)
         error = f"Planning stopped unexpectedly: {type(exc).__name__}: {exc}"

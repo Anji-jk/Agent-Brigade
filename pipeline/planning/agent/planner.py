@@ -1,10 +1,10 @@
-"""Plan one Jira story with the read-only Planner agent and save the checked plan.
+"""Plan one story with the read-only Planner agent and save the checked plan.
 
     readiness checks -> Planner -> code checks -> Plan Reviewer -> plan.json
 
 Both agents only read the project (Read, Grep, Glob). The loop between them is in
 review_loop.py. A plan may carry a budget for the whole story (planning and building), and a
-re-plan (replan.py) passes the previous plan and the changes a person asked for. No Jira,
+re-plan (replan.py) passes the previous plan and the changes a person asked for. No tracker call,
 database or Git write happens here: the branch agent/<run_id> is only named.
 """
 

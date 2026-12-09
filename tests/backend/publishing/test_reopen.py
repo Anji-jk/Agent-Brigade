@@ -34,6 +34,6 @@ def test_a_chat_without_saved_views_gets_its_titles_from_the_jira_copies(world):
 
     opened = client.get(f"/api/publisher/sessions/{chat}").json()
 
-    before = opened["bubbles"][1]["plan"]["before"]  # read back from the Jira copy
+    before = opened["bubbles"][1]["plan"]["before"]  # read back from the tracker copy
     assert before["SMT-10"]["summary"] == "Course waiting list"
     assert before["SMT-12"]["parent"] == "SMT-10"

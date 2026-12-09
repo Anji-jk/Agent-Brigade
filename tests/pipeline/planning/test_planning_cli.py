@@ -125,4 +125,4 @@ def test_approve_with_nothing_to_write_says_so(tmp_path, monkeypatch, capsys):
     board = jira_board().block("SMT-59", "SMT-58")
     monkeypatch.setattr(cli, "tracker_for", lambda _s: board.tracker())
     assert cli.main(["approve", result.run_id]) == 0
-    assert "  already in Jira: SMT-59 is blocked by SMT-58" in capsys.readouterr().out
+    assert "  already in the tracker: SMT-59 is blocked by SMT-58" in capsys.readouterr().out

@@ -1,4 +1,4 @@
-"""Large projects: which part of Jira the Publisher reads once it has picked Epics.
+"""Large projects: which part of the tracker the Publisher reads once it has picked Epics.
 
 Every Epic is listed, with a shortened description, so the agent can pick. Under a picked Epic
 the Epic, its Stories and their Sub-tasks are given whole. Stories without an Epic are not
@@ -43,7 +43,8 @@ def header(read: Collection[str]) -> str:
     """What the first copy of a large project says it holds."""
     picked = ", ".join(sorted(read)) or "none yet"
     return (
-        "LARGE PROJECT: Jira does not fit in one copy. Below is every Epic, with a shortened "
-        "description unless you were sent it whole. Stories and Sub-tasks are shown only under "
+        "LARGE PROJECT: the tracker does not fit in one copy. Below is every Epic, with a "
+        "shortened description unless you were sent it whole. Stories and Sub-tasks are shown "
+        "only under "
         f"the Epics sent whole: {picked}."
     )

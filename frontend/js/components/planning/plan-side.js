@@ -55,7 +55,7 @@ Brigade.planSide = (function () {
     const bar = el("footer", "pl-approve");
     if (run.status === "approved") {
       const count = (approval.written || []).length + (approval.already_in_jira || []).length;
-      bar.append(icon("ok"), el("b", "", "Approved " + when(approval.approved_at)), el("span", "muted small", Brigade.planView.plural(count, "blocked-by link") + " in Jira."));
+      bar.append(icon("ok"), el("b", "", "Approved " + when(approval.approved_at)), el("span", "muted small", Brigade.planView.plural(count, "blocked-by link") + " in the tracker."));
       return bar;
     }
     if (run.status !== "waiting") return null;
@@ -73,7 +73,7 @@ Brigade.planSide = (function () {
     approve.addEventListener("click", handlers.onApprove);
     const ask = el("div", "pl-ask");
     ask.append(el("b", "", "Do you approve this plan?"));
-    if (links) ask.append(el("span", "muted small", "Approve adds " + Brigade.planView.plural(links, "blocked-by link") + " in Jira."));
+    if (links) ask.append(el("span", "muted small", "Approve adds " + Brigade.planView.plural(links, "blocked-by link") + " in the tracker."));
     bar.append(icon("bot"), ask, replan, approve);
     return bar;
   }

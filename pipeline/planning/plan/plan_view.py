@@ -17,7 +17,9 @@ def _task_lines(task: dict[str, Any], by_id: dict[str, dict], new_links: set) ->
         other = by_id[blocker]["jira_key"]
         reason = task.get("dependency_reasons", {}).get(blocker, "")
         new = (
-            " [new: added to Jira after approval]" if (task["jira_key"], other) in new_links else ""
+            " [new: added to the tracker after approval]"
+            if (task["jira_key"], other) in new_links
+            else ""
         )
         lines.append(f"      Needs:   {blocker} ({other}): {reason}{new}")
     parallel = "parallel-safe" if task["parallel_safe"] else "one at a time"
@@ -107,16 +109,16 @@ def _footer(record: dict[str, Any], path: object) -> list[str]:
     lines = []
     if record.get("skipped_subtasks"):
         lines.append(
-            "\nLeft out, done in Jira: "
+            "\nLeft out, done in the tracker: "
             + ", ".join(f"{item['key']} ({item['status']})" for item in record["skipped_subtasks"])
         )
     if record.get("orchestrator_notes"):
         lines.append("\nWhat Brigade changed in the Planner's answer:")
         lines += [f"  - {note}" for note in record["orchestrator_notes"]]
     links = approval.get("jira_links") or []
-    lines.append(f"\nJira changes after approval ({len(links)}):")
+    lines.append(f"\nTracker changes after approval ({len(links)}):")
     lines += [f"  + {link['subtask']} is blocked by {link['blocked_by']}" for link in links] or [
-        "  none: every dependency is already a Jira link"
+        "  none: every dependency is already a tracker link"
     ]
     if approval.get("status") == APPROVED:
         status = f"approved {approval.get('approved_at', '')}".strip()
@@ -142,13 +144,13 @@ def _footer(record: dict[str, Any], path: object) -> list[str]:
 
 
 def format_plan(record: dict[str, Any], path: object) -> str:
-    """The plan for review: header, each task in Jira's order, then what Approve would do."""
+    """The plan for review: header, each task in the tracker's order, then what Approve would do."""
     tasks = record["tasks"]
     by_id = {task["id"]: task for task in tasks}
     links = (record.get("approval") or {}).get("jira_links") or []
     new_links = {(link["subtask"], link["blocked_by"]) for link in links}
     lines = _header(record) + header_lines(record)
-    lines.append(f"\nTasks ({len(tasks)}), in Jira's order:")
+    lines.append(f"\nTasks ({len(tasks)}), in the tracker's order:")
     for task in tasks:
         lines += _task_lines(task, by_id, new_links) + task_lines(record, task)
     lines += _footer(record, path)
