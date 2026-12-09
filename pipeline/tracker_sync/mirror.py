@@ -91,7 +91,9 @@ class _Mirror:
             self.problems.append(f"{key} was not found in the tracker, so it was left alone.")
             return
         current = state.status
-        if not (w.only_from_todo and self.names.meaning_of(current) != TODO):
+        # a card with no Status (GitHub, as create leaves it) counts as To Do
+        not_todo = current.strip() and self.names.meaning_of(current) != TODO
+        if not (w.only_from_todo and not_todo):
             self.move(key, current, w, gone, space)
         self.labels(key, set(state.labels), w)
         self.comments(key, w)

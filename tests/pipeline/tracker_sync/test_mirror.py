@@ -194,3 +194,20 @@ def test_a_github_close_or_reopen_that_failed_is_done_by_the_next_run(
     assert github_writes(github, {"SMT-3": Wanted(wanted)}, tmp_path)
     assert (github.cards[3], github.issues[3]["state"]) == after
     assert github_writes(github, {"SMT-3": Wanted(wanted)}, tmp_path) == []
+
+
+@pytest.mark.parametrize("on_board", [True, False])
+def test_a_github_epic_with_no_status_moves_as_from_to_do(tmp_path, on_board):
+    github = FakeGitHub().add(1, "epic", status=None)
+    if on_board:
+        github.cards[1] = None  # a card whose Status was never set, as create leaves it
+    github_writes(github, {"SMT-1": Wanted("in_progress", only_from_todo=True)}, tmp_path)
+    assert github.cards[1] == "In Progress"
+
+
+def test_the_epic_in_a_status_brigade_does_not_name_is_left_alone(tmp_path):
+    jira = board()
+    jira.statuses = [*jira.statuses, "Backlog"]
+    jira.issues["SMT-2"]["fields"]["status"]["name"] = "Backlog"
+    run(jira, {"SMT-2": Wanted("in_progress", only_from_todo=True)}, tmp_path)
+    assert status(jira, "SMT-2") == "Backlog"
