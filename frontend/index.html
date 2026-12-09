@@ -145,19 +145,29 @@
                 <label class="pj-field"><span>Docs folder</span>
                   <span class="pj-box"><svg class="icon"><use href="#i-file" /></svg><input id="pj-docs_dir" type="text" autocomplete="off" /></span>
                 </label>
-                <label class="pj-field"><span>Jira site URL <i class="pj-need" id="pj-site-need" hidden>*</i></span>
+                <label class="pj-field"><span>Tracker</span>
+                  <span class="pj-box"><svg class="icon"><use href="#i-diamond" /></svg><select id="pj-tracker"></select></span>
+                </label>
+                <label class="pj-field" data-for="jira"><span>Jira site URL <i class="pj-need" id="pj-site-need" hidden>*</i></span>
                   <span class="pj-box"><svg class="icon"><use href="#i-diamond" /></svg><input id="pj-jira_site_url" type="url" placeholder="https://your-name.atlassian.net" autocomplete="off" /></span>
                 </label>
-                <label class="pj-field"><span>Jira</span>
+                <label class="pj-field" data-for="github"><span>Repository <i class="pj-need">*</i></span>
+                  <span class="pj-box"><svg class="icon"><use href="#i-branch" /></svg><input id="pj-repository" type="text" placeholder="owner/name" autocomplete="off" /></span>
+                </label>
+                <label class="pj-field"><span id="pj-key-label">Jira key</span>
                   <span class="pj-box"><svg class="icon"><use href="#i-diamond" /></svg><input id="pj-tracker_key" type="text" placeholder="Enter Jira key (e.g. SM)" autocomplete="off" /></span>
                 </label>
-                <label class="pj-field"><span>Update Jira during builds</span>
+                <label class="pj-field" data-for="jira"><span>Update Jira during builds</span>
                   <span class="pj-switch"><input id="pj-jira_sync" type="checkbox" role="switch" /><i></i><b id="pj-sync-word">Yes</b></span>
+                </label>
+                <label class="pj-field" data-for="github"><span>Project number <i class="pj-need">*</i></span>
+                  <span class="pj-box"><svg class="icon"><use href="#i-layers" /></svg><input id="pj-board_number" type="number" min="1" placeholder="The number in the board's address" autocomplete="off" /></span>
                 </label>
               </div>
             </section>
 
             <section class="pj-card-box">
+              <div data-for="jira">
               <h2>Status Mapping</h2>
               <div class="pj-grid">
                 <label class="pj-field"><span>To do status</span>
@@ -177,6 +187,7 @@
                 </label>
               </div>
               <datalist id="pj-statuses"><option value="To Do"></option><option value="In Progress"></option><option value="In Review"></option><option value="Done"></option><option value="Error"></option></datalist>
+              </div>
               <div class="pj-limits">
                 <p><svg class="icon"><use href="#i-help" /></svg>Limits (empty uses the default)</p>
                 <div class="pj-grid">
@@ -194,7 +205,7 @@
             </section>
             </fieldset>
 
-            <p class="pj-note">The Jira email and token stay in .env, so that account must be able to open every project's site.</p>
+            <p class="pj-note" id="pj-note">The Jira email and token stay in .env, so that account must be able to open every project's site.</p>
             <footer class="pj-end">
               <p class="pj-message" id="pj-message" role="status" hidden></p>
               <div class="pj-foot">
@@ -389,6 +400,7 @@
     <script src="js/components/orchestrator/orch-views.js"></script>
     <script src="js/components/orchestrator/orch-fold.js"></script>
     <script src="js/components/orchestrator/orch-counts.js"></script>
+    <script src="js/components/projects/tracker-fields.js"></script>
     <script src="js/tabs/projects/projects.js"></script>
     <script src="js/tabs/publisher/publisher.js"></script>
     <script src="js/tabs/planning/plan-panel.js"></script>

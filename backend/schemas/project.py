@@ -58,6 +58,7 @@ class ProjectOut(BaseModel):
 class ProjectDefaultsOut(BaseModel):
     """What an empty value on the form means (from .env). No secrets."""
 
+    trackers: list[str]  # the trackers a project can use
     docs_dir: str
     jira_site_url: str
     jira_sync: bool

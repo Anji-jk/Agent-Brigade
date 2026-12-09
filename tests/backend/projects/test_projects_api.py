@@ -134,3 +134,28 @@ def test_the_defaults_the_form_shows(world):
     assert (out["status_todo"], out["max_retries"], out["test_timeout"]) == ("To Do", 2, 1200)
     assert out["docs_dir"] == "docs" and out["jira_sync"] is True
     assert "token" not in str(out).lower()
+
+
+def test_the_defaults_name_the_trackers_to_choose_from(world):
+    client, _ = world
+    assert client.get("/api/projects/defaults").json()["trackers"] == ["jira", "github"]
+
+
+def test_create_github_project_roundtrip(world):
+    client, tmp_path = world
+    sent = body(
+        make_repo(tmp_path / "pay"),
+        tracker="github",
+        repository="org/pay",
+        tracker_key="PAY",
+        board_number=7,
+    )
+    made = client.post("/api/projects", json=sent)
+    assert made.status_code == 201, made.text
+    listed = {p["id"]: p for p in client.get("/api/projects").json()}[made.json()["id"]]
+    assert (listed["tracker"], listed["repository"], listed["tracker_key"]) == (
+        "github",
+        "org/pay",
+        "PAY",
+    )
+    assert (listed["board_number"], listed["jira_site_url"]) == (7, None)

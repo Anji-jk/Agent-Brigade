@@ -1,7 +1,8 @@
 "use strict";
 /*
  * The Projects tab: the list of projects and the form that adds or edits one. Talks to
- * /api/projects (backend/api/projects.py), which checks the folder, the branch and the Jira key.
+ * /api/projects (backend/api/projects.py), which checks the folder, the branch and the key. The Tracker select decides which fields show
+ * (Brigade.projectTracker); a field the tracker does not use is not sent.
  * The tab opens on an empty form. A project picked from the list is read-only until
  * Update Project is pressed.
  * An empty status name or limit is sent as null: the shared default then applies, and the
@@ -11,12 +12,13 @@ window.Brigade = window.Brigade || {};
 
 Brigade.projectsTab = (function () {
   const { $, el, icon, api } = Brigade.dom;
-  const TEXTS = ["status_todo", "status_in_progress", "status_in_review", "status_done", "status_error"];
+  const tracker = Brigade.projectTracker;
+  const TEXTS = tracker.statuses;
   const NUMBERS = ["max_retries", "max_parallel", "test_timeout"];
   const DEFAULTED = ["docs_dir", "jira_site_url"]; // also empty for the .env value
   // editing: the project shown, or null while adding one; open: the fields take typing;
   // shown: moves with every form drawn, so a late folder answer is not written into another one
-  const s = { editing: null, open: true, defaults: {}, needle: "", syncTouched: false, ready: false, shown: 0 };
+  const s = { trackers: ["jira"], editing: null, open: true, defaults: {}, needle: "", syncTouched: false, ready: false, shown: 0 };
 
   const field = (name) => $("pj-" + name);
   const saved = () => Brigade.projects.list().find((p) => p.id === s.editing) || null;
@@ -33,7 +35,7 @@ Brigade.projectsTab = (function () {
     const button = el("button", "pj-card" + (project.id === s.editing ? " current" : ""));
     button.type = "button";
     const active = Boolean(project.local_path && project.tracker_key);
-    const state = el("span", "pj-state" + (active ? " active" : ""), active ? "Active" : "Draft");
+    const state = el("span", "pj-state" + (active ? " active" : ""), (active ? "Active" : "Draft") + " · " + tracker.name(project.tracker));
     const words = el("span", "pj-words");
     words.append(el("b", "", project.name), state);
     button.append(icon("code"), words, el("span", "pj-id", "PRO-" + project.id));
@@ -74,7 +76,9 @@ Brigade.projectsTab = (function () {
     s.shown += 1;
     const project = saved();
     const value = (name) => (project && project[name] !== null ? project[name] : "");
-    for (const name of ["name", "local_path", "tracker_key", ...DEFAULTED, ...TEXTS, ...NUMBERS]) field(name).value = value(name);
+    for (const name of ["name", "local_path", "tracker_key", "repository", "board_number", ...DEFAULTED, ...TEXTS, ...NUMBERS]) field(name).value = value(name);
+    field("tracker").value = project ? project.tracker : s.trackers[0];
+    tracker.paint(field("tracker").value);
     const sync = project && project.jira_sync !== null ? project.jira_sync : s.defaults.jira_sync;
     field("jira_sync").checked = Boolean(sync);
     paintSync();
@@ -118,29 +122,41 @@ Brigade.projectsTab = (function () {
 
   const paintSync = () => ($("pj-sync-word").textContent = field("jira_sync").checked ? "Yes" : "No");
 
-  /** What the form holds, as the API takes it. The repository is not on the form: it is kept. */
+  /**
+   * What the form holds, as the API takes it. The fields of the other tracker are left out: a Jira
+   * project sends no repository (the saved one is kept), a GitHub project no Jira site or status.
+   */
   function body() {
     const text = (name) => field(name).value.trim();
+    const kind = field("tracker").value;
+    const sync = s.syncTouched ? field("jira_sync").checked : saved() ? saved().jira_sync : null;
     const data = {
       name: text("name"),
       local_path: text("local_path"),
       base_branch: field("base_branch").value,
+      tracker: kind,
       tracker_key: text("tracker_key"),
-      jira_sync: s.syncTouched ? field("jira_sync").checked : saved() ? saved().jira_sync : null,
+      docs_dir: text("docs_dir") || null,
+      ...tracker.body(kind, text, sync),
     };
-    for (const name of [...DEFAULTED, ...TEXTS]) data[name] = text(name) || null;
     for (const name of NUMBERS) data[name] = text(name) ? Number(text(name)) : null;
     return data;
   }
 
   async function save(event) {
     event.preventDefault();
-    const wrong = NUMBERS.map(field).find((input) => !input.checkValidity());
+    const kind = field("tracker").value;
+    const wrong = [...NUMBERS, ...tracker.numbers(kind)].map(field).find((input) => !input.checkValidity());
     if (wrong) return say(wrong.closest("label").firstElementChild.textContent + ": " + wrong.validationMessage, true);
     const data = body();
-    if (!data.name || !data.local_path || !data.base_branch || !data.tracker_key) {
-      return say("Name, folder, base branch and Jira key are needed.", true);
-    }
+    const missing = [
+      !data.name && "Name",
+      !data.local_path && "folder",
+      !data.base_branch && "base branch",
+      !data.tracker_key && tracker.keyName(kind),
+      ...tracker.lacking(kind, data),
+    ].filter(Boolean);
+    if (missing.length) return say("Needed: " + missing.join(", ") + ".", true);
     const button = $("pj-save");
     button.disabled = true;
     try {
@@ -181,6 +197,7 @@ Brigade.projectsTab = (function () {
       say("");
       loadBranches(field("local_path").value.trim(), "");
     });
+    field("tracker").addEventListener("change", () => tracker.paint(field("tracker").value));
     field("jira_sync").addEventListener("change", () => {
       s.syncTouched = true;
       paintSync();
@@ -190,6 +207,8 @@ Brigade.projectsTab = (function () {
     } catch (error) {
       return say(error.message, true);
     }
+    s.trackers = s.defaults.trackers;
+    tracker.fill(s.trackers);
     for (const name of [...DEFAULTED, ...TEXTS, ...NUMBERS]) field(name).placeholder = s.defaults[name] || field(name).placeholder;
     $("pj-site-need").hidden = Boolean(s.defaults.jira_site_url); // needed when .env names none
     s.ready = true;

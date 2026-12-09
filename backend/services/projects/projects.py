@@ -25,6 +25,7 @@ from pipeline.workspace.vcs.git import GitError, commit_of, repository_root, run
 
 KEY_CODE = re.compile(r"[A-Z][A-Z0-9_]{0,9}")  # a Jira key and a GitHub key code alike
 KEY_RULE = "start with a letter, then letters, digits or underscores, 10 characters at most"
+TRACKERS = ["jira", "github"]
 CLOUD_HOST = re.compile(r"[a-z0-9-]+\.(atlassian\.net|jira\.com)")
 ATTEMPT_BRANCHES = "agent-attempt/"  # one try of one task: never a base branch
 # the settings a project may leave empty: sent as they are
@@ -72,6 +73,7 @@ class ProjectService:
     def defaults(self) -> ProjectDefaultsOut:
         base = self._base
         return ProjectDefaultsOut(
+            trackers=TRACKERS,
             docs_dir=base.docs_dir,
             jira_site_url=base.jira_site_url,
             jira_sync=base.jira_sync,

@@ -68,6 +68,7 @@
 .pj-switch b { font-weight: 500; }
 
 .pj-limits { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--accent-soft); }
+[data-for][hidden] + .pj-limits { margin-top: 0; } /* a GitHub project has no status names above */
 .pj-limits p { display: flex; align-items: center; gap: 7px; margin: 0 0 8px; font-weight: 600; }
 .pj-limits p .icon { width: 15px; height: 15px; color: #7a24e0; }
 
