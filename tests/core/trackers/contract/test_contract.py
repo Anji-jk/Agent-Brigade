@@ -141,3 +141,15 @@ def test_check_setup_of_a_good_board_is_ready(tracker):
     assert report.tracker == tracker.name
     assert report.ready
     assert report.checks
+
+
+def test_children_are_the_direct_children_in_key_order(tracker):
+    assert [item.key for item in tracker.children("SMT-2")] == ["SMT-3", "SMT-4"]
+    assert [item.key for item in tracker.children("SMT-1")] == ["SMT-2"]
+    assert tracker.children("SMT-4") == []
+
+
+def test_expected_text_of_plain_text_is_that_text(tracker):
+    assert tracker.expected_text("Build the form.\n\nAcceptance criteria:\n- it shows") == (
+        "Build the form.\n\nAcceptance criteria:\n- it shows"
+    )

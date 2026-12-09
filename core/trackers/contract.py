@@ -85,6 +85,10 @@ class Tracker(Protocol):
 
     def search(self, text: str, limit: int = 50) -> list[Issue]: ...
 
+    def children(self, key: str, limit: int = 100) -> list[Issue]:
+        """The items directly under `key` (an epic's stories, a story's sub-tasks), in key order."""
+        ...
+
     def board_items(self) -> list[BoardItem]: ...
 
     def create_item(
@@ -97,6 +101,10 @@ class Tracker(Protocol):
         priority: str | None = None,
     ) -> str:
         """Create an epic, story or sub-task (`kind`) and return its key."""
+        ...
+
+    def expected_text(self, text: str) -> str:
+        """`text` as the tracker will read it back once it is written."""
         ...
 
     def prepare_edit(

@@ -9,17 +9,19 @@ from collections.abc import Sequence
 
 from core.db.repositories.tracker_items import BoardItem
 from core.trackers.contract import ItemState, PreparedEdit, SetupReport, WorkTypes
-from core.trackers.errors import EditRefused
+from core.trackers.errors import NO_DESCRIPTION, EditRefused, TrackerError
 from core.trackers.jira import adf_edit, backlog, setup, story, sync
-from core.trackers.jira.adf import adf_to_text
+from core.trackers.jira.adf import adf_to_text, text_to_adf
 from core.trackers.jira.client import JiraClient
 from core.trackers.jira.errors import JiraError
 from core.trackers.jira.jql import quote_jql
 from core.trackers.jira.moves import move_to
+from core.trackers.keys import STORY_KEY
 from core.trackers.models import BacklogItem, Issue, Story
 from core.trackers.names import StatusNames
 
 EPIC_TYPE = "Epic"
+CHILD_FIELDS = ["summary", "issuetype", "parent", "status"]
 
 
 class JiraTracker:
@@ -63,6 +65,13 @@ class JiraTracker:
     def search(self, text: str, limit: int = 50) -> list[Issue]:
         jql = f"project = {quote_jql(self.space)} AND text ~ {quote_jql(text)} ORDER BY key ASC"
         return self.client.search(jql, limit)
+
+    def children(self, key: str, limit: int = 100) -> list[Issue]:
+        if not STORY_KEY.fullmatch(key):
+            raise TrackerError(f"{key} is not a Jira key such as SMT-9.")
+        # key is checked above, so it is safe to put in the query unquoted
+        jql = f"project = {quote_jql(self.space)} AND parent = {key} ORDER BY key ASC"
+        return self.client.search(jql, limit, CHILD_FIELDS)
 
     def board_items(self) -> list[BoardItem]:
         return sync.board_items(self.client, self.space)
@@ -114,6 +123,9 @@ class JiraTracker:
             return types.sub_task
         raise ValueError(f"Unknown kind of work item: {kind!r}.")
 
+    def expected_text(self, text: str) -> str:
+        return adf_to_text(text_to_adf(text)).strip()
+
     def prepare_edit(
         self,
         item: BacklogItem,
@@ -121,7 +133,7 @@ class JiraTracker:
         add_criteria: Sequence[str] = (),
     ) -> PreparedEdit:
         if item.native is None:
-            raise EditRefused("it has no description to edit.")
+            raise EditRefused(NO_DESCRIPTION)
         document = item.native
         for find, replace in replacements:
             document = adf_edit.replace_text(document, find, replace)

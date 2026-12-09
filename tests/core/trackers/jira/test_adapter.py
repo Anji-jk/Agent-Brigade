@@ -4,7 +4,7 @@ import httpx
 import pytest
 
 from core.trackers.contract import PreparedEdit
-from core.trackers.errors import EditRefused, TrackerError
+from core.trackers.errors import NO_DESCRIPTION, EditRefused, TrackerError
 from core.trackers.jira.adapter import JiraTracker
 from core.trackers.jira.adf import text_to_adf
 from core.trackers.jira.errors import JiraError
@@ -145,3 +145,29 @@ def test_close_and_browse_url():
     tracker = board().tracker()
     assert tracker.browse_url("SMT-2") == "https://x.atlassian.net/browse/SMT-2"
     tracker.close()
+
+
+def test_children_ask_jira_for_the_items_under_the_key():
+    seen = []
+
+    def handler(_request):
+        return httpx.Response(200, json={"issues": [], "isLast": True})
+
+    assert JiraTracker(make(handler, seen), "SMT", NAMES).children("SMT-4") == []
+    assert body(seen[0])["jql"] == 'project = "SMT" AND parent = SMT-4 ORDER BY key ASC'
+
+
+def test_children_of_a_key_that_is_not_a_key_is_refused():
+    with pytest.raises(TrackerError):
+        board().tracker().children("SMT-1 OR project = X")
+
+
+def test_expected_text_is_the_text_as_jira_keeps_it():
+    assert board().tracker().expected_text("a\n\n\n\nb  \n") == "a\n\nb"
+
+
+def test_a_missing_description_is_refused_with_the_words_the_agent_knows():
+    item = BacklogItem("SMT-2", "story", "S")
+    with pytest.raises(EditRefused) as error:
+        board().tracker().prepare_edit(item, [("a", "b")])
+    assert str(error.value) == NO_DESCRIPTION
