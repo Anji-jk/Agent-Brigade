@@ -1,10 +1,10 @@
 # Agent Brigade
 
-Multi-agent orchestration platform: Jira stories in, verified code out.
+Multi-agent orchestration platform: tracker stories in, verified code out.
 
-You describe what you want in chat. Brigade turns it into Jira stories, plans one story, and runs
-builder, tester and reviewer agents (Claude Code) on your project. It checks their work itself,
-merges what passes into one story branch and keeps Jira in step.
+You describe what you want in chat. Brigade turns it into stories in your tracker (Jira or GitHub),
+plans one story, and runs builder, tester and reviewer agents (Claude Code) on your project. It
+checks their work itself, merges what passes into one story branch and keeps the tracker in step.
 
 This repository holds only the platform. The projects it works on are separate Git repositories,
 added on the **Projects** page. One Brigade works on several at once.
@@ -13,7 +13,7 @@ added on the **Projects** page. One Brigade works on several at once.
 
 | Step | What happens | Who decides |
 | --- | --- | --- |
-| 1. Publish | Chat a requirement or attach a document; the Publisher proposes Jira changes | You press **Confirm** |
+| 1. Publish | Chat a requirement or attach a document; the Publisher proposes changes to the tracker | You press **Confirm** |
 | 2. Plan | The Planner plans a Story, the Plan Reviewer challenges it | You press **Approve** |
 | 3. Build | For each sub-task: Builder, checks, Tester, checks, Reviewer, in its own Git worktree | Code gives the verdict |
 | 4. Merge | Passing work is merged into the branch `agent/<run_id>` and checked again | Code |
@@ -26,16 +26,17 @@ The full step-by-step description, with every check, failure and recovery, is in
 
 ## Screens
 
-**Projects**: add a project (folder, base branch, Jira site and key, status names, limits). The page
+**Projects**: add a project (folder, base branch, tracker, key code, limits; for Jira also the
+site and status names, for GitHub the repository and Project number). The page
 opens on an empty form; pick a project in the list and press Update Project to change it. Browse
 opens this computer's folder window for the Folder field. Every
 other page has a project dropdown and shows one project at a time.
 
-**Publisher**: chat a requirement and review the proposed Jira plan.
+**Publisher**: chat a requirement and review the proposed plan.
 
 ![Publisher](docs/screens/01-publisher.png)
 
-**Planning**: Epics and Stories synced from Jira.
+**Planning**: Epics and Stories synced from the tracker.
 
 ![Planning stories](docs/screens/02-planning-stories.png)
 
@@ -57,7 +58,8 @@ other page has a project dropdown and shows one project at a time.
 - Git
 - [Claude Code](https://code.claude.com/docs) installed and signed in (`claude` on the PATH).
   Agent runs spend your Claude usage.
-- A Jira Cloud space and an API token
+- A tracker for each project: a Jira Cloud space with an API token, or a GitHub repository with
+  issue types and a Project board (see [Choosing a tracker](#choosing-a-tracker))
 - A target project: a Git repository whose `CLAUDE.md` describes its structure, rules and the
   commands that set it up and check it. Brigade runs only commands written there (or in a
   Markdown file it names).
@@ -96,21 +98,23 @@ go back, stop Brigade and put the copy back as `brigade.db`.
 ## Settings
 
 `.env` holds only what is the same for every project. Everything about one project (folder, base
-branch, docs folder, Jira site and key, status names, retries, tasks at once, command timeout) is
-on the Projects page.
+branch, docs folder, tracker and its key code, Jira site and status names or GitHub repository and
+Project number, retries, tasks at once, command timeout) is on the Projects page.
 
 Projects may be on different Jira sites. There is one Jira email and token, so that account must be
 able to open every site. A project's site is a Jira Cloud address (`https://name.atlassian.net`),
-because the token is sent to it. Two projects cannot have the same Jira key, even on two sites.
+because the token is sent to it. Two projects cannot have the same key code, even on two
+trackers.
 
 | Setting | Meaning | Default |
 | --- | --- | --- |
 | `JIRA_EMAIL`, `JIRA_API_TOKEN` | Jira sign-in (secret) | |
-| `BRIGADE_GITHUB_TOKEN` | For push and pull requests; nothing uses it yet | empty |
+| `BRIGADE_GITHUB_TOKEN` | GitHub issue token (secret): fine-grained, limited to the repository, Issues read and write | empty |
+| `BRIGADE_GITHUB_PROJECT_TOKEN` | GitHub Project token (secret): a classic token with only the `project` scope. Empty: the issue token is tried | empty |
 | `BRIGADE_DATA_DIR` | Database and uploads | `~/.agent-brigade` |
 | `BRIGADE_WORKTREE_ROOT` | Git worktrees, one folder per project. Use a short path on Windows | `<data dir>/worktrees` |
 | `BRIGADE_PUBLISHER_JIRA_READ` | `auto` or `matched_epics` | `auto` |
-| `BRIGADE_PUBLISHER_JIRA_MAX_CHARS` | Largest Jira copy sent to the Publisher | `400000` |
+| `BRIGADE_PUBLISHER_JIRA_MAX_CHARS` | Largest tracker copy sent to the Publisher | `400000` |
 
 An older `.env` may still hold project values. They keep working: `JIRA_SITE_URL`, the status
 names (`JIRA_STATUS_*`), `BRIGADE_JIRA_SYNC`, `BRIGADE_DOCS_DIR`, `BRIGADE_MAX_RETRIES`,
@@ -132,11 +136,45 @@ python -m uvicorn backend.main:create_app --factory --port 8000
 
 Open <http://localhost:8000>. Brigade has no sign-in of its own, so keep it on your machine.
 
+## Choosing a tracker
+
+Each project chooses its tracker on the Projects page: **Jira** or **GitHub**. Publisher, Planning
+and the Orchestrator work the same on either. Items keep keys such as `SMT-12`: the project's key
+code and the item's number. The key code is one short code per project (for example `SMT`); two
+projects cannot share one. After saving a project, press **Check setup**: it only reads, and lists
+what is fine and what you must still create, with a link to each place. Brigade never creates
+issue types or board columns for you.
+
+**Jira:** the site address, the space key (the key code) and the sign-in in `.env`
+(`JIRA_EMAIL`, `JIRA_API_TOKEN`). The five status names default to To Do, In Progress, In Review,
+Done and Error and can be changed per project.
+
+**GitHub:** a repository `OWNER/REPO` in a personal account, and these set up once:
+
+1. **Issue types.** Create the types Epic, Story and Sub-task (Bug is optional) at
+   <https://github.com/settings/issue-types>. Epics hold stories as sub-issues, stories hold
+   sub-tasks. An issue with no such type is skipped in lists and refused when asked for by key.
+2. **A Project board** (`https://github.com/users/<owner>/projects/<number>`) with a
+   single-select field named **Status** that has five options: To Do, In Progress, In Review,
+   Done and Error. The board's Project number goes on the Projects page.
+3. **Two tokens in `.env`.** `BRIGADE_GITHUB_TOKEN` is a fine-grained token limited to the
+   repository, with Issues read and write. `BRIGADE_GITHUB_PROJECT_TOKEN` is a classic token with
+   only the `project` scope, because a fine-grained token cannot write to a personal account's
+   Project. When the second is empty, the first is tried.
+4. **The Projects page:** choose GitHub, give the repository, the key code and the Project number.
+
+Limits of the GitHub tracker: a story or epic holds at most 100 sub-issues (more is refused, not
+cut); the issue types in use are found from the newest 100 issues because GitHub offers no list
+for a personal account; the whole board is read on each sync; an issue made before a crash is
+found again only among the newest 100 open issues; organisation repositories, Enterprise and
+Projects owned by someone else are not supported. Details are in section 12.2 of the
+[technical document](docs/technical-document.md).
+
 ## Using it
 
 0. **Projects:** add each project once. Then choose it in the dropdown of the other pages.
 1. **Publisher:** describe the requirement, read the proposal, press Confirm.
-2. **Planning:** press Sync from Jira, pick a Story, plan it, read the plan, approve it. The
+2. **Planning:** press Sync from tracker, pick a Story, plan it, read the plan, approve it. The
    target project must be clean and on its base branch.
 3. **Orchestrator:** press Start. Watch the tasks; Stop, Continue or Resume when needed.
 4. When every task is merged, review `agent/<run_id>` in your project and merge it yourself.
@@ -146,7 +184,7 @@ Open <http://localhost:8000>. Brigade has no sign-in of its own, so keep it on y
 python -m pipeline.stages clean <run_id>
 ```
 
-Other commands (single stages, retry, reset, Jira catch-up) are listed in
+Other commands (single stages, retry, reset, tracker catch-up) are listed in
 [docs/workflow.md](docs/workflow.md#18-command-line-and-http-api). Problems that the page cannot
 recover from yet are under [Known gaps](docs/workflow.md#17-known-gaps).
 
@@ -173,7 +211,7 @@ Tests replace Jira, GitHub and Claude Code with test doubles. CI is in
 | `frontend/` | Plain HTML, CSS and JavaScript, no build step |
 | `backend/` | FastAPI routes and use cases |
 | `pipeline/` | The orchestrator: planning, stages, checks, control, Git |
-| `core/` | Settings, database, Jira, locks |
+| `core/` | Settings, database, the Jira and GitHub trackers, locks |
 | `tests/` | Tests, mirroring the source |
 | `docs/` | Documents and screens |
 

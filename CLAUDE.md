@@ -26,8 +26,8 @@ repositories. The design is in `docs/technical-document.md`; the screens are in 
   `checks/` measures a change (`evidence/`) and decides on it (`verdict/`); `control/` is Stop,
   Cancel, Continue (`signals/`) and the loop process (`process/`); `feed/` turns runs into the page's feed.
   `workspace/` is Git (`vcs/`) and the project's own commands (`runtime/`).
-- `core/`: settings, one project's settings (`project_settings.py`), database (`db/`), tracker adapters
-  (`trackers/`), locks, atomic file writes.
+- `core/`: settings, one project's settings (`project_settings.py`), database (`db/`), the tracker
+  contract and the Jira and GitHub adapters (`trackers/`), locks, atomic file writes.
 - `tests/`: mirrors the source folders, one test folder per source folder (for example
   `tests/pipeline/publisher/agent/` for `pipeline/publisher/agent/`). `doubles/` holds fake Jira, fake GitHub, recorded Claude streams.
 - `docs/`: technical document, `database.dbml`, UI screens, decision records in `adr/`.

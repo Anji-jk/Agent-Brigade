@@ -39,7 +39,7 @@ No prior knowledge of the system is assumed. Terms are explained in the glossary
 | Keeping Jira statuses, labels and comments in step               | A dashboard across several projects                   |
 | Monitoring progress, tokens and cost                             | Running on a shared server for many users (later)     |
 | Documentation and a report per story                             |                                                       |
-| GitHub as an optional tracker instead of Jira                    |                                                       |
+| GitHub as an optional tracker instead of Jira, chosen per project |                                                      |
 
 ### 1.4 Key terms
 
@@ -187,7 +187,7 @@ The stack is chosen to run entirely on a developer's machine, with no servers to
 | Live updates     | Server-sent events                                          | One-way stream from server to page;                                                                     |
 | AI runtime       | Claude Code CLI, run headless                               | Uses the developer's own Claude Code; supports per-session tools, models, limits and resumable sessions |
 | Tracker          | Jira Cloud REST API v3                                      | Where teams already plan and follow work                                                                |
-| Optional tracker | GitHub REST and GraphQL APIs (Issues, sub-issues, Projects) | For teams that track work in GitHub                                                                     |
+| Optional tracker | GitHub REST API (Issues, sub-issues, Projects)              | For teams that track work in GitHub                                                                     |
 | Version control  | Git, with worktrees                                         | A separate working folder per sub-task without copying the repository                                   |
 | Quality          | pytest, ruff, GitHub Actions                                | The same checks locally and in CI                                                                       |
 
@@ -554,7 +554,7 @@ Working copies are created outside the project, in a configurable folder.
 
 ## 12. Integrations
 
-Jira is the default tracker, GitHub can replace it, and Claude Code is the AI runtime. Each sits behind an interface, so the orchestrator never calls an outside service directly.
+Each project uses one tracker, Jira (the default) or GitHub, and Claude Code is the AI runtime. Each sits behind an interface, so the orchestrator never calls an outside service directly.
 
 ### 12.1 Jira (default tracker)
 
@@ -586,37 +586,70 @@ Agent Brigade connects to Jira Cloud through its REST API (v3), using an account
 
 - Dependencies are written only as "is blocked by" links, and only after approval.
 
-### 12.2 GitHub (optional tracker)
+### 12.2 The tracker contract and the GitHub tracker
 
-Teams that track work in GitHub instead of Jira set the tracker setting to github. The orchestrator is identical; only the tracker adapter changes.
+**The contract.** `core/trackers/` holds one contract, written in Brigade's own words: epic, story and sub-task, and the five statuses (to do, in progress, in review, done, error). Text crosses it as plain text or Markdown, never as Jira's document format. Statuses cross it as the five meanings, and each adapter maps a meaning to its own thing. Every failure is a `TrackerError`, so no adapter's own error type reaches a caller. A factory builds the adapter a project names; no code outside the factory tests the tracker's name. The contract holds only what the tabs call: check the connection and the setup, read a story, the backlog, an epic or its children, search by text, list the board's items, create an item, change its text, add a "blocked by" link, read an item back, set a status, add a comment, add or remove a label, and give an item's web address.
 
-| Jira concept | GitHub equivalent                                                                                    |
-|--------------|------------------------------------------------------------------------------------------------------|
-| Story        | A GitHub Issue describing the request                                                                |
-| Sub-task     | A sub-issue linked to the parent Issue                                                               |
-| Epic         | A milestone or a parent Issue                                                                        |
-| Status       | A Status field on a GitHub Project board with four places: To do, In progress, Needs attention, Done |
-| Labels       | Issue labels with the same names                                                                     |
-| Comments     | A comment on the sub-issue per finished attempt; the story report on the parent Issue                |
-| Dependencies | "Blocked by" relationships between Issues                                                            |
+**Two adapters.** `core/trackers/jira/` is section 12.1. `core/trackers/github/` is this section. A project chooses its tracker on the Projects page (Jira, the default, or GitHub) and keeps it for as long as it has items, chats or runs. Publisher, Planning and the Orchestrator work the same on either. `tests/` runs one contract test suite against fake Jira and fake GitHub, so the two cannot drift apart.
+
+**Keys.** A project has a key code, for example `SMT`. On Jira it is the space key. On GitHub an item's key is the key code and the issue number, so `SMT-12` is issue #12 of the project's repository. Keys name worktree folders, branches and database rows, so they stay path-safe, and the key code is unique across projects and trackers. The database keeps the choice in `projects.tracker` (`jira` or `github`), the code in `projects.tracker_key` and, for GitHub, the board in `projects.board_number`.
+
+**How GitHub maps**
+
+| Brigade | GitHub |
+|---|---|
+| Epic | An issue of type Epic |
+| Story | An issue of type Story (type Bug also counts as a story) |
+| Sub-task | An issue of type Sub-task (or Subtask), a sub-issue of its story |
+| Story under an epic | A sub-issue of the epic |
+| Status | The single-select **Status** field of the item's card on the project's Project board, matched by option name. Done also closes the issue; any other status opens it again |
+| Labels, comments | Issue labels and issue comments |
+| Blocked by | GitHub issue dependencies ("blocked by") |
+| Acceptance criteria | A `### Acceptance criteria` checklist in the issue body |
+| Priority | A hidden `<!-- brigade priority: ... -->` line at the end of the body, because GitHub has none |
+
+Type names are matched without regard to case. `Subtask` and `Sub-task` both count as sub-tasks, and Bug counts as a story. The five status names are the five option names of the Status field; they default to To Do, In Progress, In Review, Done and Error. Everything uses GitHub's REST API with the standard library: no GraphQL and no new dependency. A project's repository and board belong to the same personal account.
+
+**Tokens.** Both live only in `.env`, and are never stored in the database, logged or given to an agent. Errors never contain a token.
+
+- `BRIGADE_GITHUB_TOKEN`: a fine-grained token limited to the repository, with Issues read and write. It reads and writes issues, sub-issues, labels, comments and dependencies.
+- `BRIGADE_GITHUB_PROJECT_TOKEN`: a classic token with only the `project` scope, because a Project owned by a personal account cannot be written with a fine-grained token. When it is unset, the first token is tried, and the setup check says what is wrong.
 
 **Behaviour**
 
-- **Connect once.** Read the board and map its columns by name. The board token is never stored, only the name of the setting it comes from.
+- **Idempotent create.** Every issue Brigade creates starts with a hidden marker, `<!-- brigade item: <digest> -->`, a digest of the item's kind, parent and summary. A rerun or a crash never makes a second issue for the same item: the marker is looked for first among the parent's sub-issues and then among the newest 100 open issues, and an issue found is finished (linked to its parent, put on the board).
+- **Cards.** Adding an issue that is already on the board returns HTTP 422. The existing card is then looked up up to five times, two seconds apart, before giving up.
+- **Spacing.** Writes are at least one second apart, because GitHub limits fast writes.
+- **Sync.** The status mirror compares where a card is with where it should be and moves only the ones that differ. A move changes the issue's open or closed state first and the card's Status last, so a failed step is finished by the next sync.
+- **Reading.** Epics, stories and sub-tasks are read from the issues and their sub-issue and dependency lists. The text is the issue body without Brigade's hidden lines.
 
-- **Create sub-issues** from the approved plan, and record what was created so a repeat never duplicates.
+**Setup check.** The Projects page has a **Check setup** button, and a project must pass it before it can plan or build. It reads and writes nothing. For GitHub it reports each point as fine, wrong or unknown, and says what to create or change, with a link:
 
-- **Sync cards after every step.** Compare each card with the database and move only the ones that differ.
+- The repository exists, and the issue token can read and write its issues.
+- The enabled issue types include Epic, Story and Sub-task (Bug is optional). A missing one is created at `https://github.com/settings/issue-types`.
+- The Project exists, and the project token can read and write it (the token's scopes are read from GitHub).
+- The Project has a single-select Status field with an option for each of the five statuses. Missing options are listed by name; the person adds them on the board. Brigade never creates types or options.
 
-- **Tolerate GitHub's own automation.** An item that is already on the board is treated as success. A card that cannot be found yet is looked up again after a short wait.
+For Jira the same check reports the site, the space, the work types and the status names. A Jira status name that does not match is a warning; a failed connection, space or work type stops planning.
 
-**Advantages:** one product serves Jira teams and GitHub-only teams.
+**Known limits of the GitHub tracker**
 
-**Cost:** a second adapter to build and test. It ships disabled by default.
+- GitHub has no REST call that lists the issue types of a personal account, so the types in use are inferred from the newest 100 issues. A type seen there exists; one not seen is reported as unconfirmed, with a reminder to create it.
+- An issue with no Epic, Story, Sub-task or Bug type is skipped in listings and refused, naming the issue, when it is addressed directly by its key. The setup check counts them.
+- The board is read whole each time it is read; Brigade stops after 2,000 cards (20 pages of 100).
+- The marker of an issue made before a crash is looked for only among the parent's sub-issues and the newest 100 open issues (pull requests count inside that page). An issue left unlinked by a crash and pushed out of that page by newer ones before the rerun is created again.
+- A parent holds at most 100 sub-issues. An epic or a story with more is refused with a clear message, not cut short. (GitHub allows 8 levels of nesting; Brigade needs three.)
+- A fine-grained token cannot write to a Project owned by a user, so the Project token must be a classic token.
+- Issue types must be enabled for the repository's owner.
+- Not supported: organisation-owned repositories and Projects, a Project owned by someone other than the repository's owner, GitHub Enterprise, and moving a project's items from one tracker to the other.
+
+**Advantages:** one product serves Jira teams and GitHub-only teams, and a third tracker is one more adapter.
+
+**Cost:** two adapters to build and keep in step, held together by the contract tests.
 
 ### 12.3 GitHub (code hosting)
 
-- A fine-grained token is limited to the project repository. It has Contents and Issues set to read and write, and no pull request permission.
+- A fine-grained token is limited to the project repository. It has Contents and Issues set to read and write, and no pull request permission. On a GitHub tracker project, the same token is the issue token (section 12.2).
 
 - Pushing and pull requests are an extra feature, off by default (section 17).
 
@@ -692,7 +725,7 @@ All settings come from environment variables, which are read from a .env file lo
 | BRIGADE_MAX_RETRIES   | Retries after a failed attempt                 | 0 to 5                    | no     |
 | BRIGADE_MAX_PARALLEL  | Sub-tasks running at once                      | 1 to 8, default 3         | no     |
 | BRIGADE_TEST_TIMEOUT  | Seconds a test run may take (extra)            | 60 to 86400, default 1200 | no     |
-| BRIGADE_TRACKER       | Which tracker to use (optional)                | jira (default) or github  | no     |
+| BRIGADE_TRACKER       | Tracker of the first project made from .env    | jira (default) or github  | no     |
 
 **Loading rules**
 
@@ -842,7 +875,7 @@ The build runs in eight phases. Each phase ends only when its acceptance criteri
 | Analyse and re-run failed sub-tasks | An agent studies a failure and proposes a fix; a person approves before it re-runs                            | Failures recover without starting over   |
 | Database backup                     | Timestamped copies of the database, with restore                                                              | History survives mistakes                |
 | Push and pull request               | Opt-in push of the story branch and a pull request; the token gains pull request permission only when enabled | A reviewed route to GitHub               |
-| GitHub tracker                      | Use GitHub Issues and Projects instead of Jira (section 12.2)                                                 | Teams without Jira can use Agent Brigade |
+| GitHub tracker                      | Use GitHub Issues and Projects instead of Jira, chosen per project (section 12.2)                             | Teams without Jira can use Agent Brigade |
 
 ### 17.3 Future enhancements
 

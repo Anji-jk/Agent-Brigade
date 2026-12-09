@@ -13,7 +13,7 @@ It describes what the code does. The design and the reasons behind it are in
 2. [Words used here](#2-words-used-here)
 3. [Where everything is stored](#3-where-everything-is-stored)
 4. [Startup](#4-startup)
-5. [Publisher: from a requirement to Jira](#5-publisher-from-a-requirement-to-jira)
+5. [Publisher: from a requirement to the tracker](#5-publisher-from-a-requirement-to-the-tracker)
 6. [Planning a story](#6-planning-a-story)
 7. [Start and prepare](#7-start-and-prepare)
 8. [The story loop](#8-the-story-loop)
@@ -22,7 +22,7 @@ It describes what the code does. The design and the reasons behind it are in
 11. [The documentation task](#11-the-documentation-task)
 12. [After the story finishes](#12-after-the-story-finishes)
 13. [Stop, retry and recovery](#13-stop-retry-and-recovery)
-14. [How Jira is kept in step](#14-how-jira-is-kept-in-step)
+14. [How the tracker is kept in step](#14-how-the-tracker-is-kept-in-step)
 15. [Agents and their limits](#15-agents-and-their-limits)
 16. [Failure index](#16-failure-index)
 17. [Known gaps](#17-known-gaps)
@@ -34,10 +34,10 @@ It describes what the code does. The design and the reasons behind it are in
 
 ```mermaid
 flowchart TD
-    A[Chat a requirement] --> B[Publisher proposes a Jira plan]
+    A[Chat a requirement] --> B[Publisher proposes a plan]
     B --> C{Person presses Confirm}
-    C --> D[Epics, Stories, Sub-tasks in Jira]
-    D --> E[Sync from Jira, pick a Story]
+    C --> D[Epics, Stories, Sub-tasks in the tracker]
+    D --> E[Sync from the tracker, pick a Story]
     E --> F[Readiness checks]
     F --> G[Planner, then Plan Reviewer]
     G --> H{Person approves the plan}
@@ -54,15 +54,15 @@ flowchart TD
     Q --> J
     P -- done --> R[Commit, then merge into the story branch]
     R --> J
-    R --> S[All merged: Jira story to In Review]
+    R --> S[All merged: the story to In Review]
 ```
 
 Three rules hold everywhere:
 
-- **The database decides every status.** Jira and the page only mirror it.
+- **The database decides every status.** The tracker and the page only mirror it.
 - **A claim never beats a measured fact.** What an agent says is checked against Git and against
   the project's own commands.
-- **A person decides what leaves the machine.** Brigade writes to Jira, but it never pushes,
+- **A person decides what leaves the machine.** Brigade writes to the tracker, but it never pushes,
   opens a pull request or merges into your base branch.
 
 ## 2. Words used here
@@ -70,7 +70,7 @@ Three rules hold everywhere:
 | Word | Meaning |
 | --- | --- |
 | Run | One plan of one Story, and everything built from it. Id: `<STORY>-<YYYYMMDD>-<4 hex>`, for example `SM-8-20261127-3287`. |
-| Task | One open Jira Sub-task inside a run. |
+| Task | One open Sub-task of the tracker inside a run. |
 | Attempt | One try at a task. It has its own Git worktree and branch. |
 | Story branch | `agent/<run_id>`. Passing attempts are merged here. |
 | Attempt branch | `agent-attempt/<run_id>/<KEY>-<n>`. |
@@ -88,8 +88,8 @@ Three rules hold everywhere:
 
 | Table | Holds |
 | --- | --- |
-| `projects` | Each project: name, folder, base branch, Jira key, and its own Jira site, status names, limits and docs folder (empty uses the shared default) |
-| `tracker_items` | The copy of Jira: key, type, parent, summary, status, when synced |
+| `projects` | Each project: name, folder, base branch, tracker (`jira` or `github`), key code, GitHub Project number, and its own Jira site, status names, limits and docs folder (empty uses the shared default) |
+| `tracker_items` | The copy of the tracker: key, type, parent, summary, status, when synced |
 | `chat_sessions` | Publisher chats and their Claude session ids |
 | `publish_records` | What was proposed, when it was confirmed, which keys were created |
 | `story_runs` | One row per planning run: status, branch, plan file, error, budget, planning cost |
@@ -102,8 +102,8 @@ Three rules hold everywhere:
 
 Every table except `projects` carries a `project_id`. Ids are readable and never reused: `PRO-1`
 (project), `PUB-1` (chat), `REC-1`, `RUN-1`, `TSK-1`, `ATT-1`, `AGT-1`, `CHK-1`, `MRG-1`,
-`BUD-1`; `id_counters` keeps the next numbers. The page and the API use the number alone. Jira
-keys come from Jira.
+`BUD-1`; `id_counters` keeps the next numbers. The page and the API use the number alone. Item
+keys such as `SMT-12` come from the tracker: its project key (Jira) or the project's key code and the issue number (GitHub).
 
 Statuses:
 
@@ -124,7 +124,7 @@ Statuses:
   story.beat               heartbeat of the loop
   story-events.jsonl       what the loop did, in order
   story-report.json        how the loop ended
-  jira-sync.jsonl          what was sent to Jira
+  jira-sync.jsonl          what was sent to the tracker
   build/prepare.json       setup and baseline results
   build/<KEY>-<n>.json     Builder report
   checks/<KEY>-<n>.json    measured checks
@@ -141,11 +141,11 @@ Statuses:
 ```
 brigade.db
 uploads/PUB-000001/                files attached in a chat
-publisher/<chat>.json              what Jira the Publisher has been shown
+publisher/<chat>.json              what of the tracker the Publisher has been shown
 publisher/<chat>.shown.json
 planning/<run_id>/*.events.jsonl   Planner and Plan Reviewer streams
-worktrees/<Jira key>/<run_id>/story    (or under BRIGADE_WORKTREE_ROOT)
-worktrees/<Jira key>/<run_id>/<KEY>-<n>
+worktrees/<key code>/<run_id>/story    (or under BRIGADE_WORKTREE_ROOT)
+worktrees/<key code>/<run_id>/<KEY>-<n>
 ```
 
 A run made before projects had their own folder keeps `worktrees/<run_id>`.
@@ -165,14 +165,14 @@ python -m uvicorn backend.main:create_app --factory --port 8000
    with the old number ids is converted once, after a copy is saved as `brigade-before-ids.db`.
 3. Projects are added and edited on the Projects page. An older `.env` that still names a project
    folder creates the first one when there is none: its name is `BRIGADE_PROJECT_NAME`, else the
-   repository name, the folder name or the Jira key. `.env` never overwrites a saved project.
+   repository name, the folder name or the key code. `.env` never overwrites a saved project.
 4. **Recovery:** any run still marked `planning` is marked `failed` with "Brigade stopped while
    this run was planning. Plan the story again."
 5. The API is served under `/api` and the page at `/`.
 
 Story loops are separate processes. Restarting the server does not stop them.
 
-## 5. Publisher: from a requirement to Jira
+## 5. Publisher: from a requirement to the tracker
 
 ![Publisher](screens/01-publisher.png)
 
@@ -189,14 +189,14 @@ Story loops are separate processes. Restarting the server does not stop them.
 3. An open, unconfirmed proposal is withdrawn.
 4. Brigade collects facts: which Stories are planned, which are being built, which are protected.
    If a plan file cannot be read, its Story is treated as protected.
-5. Brigade reads the **whole** Jira space. It never sends a partial copy by accident.
+5. Brigade reads the **whole** tracker project. It never sends a partial copy by accident.
 6. The first message gets a full copy, later ones only the changes. If Claude Code compacted the
    chat, the full copy is sent again.
 7. If the space is larger than `BRIGADE_PUBLISHER_JIRA_MAX_CHARS` (or the setting says
    `matched_epics`), the agent first gets the list of Epics and picks some (at most 3 rounds). If
    it is still too big, nothing is sent and you are told.
 
-**Goes out to Claude:** your message, the files, the Jira copy, the work facts, and what the last
+**Goes out to Claude:** your message, the files, the tracker copy, the work facts, and what the last
 Confirm created. The agent's only commands are read-only:
 `python -m pipeline.publisher.cli epics | epic --key | search --text`.
 
@@ -211,7 +211,7 @@ Confirm created. The agent's only commands are read-only:
   Priority is valid.
 - Each story ends with exactly one `Documentation:` sub-task labelled `documentation`.
 - No story is updated twice.
-- Against Jira: every key exists, the Epic is an Epic of this space, no duplicate story title,
+- Against the tracker: every key exists, the Epic is an Epic of this space, no duplicate story title,
   an updated Story is not being built, the text to edit is really there, no acceptance criterion
   is lost, new criteria are accounted for, a Done sub-task is never edited, a protected item is
   changed only after asking you, and nothing the agent did not read is touched.
@@ -227,14 +227,14 @@ A plan that fails gets **one** correction round.
 | --- | --- | --- |
 | Bad file or too large | 400 with the reason | Fix the file and send again |
 | Another request on this chat is running | 409 | Wait |
-| Jira or Claude Code unreachable | 502 | Send again |
+| The tracker or Claude Code unreachable | 502 | Send again |
 | Plan still wrong after the correction | The reply explains it, nothing to confirm | Ask again, more precisely |
 
 ### 5.2 Confirm
 
 1. There must be an open proposal and no open question.
 2. The proposal is marked confirmed first, so a double click cannot publish twice.
-3. Jira is read again. If anything changed since the plan was made, or a check now fails, nothing
+3. The tracker is read again. If anything changed since the plan was made, or a check now fails, nothing
    is written.
 4. All writes are listed first. Updates go first (new sub-tasks, sub-task edits, story edit,
    comment), then new Stories with their Sub-tasks. Each item is read again just before it is
@@ -244,18 +244,18 @@ A plan that fails gets **one** correction round.
 6. Everything written is read back and differences are listed.
 
 **Nothing is undone or deleted.** If nothing was written, the proposal is dropped. Otherwise the
-created keys and the result are stored. If it stopped halfway, look at Jira, then send a new
+created keys and the result are stored. If it stopped halfway, look at the tracker, then send a new
 message: the Publisher sees what now exists and proposes only the rest.
 
 ## 6. Planning a story
 
 ![Stories](screens/02-planning-stories.png)
 
-### 6.1 Sync from Jira
+### 6.1 Sync from the tracker
 
 `POST /api/tracker/sync?project=<n>` reads the whole space of the chosen project and replaces `tracker_items` in one transaction.
-A space with more than 5,000 items is refused and nothing changes. An item that is gone from Jira
-is removed, unless a run uses it: then it stays, marked "Removed in Jira".
+A space with more than 5,000 items is refused and nothing changes. An item that is gone from the tracker
+is removed, unless a run uses it: then it stays, marked "Removed from the tracker".
 
 ### 6.2 Readiness checks
 
@@ -274,7 +274,7 @@ is removed, unless a run uses it: then it stays, marked "Removed in Jira".
 `POST /api/stories/{key}/plan` answers at once (202). The work runs in the background (two
 plannings at a time, one per story). A `story_runs` row is created with status `planning`.
 
-**Goes in:** the Story read live from Jira, its sub-tasks (at most 30 open), their links, numbered
+**Goes in:** the Story read live from the tracker, its sub-tasks (at most 30 open), their links, numbered
 acceptance criteria, the finished sub-tasks, and the list of tracked files.
 
 **The Planner** is read-only (Read, Grep, Glob). It cannot read `.env` or `.agent-brigade`.
@@ -282,7 +282,7 @@ acceptance criteria, the finished sub-tasks, and the list of tracked files.
 **Checks on its plan** (problems are returned together; two correction rounds):
 
 - Every open sub-task is planned exactly once.
-- Jira "blocked by" links are kept. A new dependency needs a reason.
+- The tracker's "blocked by" links are kept. A new dependency needs a reason.
 - The documentation target is inside the docs folder.
 - Setup and project check commands (at most 10 each) are written in `CLAUDE.md` or in a `.md`
   file it names. **Brigade never runs a command the project does not document.**
@@ -300,7 +300,7 @@ answer). Its objections go back to the Planner, at most twice. The result is `ag
 tasks, skipped sub-tasks, notes, approval, context report, review, cost). The row becomes
 `waiting` with cost, tokens and time, or `failed` with the error.
 
-**Can fail:** unreadable Jira, a failed readiness check, more than 30 open sub-tasks, the agent
+**Can fail:** unreadable tracker, a failed readiness check, more than 30 open sub-tasks, the agent
 hitting its limit (100 turns, 30 minutes, $20 or your smaller budget), or a plan still invalid
 after correction. Every one ends in a `failed` row with the reason. **To recover:** fix the cause
 and press Plan again. This makes a new run.
@@ -313,11 +313,11 @@ old one becomes `superseded`. The budget carries over unless you give a new one.
 ### 6.5 Approve
 
 1. Only a `waiting` plan. Its links must still join open sub-tasks, else plan again.
-2. Each new "is blocked by" link is written to Jira, then a comment. Progress is saved after each.
-3. Jira is read back, then the run becomes `approved`. An earlier approved run of the same Story
+2. Each new "is blocked by" link is written to the tracker, then a comment. Progress is saved after each.
+3. The tracker is read back, then the run becomes `approved`. An earlier approved run of the same Story
    becomes `superseded`.
 
-Git is not touched. **If Jira fails halfway** (502), press Approve again: it carries on from
+Git is not touched. **If the tracker fails halfway** (502), press Approve again: it carries on from
 where it stopped.
 
 ## 7. Start and prepare
@@ -587,7 +587,7 @@ A task whose title starts with `Documentation:` uses two other agents.
 ## 12. After the story finishes
 
 The loop writes `story-report.json`. When every task is merged, the work is on `agent/<run_id>`
-and the Jira Story moves to In Review.
+and the Story moves to In Review in the tracker.
 
 Brigade stops here. You review and take the branch yourself:
 
@@ -671,12 +671,12 @@ python -m pipeline.stages reset <run_id>
 that remain. It removes the build rows and report folders and keeps `plan.json`. Then Start
 again.
 
-## 14. How Jira is kept in step
+## 14. How the tracker is kept in step
 
-Only when the project has Update Jira during builds on and Jira is configured. It runs in a background thread and
+Only when the project has Update Jira during builds on (it applies to GitHub too) and its tracker is set up. It runs in a background thread and
 **never stops a build**.
 
-| In Brigade | In Jira |
+| In Brigade | In the tracker |
 | --- | --- |
 | Task running | Sub-task In Progress, comment "Attempt n started" |
 | Task merged | Done, comment with cost |
@@ -688,8 +688,10 @@ Only when the project has Update Jira during builds on and Jira is configured. I
 | Any task failed | Story In Review, label `brigade-error` |
 | Epic | Moved only from To Do to In Progress |
 
-Status names come from the project's settings. A missing status is noted once. Brigade never deletes
-anything in Jira. If Jira was unreachable, catch up with:
+Status names come from the project's settings. A missing status is noted once. On GitHub a status
+is the Status of the item's card on the Project board: Done also closes the issue, any other
+status opens it again, and the labels and comments are the issue's own. Brigade never deletes
+anything in the tracker. If the tracker was unreachable, catch up with:
 
 ```powershell
 python -m pipeline.stages jira-mirror <run_id>
@@ -699,7 +701,7 @@ python -m pipeline.stages jira-mirror <run_id>
 
 | Agent | File | Model | Tools |
 | --- | --- | --- | --- |
-| Publisher | `publisher.md` | Sonnet, medium | Bash (read-only Jira commands) |
+| Publisher | `publisher.md` | Sonnet, medium | Bash (read-only tracker commands) |
 | Planner | `planner.md` | Opus, medium | Read, Grep, Glob |
 | Plan Reviewer | `plan-reviewer.md` | Opus, medium | Read, Grep, Glob |
 | Builder | `builder.md` | By task size | Read, Edit, Write, Glob, Grep, Bash, PowerShell |
@@ -728,10 +730,10 @@ its listed tools, the project settings and no MCP servers.
 | --- | --- | --- |
 | Brigade cannot start | Bad setting in `.env` | Fix the named setting |
 | "Brigade stopped while this run was planning" | Server restarted during planning | Plan again |
-| Confirm refused | Jira changed after the proposal | Send a message to get a new proposal |
-| Confirm stopped halfway | A Jira write failed | Check Jira, then ask for the rest |
+| Confirm refused | The tracker changed after the proposal | Send a message to get a new proposal |
+| Confirm stopped halfway | A tracker write failed | Check the tracker, then ask for the rest |
 | Readiness fails on checkout | Dirty or wrong branch | Commit or stash, switch to the base branch |
-| Approve returns 502 | Jira failed | Approve again |
+| Approve returns 502 | The tracker failed | Approve again |
 | Setup failed on Start | A setup command | [Known gaps](#17-known-gaps), item 2 |
 | Task stopped with a limit | Turns, time, money or usage | Continue |
 | Needs a person: `code` | `needs_review` | Read the findings, Resume with an instruction |
@@ -741,10 +743,10 @@ its listed tools, the project settings and no MCP servers.
 | Blocked | A dependency did not finish | Resume or retry that task; the new loop then starts the blocked ones. A cancelled dependency stays blocking |
 | "Another merge holds the lock" | Stale `merge.lock` | Delete it once the process is gone |
 | Run is `interrupted` and Continue refuses | No task was mid-stage | [Known gaps](#17-known-gaps), item 3 |
-| Jira not updated | Sync failed | `jira-mirror` |
+| Tracker not updated | Sync failed | `jira-mirror` |
 
 Page errors use these codes: 400 bad input, 404 not found, 409 not allowed in the current state,
-502 Jira or agent failed.
+502 The tracker or an agent failed.
 
 ## 17. Known gaps
 
@@ -768,8 +770,8 @@ changed.
 Also: the CI workflow runs `ruff format .` before `ruff format --check .`, so its format check
 cannot fail.
 
-Not built: pushing, pull requests and a GitHub tracker. `BRIGADE_GITHUB_TOKEN` and
-`BRIGADE_TRACKER=github` are read but nothing uses them.
+Not built: pushing and pull requests. A GitHub tracker is built (technical document, section
+12.2).
 
 ## 18. Command line and HTTP API
 
@@ -790,7 +792,7 @@ Not built: pushing, pull requests and a GitHub tracker. `BRIGADE_GITHUB_TOKEN` a
 | `... retry <run_id> <KEY>` | Next attempt of a Failed task | Yes |
 | `... story \| loop <run_id>` | The story loop (`loop` prepares first) | Yes |
 | `... rows <run_id>` | Show database rows | No |
-| `... jira-mirror <run_id>` | Update Jira | No |
+| `... jira-mirror <run_id>` | Update the tracker (the command keeps its old name) | No |
 | `... clean <run_id> [--discard]` | Remove worktrees | No |
 | `... reset <run_id>` | Forget the builds, keep the plan | No |
 | `python -m pipeline.documenting kind \| facts \| review` | Documentation steps | review |
