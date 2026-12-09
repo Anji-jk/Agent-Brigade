@@ -6,17 +6,16 @@ it, and a failure is logged and returned as text. The next run catches the board
 
 from collections.abc import Callable
 
-from core.trackers.jira.client import JiraClient
-from core.trackers.jira.errors import JiraError
-from core.trackers.jira.moves import move_to
-from core.trackers.names import MANAGED_LABELS, TODO, StatusNames
+from core.trackers.contract import Tracker
+from core.trackers.errors import TrackerError
+from core.trackers.names import IN_PROGRESS, MANAGED_LABELS, TODO, StatusNames
 from pipeline.tracker_sync.journal import Journal
 from pipeline.tracker_sync.wanted import Wanted
 
 
 class _Mirror:
-    def __init__(self, client: JiraClient, names: StatusNames, journal: Journal) -> None:
-        self.client, self.names, self.journal = client, names, journal
+    def __init__(self, tracker: Tracker, names: StatusNames, journal: Journal) -> None:
+        self.tracker, self.names, self.journal = tracker, names, journal
         self.problems: list[str] = []
 
     def step(
@@ -24,7 +23,7 @@ class _Mirror:
     ) -> bool:
         try:
             call()
-        except JiraError as exc:
+        except TrackerError as exc:
             self.journal.log(key, action, False, f"{detail}: {exc}", cid)
             self.problems.append(f"{key}: {exc}")
             return False
@@ -34,13 +33,12 @@ class _Mirror:
     def missing(self, space: str) -> set[str] | None:
         """Configured names Jira does not have (lower case); None: Jira cannot be reached."""
         try:
-            known = {n.lower() for n in self.client.status_names(space)}
-        except JiraError as exc:
-            if exc.status is not None:
-                return set()  # the list is not available: try each move and see
+            known = {n.lower() for n in self.tracker.known_statuses()}
+        except TrackerError as exc:
             self.journal.log(space, "status-names", False, str(exc))
             self.problems.append(str(exc))
             return None
+        # an empty list is not available: try each move and see
         return {n.lower() for n in self.names.all()} - known if known else set()
 
     def move(self, key: str, current: str, w: Wanted, gone: set[str], space: str) -> None:
@@ -56,11 +54,10 @@ class _Mirror:
                 self.journal.log(key, "note", False, said)
                 self.problems.append(said)
             return
-        via = self.names.in_progress
         self.step(
             key,
             "status",
-            lambda: move_to(self.client, key, target, via=via, current=current),
+            lambda: self.tracker.move(key, w.status, current=current, via=IN_PROGRESS),
             f"{current} -> {target}",
         )
 
@@ -71,39 +68,40 @@ class _Mirror:
             self.step(
                 key,
                 "labels",
-                lambda: self.client.edit_labels(key, add, remove),
+                lambda: self.tracker.edit_labels(key, add, remove),
                 f"add {add} remove {remove}",
             )
 
     def comments(self, key: str, w: Wanted) -> None:
         for cid, text in w.comments:
             if not self.journal.has_comment(cid):
-                self.step(key, "comment", lambda t=text: self.client.add_comment(key, t), text, cid)
+                self.step(
+                    key, "comment", lambda t=text: self.tracker.add_comment(key, t), text, cid
+                )
 
     def issue(self, key: str, w: Wanted, gone: set[str], space: str) -> None:
         try:
-            raw = self.client.issue_raw(key, ["status", "labels"])
-        except JiraError as exc:
+            state = self.tracker.read_state(key)
+        except TrackerError as exc:
             self.journal.log(key, "read", False, str(exc))
             self.problems.append(f"{key}: {exc}")
             return
-        if raw is None:
+        if state is None:
             self.journal.log(key, "read", False, "not found")
             self.problems.append(f"{key} was not found in Jira, so it was left alone.")
             return
-        fields = raw.get("fields") or {}
-        current = str((fields.get("status") or {}).get("name") or "")
+        current = state.status
         if not (w.only_from_todo and self.names.meaning_of(current) != TODO):
             self.move(key, current, w, gone, space)
-        self.labels(key, set(fields.get("labels") or []), w)
+        self.labels(key, set(state.labels), w)
         self.comments(key, w)
 
 
 def mirror(
-    client: JiraClient, names: StatusNames, space: str, wanted: dict[str, Wanted], journal: Journal
+    tracker: Tracker, names: StatusNames, space: str, wanted: dict[str, Wanted], journal: Journal
 ) -> list[str]:
     """Correct Jira to `wanted` (keys in order). Returns what could not be done, as text."""
-    run = _Mirror(client, names, journal)
+    run = _Mirror(tracker, names, journal)
     gone = run.missing(space)
     if gone is None:
         return run.problems

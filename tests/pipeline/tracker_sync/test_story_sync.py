@@ -27,7 +27,7 @@ def said(jira, key):
 def test_the_board_follows_a_story_that_merges(tmp_path):
     jira = board()
     _, config, engine = project(tmp_path)
-    result = s.run_story(config, RUN, StoryRunner(), engine=engine, jira=jira.client())
+    result = s.run_story(config, RUN, StoryRunner(), engine=engine, tracker=jira.tracker())
     assert result.ok
     assert [status(jira, k) for k in ("SMT-62", "SMT-63")] == ["Done", "Done"]
     assert status(jira, "SMT-56") == "In Review"
@@ -43,16 +43,16 @@ def test_the_board_follows_a_story_that_merges(tmp_path):
 def test_running_the_loop_again_writes_nothing_new(tmp_path):
     jira = board()
     _, config, engine = project(tmp_path)
-    s.run_story(config, RUN, StoryRunner(), engine=engine, jira=jira.client())
+    s.run_story(config, RUN, StoryRunner(), engine=engine, tracker=jira.tracker())
     comments, moves = list(jira.comments), list(jira.moves)
-    s.run_story(config, RUN, StoryRunner(), engine=engine, jira=jira.client())
+    s.run_story(config, RUN, StoryRunner(), engine=engine, tracker=jira.tracker())
     assert (jira.comments, jira.moves) == (comments, moves)
 
 
 def test_a_task_failed_for_good_is_error_and_its_dependent_is_blocked(tmp_path):
     jira = board()
     _, config, engine = project(tmp_path, first_verify=(FAIL,), max_retries=0)
-    s.run_story(config, RUN, StoryRunner(), engine=engine, jira=jira.client())
+    s.run_story(config, RUN, StoryRunner(), engine=engine, tracker=jira.tracker())
     assert (status(jira, "SMT-62"), status(jira, "SMT-63")) == ("Error", "To Do")
     assert jira.issues["SMT-63"]["fields"]["labels"] == ["brigade-blocked"]
     assert status(jira, "SMT-56") == "In Review"
@@ -63,7 +63,7 @@ def test_a_jira_that_is_down_never_stops_the_build(tmp_path):
     jira = board()
     jira.down = True
     _, config, engine = project(tmp_path)
-    result = s.run_story(config, RUN, StoryRunner(), engine=engine, jira=jira.client())
+    result = s.run_story(config, RUN, StoryRunner(), engine=engine, tracker=jira.tracker())
     assert result.ok
 
 
@@ -71,7 +71,7 @@ def test_with_sync_switched_off_jira_is_not_touched(tmp_path):
     jira = board()
     _, config, engine = project(tmp_path)
     config = config.model_copy(update={"jira_sync": False})
-    s.run_story(config, RUN, StoryRunner(), engine=engine, jira=jira.client())
+    s.run_story(config, RUN, StoryRunner(), engine=engine, tracker=jira.tracker())
     assert jira.requests == []
 
 
@@ -90,6 +90,6 @@ def test_a_slow_jira_does_not_slow_the_build(tmp_path, monkeypatch):
     jira.delay = 1.0  # every Jira call takes a second: the updates alone need minutes
     _, config, engine = project(tmp_path)
     began = time.monotonic()
-    result = s.run_story(config, RUN, StoryRunner(), engine=engine, jira=jira.client())
+    result = s.run_story(config, RUN, StoryRunner(), engine=engine, tracker=jira.tracker())
     assert result.ok
     assert time.monotonic() - began < 120  # the build alone takes up to a minute on a slow disk

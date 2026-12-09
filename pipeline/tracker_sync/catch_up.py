@@ -12,7 +12,7 @@ from sqlalchemy import Engine
 from core.db import init_db
 from core.runs import run_directory
 from core.settings import Settings
-from core.trackers.jira.client import JiraClient
+from core.trackers.contract import Tracker
 from pipeline.stages.errors import BuildError
 from pipeline.stages.loop.story_report import FILE, StoryResult, TaskOutcome
 from pipeline.stages.preparing.prepare import approved_plan, project_root
@@ -23,7 +23,7 @@ def catch_up(
     settings: Settings,
     run_id: str,
     engine: Engine | None = None,
-    client: JiraClient | None = None,
+    tracker: Tracker | None = None,
 ) -> list[str]:
     """Correct Jira from the run's story report. Returns what could not be done, as text."""
     root = project_root(settings)
@@ -35,7 +35,7 @@ def catch_up(
         raise BuildError(
             f"Run {run_id} has no story report: it has not run yet, or it is still running."
         ) from exc
-    sync = make_sync(settings, folder, run_id, plan, init_db(engine), client)
+    sync = make_sync(settings, folder, run_id, plan, init_db(engine), tracker)
     if sync is None:
         raise BuildError(
             "Jira is not used for this run: Update Jira during builds is off or the project has "

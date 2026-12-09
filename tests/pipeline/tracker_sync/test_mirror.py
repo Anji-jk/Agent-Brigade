@@ -28,7 +28,7 @@ def labels(jira, key):
 
 def run(jira, wanted, tmp_path, names=NAMES):
     journal = Journal(tmp_path)
-    problems = mirror(jira.client(), names, "SMT", wanted, journal)
+    problems = mirror(jira.tracker("SMT", names), names, "SMT", wanted, journal)
     return problems, journal
 
 

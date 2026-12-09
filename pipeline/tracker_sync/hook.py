@@ -11,8 +11,9 @@ from sqlalchemy import Engine
 from core.db import get_session
 from core.db.repositories.jira_facts import cost_by_task
 from core.settings import Settings
-from core.trackers.jira.client import JiraClient
-from core.trackers.jira.errors import JiraError
+from core.trackers.contract import Tracker
+from core.trackers.errors import TrackerError
+from core.trackers.factory import tracker_for
 from core.trackers.names import StatusNames
 from pipeline.stages.loop.story_report import StoryResult
 from pipeline.tracker_sync.journal import Journal
@@ -23,7 +24,7 @@ from pipeline.tracker_sync.wanted import StoryFacts, TaskFacts, Wanted, wanted_f
 class StorySync:
     def __init__(
         self,
-        client: JiraClient,
+        tracker: Tracker,
         names: StatusNames,
         run_dir: Path,
         run_id: str,
@@ -31,7 +32,7 @@ class StorySync:
         branch: str,
         engine: Engine,
     ) -> None:
-        self.client, self.names, self.run_id = client, names, run_id
+        self.tracker, self.names, self.run_id = tracker, names, run_id
         self.story_key, self.branch, self.engine = story_key, branch, engine
         self.space = story_key.rsplit("-", 1)[0]
         self.journal = Journal(run_dir)
@@ -43,11 +44,10 @@ class StorySync:
         """The epic above the story (the story's parent in Jira), looked up once."""
         if not self.epic_looked_up:
             try:
-                raw = self.client.issue_raw(self.story_key, ["parent"]) or {}
-                parent = (raw.get("fields") or {}).get("parent") or {}
-                self.epic = parent.get("key") or None
+                story = self.tracker.get_item(self.story_key)
+                self.epic = story.parent_key if story else None
                 self.epic_looked_up = True
-            except JiraError:
+            except TrackerError:
                 return None  # try again at the next update
         return self.epic
 
@@ -68,7 +68,7 @@ class StorySync:
             wanted = wanted_for(self.facts(result, running, finished))
             if wanted == self.last:
                 return []  # nothing changed since the board was last made right
-            problems = mirror(self.client, self.names, self.space, wanted, self.journal)
+            problems = mirror(self.tracker, self.names, self.space, wanted, self.journal)
             self.last = None if problems else wanted  # a problem is tried again next time
             return problems
         except Exception as exc:  # noqa: BLE001 - Jira trouble must never stop a build
@@ -83,19 +83,19 @@ def make_sync(
     run_id: str,
     plan: dict,
     engine: Engine,
-    client: JiraClient | None = None,
+    tracker: Tracker | None = None,
 ) -> StorySync | None:
     """The sync for this run, or None when it is switched off or Jira is not set up."""
     if not settings.jira_sync:
         return None
     try:
-        client = client or JiraClient.from_settings(settings)
-    except JiraError:
+        tracker = tracker or tracker_for(settings)
+    except TrackerError:
         return None
     story = str((plan.get("source") or {}).get("key") or "")
     branch = str((plan.get("config") or {}).get("branch") or "")
     if not story:
         return None
     return StorySync(
-        client, StatusNames.from_settings(settings), run_dir, run_id, story, branch, engine
+        tracker, StatusNames.from_settings(settings), run_dir, run_id, story, branch, engine
     )

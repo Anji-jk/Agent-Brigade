@@ -29,7 +29,7 @@ from sqlalchemy import Engine
 from core.db import init_db
 from core.runs import run_directory
 from core.settings import Settings
-from core.trackers.jira.client import JiraClient
+from core.trackers.contract import Tracker
 from pipeline.control.process.heartbeat import beating
 from pipeline.runner.agent_types import AgentRunner
 from pipeline.stages.loop import attention, events
@@ -57,7 +57,7 @@ class _Loop(LoopSteps):
         run_id: str,
         runner: AgentRunner,
         engine: Engine,
-        jira: JiraClient | None = None,
+        tracker: Tracker | None = None,
     ):
         self.settings, self.run_id, self.runner, self.engine = settings, run_id, runner, engine
         self.root: Path = project_root(settings)
@@ -69,7 +69,7 @@ class _Loop(LoopSteps):
         self.hearing = Hearing(engine, self.root, run_id, self.result, self.note)
         self.limit = max(1, settings.max_parallel)
         self.running: dict[str, tuple[Future, int]] = {}  # key -> (its worker, attempt number)
-        sync = make_sync(settings, self.run_dir, run_id, self.plan, engine, jira)
+        sync = make_sync(settings, self.run_dir, run_id, self.plan, engine, tracker)
         self.sync = BackgroundSync(sync) if sync else None  # Jira never slows the loop
 
     def push(self, finished: bool = False) -> None:
@@ -117,7 +117,7 @@ def run_story(
     run_id: str,
     runner: AgentRunner,
     engine: Engine | None = None,
-    jira: JiraClient | None = None,
+    tracker: Tracker | None = None,
 ) -> StoryResult:
     """Run every task of the approved plan to merged, or as far as it can go."""
     engine = init_db(engine)
@@ -126,6 +126,6 @@ def run_story(
     folder = run_directory(root, run_id)
     with run_lock(folder), beating(folder):
         (run_directory(root, run_id) / REPORT_FILE).unlink(missing_ok=True)  # the old word is stale
-        result = _Loop(settings, run_id, runner, engine, jira).run()
+        result = _Loop(settings, run_id, runner, engine, tracker).run()
     write_story_report(root, result)
     return result
