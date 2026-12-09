@@ -19,7 +19,7 @@ repositories. The design is in `docs/technical-document.md`; the screens are in 
   `stages/` is the story loop and one folder per stage (`builder/`, `checker/`, `tester/`, `judge/`,
   `merge/`, `preparing/`, `loop/`, `attempt/`, `agents/`); `python -m pipeline.stages` starts it.
   `runner/` is the agent runner: the only code that starts Claude Code (`runner/claude_runner.py`).
-  `publisher/` is the Publisher (`agent/` the chat, `plan/` the plan guard and creating it in Jira).
+  `publisher/` is the Publisher (`agent/` the chat, `plan/` the plan guard and creating it in the tracker).
   `planning/` is planning a story (`plan/`, `agent/` the Planner and the Plan Reviewer, `ready/` the readiness
   checks, `context/` the Planner's context report and its checks).
   `documenting/` is the Documenter and its Reviewer (`story_facts/`, `documenter/`, `review/`).

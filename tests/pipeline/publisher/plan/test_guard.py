@@ -9,6 +9,7 @@ from pipeline.publisher.plan.guard import (
     parse_plan,
     without_plan_block,
 )
+from pipeline.publisher.tracker_copy.snapshot import COPY_END, COPY_START
 from tests.pipeline.publisher.plan.plan_setup import (
     CRITERIA,
     docs,
@@ -129,6 +130,13 @@ def test_allowed_commands_are_the_ones_the_agent_definition_teaches():
     assert len(guard.ALLOWED_COMMANDS) == 3
     for command in guard.ALLOWED_COMMANDS:
         assert command.removesuffix(" *") in text
+
+
+def test_the_agent_definition_quotes_the_copy_markers_the_code_writes():
+    text = (Path(__file__).resolve().parents[4] / ".claude/agents/publisher.md").read_text(
+        encoding="utf-8"
+    )
+    assert COPY_START in text and COPY_END in text
 
 
 def test_a_story_without_a_documentation_subtask_is_refused():

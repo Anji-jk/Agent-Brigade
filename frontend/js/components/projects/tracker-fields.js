@@ -33,10 +33,14 @@ Brigade.projectTracker = (function () {
     $("pj-note").textContent = NOTES[tracker] || "";
   }
 
-  /** The part of the request body the tracker owns; `sync` is the Jira switch as it is to be sent. */
+  /** The part of the request body the tracker owns; `sync` is the "Update the tracker during builds" switch as it is to be sent. */
   function body(tracker, text, sync) {
     if (tracker === "github") {
-      return { repository: text("repository"), board_number: text("board_number") ? Number(text("board_number")) : null };
+      return {
+        repository: text("repository"),
+        board_number: text("board_number") ? Number(text("board_number")) : null,
+        jira_sync: sync,
+      };
     }
     const data = { board_number: null, jira_sync: sync }; // a Jira project has no board; its repository is kept
     for (const field of JIRA_TEXTS) data[field] = text(field) || null;

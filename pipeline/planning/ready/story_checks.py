@@ -62,7 +62,7 @@ def check_story(story: Story) -> list[Check]:
         Check("Story", FAILED, what, "; ".join(reasons)) if reasons else Check("Story", OK, what)
     )
 
-    what = "the tracker's blocked-by links do not loop"
+    what = "The tracker's blocked-by links do not loop"
     looping = _loops(story)
     links = sum(len(item.blocked_by) for item in open_items)
     if looping:

@@ -45,6 +45,5 @@ def header(read: Collection[str]) -> str:
     return (
         "LARGE PROJECT: the tracker does not fit in one copy. Below is every Epic, with a "
         "shortened description unless you were sent it whole. Stories and Sub-tasks are shown "
-        "only under "
-        f"the Epics sent whole: {picked}."
+        f"only under the Epics sent whole: {picked}."
     )

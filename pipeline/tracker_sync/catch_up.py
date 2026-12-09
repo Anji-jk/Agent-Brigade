@@ -38,8 +38,8 @@ def catch_up(
     sync = make_sync(settings, folder, run_id, plan, init_db(engine), tracker)
     if sync is None:
         raise BuildError(
-            "The tracker is not used for this run: Update Jira during builds is off, or the "
-            "project's tracker is not set up (Projects page and .env)."
+            "The tracker is not used for this run: Update the tracker during builds is off, or "
+            "the project's tracker is not set up (see Check setup on the Projects page)."
         )
     tasks = {
         key: TaskOutcome(

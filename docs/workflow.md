@@ -673,7 +673,7 @@ again.
 
 ## 14. How the tracker is kept in step
 
-Only when the project has Update Jira during builds on (it applies to GitHub too) and its tracker is set up. It runs in a background thread and
+Only when the project has Update the tracker during builds on (Jira and GitHub alike) and its tracker is set up. It runs in a background thread and
 **never stops a build**.
 
 | In Brigade | In the tracker |
@@ -746,7 +746,7 @@ its listed tools, the project settings and no MCP servers.
 | Tracker not updated | Sync failed | `jira-mirror` |
 
 Page errors use these codes: 400 bad input, 404 not found, 409 not allowed in the current state,
-502 The tracker or an agent failed.
+502 the tracker or an agent failed.
 
 ## 17. Known gaps
 
