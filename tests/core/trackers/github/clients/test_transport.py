@@ -142,6 +142,13 @@ def test_a_read_without_a_token_sends_no_authorization_header():
     assert opener.requests[0].get_header("Authorization") is None
 
 
+def test_every_request_identifies_as_agent_brigade():
+    opener = Opener(Reply({"id": 1}), Reply(b""))
+    client(opener).project()
+    client(opener).set_field(1, 2, "o1")
+    assert [r.get_header("User-agent") for r in opener.requests] == ["agent-brigade"] * 2
+
+
 def test_a_write_without_a_token_is_refused_before_any_request():
     opener = Opener()
     with pytest.raises(GitHubError, match=f"no token is set.*{PROJECT_TOKEN_VARIABLE}"):

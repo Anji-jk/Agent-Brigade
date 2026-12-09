@@ -55,7 +55,7 @@ class IssuesClient(IssueWrites):
         url = self.base_url + (f"/{path.lstrip('/')}" if path else "")
         headers = {
             "Accept": "application/vnd.github+json",
-            "User-Agent": "agent-lab-orchestrator",
+            "User-Agent": "agent-brigade",
             "X-GitHub-Api-Version": "2022-11-28",
         }
 

@@ -22,6 +22,14 @@ def test_reopen_issue_patches_the_state_open(capture):
     assert json.loads(request.data) == {"state": "open"}
 
 
+def test_reads_and_writes_identify_as_agent_brigade(capture):
+    capture["body"] = b"[]"
+    IssuesClient(REPO, token=SECRET).list_issues()
+    IssuesClient(REPO, token=SECRET).reopen_issue(7)
+
+    assert [r.get_header("User-agent") for r in capture["requests"]] == ["agent-brigade"] * 2
+
+
 def test_remove_issue_label_deletes_it_by_its_quoted_name_without_a_body(capture):
     capture["body"] = b"[]"
     IssuesClient(REPO, token=SECRET).remove_issue_label(7, "needs review/ui")

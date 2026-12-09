@@ -39,7 +39,7 @@ class IssueWrites:
             headers={
                 "Accept": "application/vnd.github+json",
                 "Content-Type": "application/json",
-                "User-Agent": "agent-lab-orchestrator",
+                "User-Agent": "agent-brigade",
                 "X-GitHub-Api-Version": "2022-11-28",
                 "Authorization": f"Bearer {self.token}",
             },

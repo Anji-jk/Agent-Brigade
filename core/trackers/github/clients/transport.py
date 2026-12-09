@@ -95,7 +95,7 @@ class ProjectTransport:
             raise GitHubError("GitHub sent a next page outside api.github.com; not followed.")
         headers = {
             "Accept": "application/vnd.github+json",
-            "User-Agent": "agent-lab-orchestrator",
+            "User-Agent": "agent-brigade",
             "X-GitHub-Api-Version": "2022-11-28",
         }
         if self.token:
@@ -158,7 +158,7 @@ class ProjectTransport:
             headers={
                 "Accept": "application/vnd.github+json",
                 "Content-Type": "application/json",
-                "User-Agent": "agent-lab-orchestrator",
+                "User-Agent": "agent-brigade",
                 "X-GitHub-Api-Version": "2022-11-28",
                 "Authorization": f"Bearer {self.token}",
             },
