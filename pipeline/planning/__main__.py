@@ -18,6 +18,7 @@ from pathlib import Path
 
 from core.project_settings import ProjectError, command_settings
 from core.settings import Settings, get_settings
+from core.trackers.contract import SetupReport
 from core.trackers.errors import TrackerError
 from core.trackers.factory import tracker_for
 from core.trackers.models import Story
@@ -40,10 +41,11 @@ def project_root(settings: Settings) -> Path:
     return repository_root(settings.project_path)
 
 
-def fetch_story(key: str, settings: Settings) -> Story:
+def fetch_story(key: str, settings: Settings) -> tuple[Story, SetupReport]:
+    """The story, and the tracker's setup report the readiness checks look at."""
     tracker = tracker_for(settings)
     try:
-        return tracker.read_story(key)
+        return tracker.read_story(key), tracker.check_setup()
     finally:
         tracker.close()
 
@@ -64,18 +66,18 @@ def finish(make_result) -> int:
 
 def plan(args: argparse.Namespace, settings: Settings, runner: AgentRunner) -> int:
     try:
-        story = fetch_story(args.story, settings)
+        story, setup = fetch_story(args.story, settings)
     except TrackerError as exc:
         print(f"Could not read {args.story}: {exc}", file=sys.stderr)
         return 1
     print(f"Planning {args.story}. The Planner reads the project; this takes a few minutes.")
-    return finish(lambda: plan_story(story, settings, runner, budget=args.budget))
+    return finish(lambda: plan_story(story, settings, runner, budget=args.budget, setup=setup))
 
 
 def replan(args: argparse.Namespace, settings: Settings, runner: AgentRunner) -> int:
     try:
         key = load_plan(project_root(settings), args.run_id)["source"]["key"]
-        story = fetch_story(key, settings)
+        story, setup = fetch_story(key, settings)
     except HANDLED as exc:
         print(f"Cannot re-plan {args.run_id}: {exc}", file=sys.stderr)
         return 1
@@ -88,6 +90,7 @@ def replan(args: argparse.Namespace, settings: Settings, runner: AgentRunner) ->
             args.run_id,
             args.changes,
             budget=args.budget,
+            setup=setup,
         )
     )
 

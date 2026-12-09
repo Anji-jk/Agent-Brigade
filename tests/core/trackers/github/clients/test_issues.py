@@ -76,6 +76,17 @@ def test_the_error_is_a_tracker_error():
     assert issubclass(GitHubError, TrackerError)
 
 
+def test_repository_reads_the_repository_itself(capture):
+    capture["body"] = json.dumps({"full_name": REPO, "permissions": {"push": True}}).encode()
+    found = IssuesClient(REPO, token=SECRET).repository_info()
+    assert found["permissions"] == {"push": True}
+    (request,) = capture["requests"]
+    assert (request.get_method(), request.full_url) == (
+        "GET",
+        f"https://api.github.com/repos/{REPO}",
+    )
+
+
 # --- writing ---------------------------------------------------------------------------------
 
 

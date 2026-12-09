@@ -99,7 +99,8 @@ def test_check_runs_the_story_and_project_checks(world):
     client, *_ = world
     out = client.post("/api/stories/SMT-56/checks").json()
     assert out["ready"] and out["story_key"] == "SMT-56"
-    assert out["checks"][-1]["group"] == "Project" and out["checks"][-1]["status"] == "ok"
+    assert out["checks"][-2]["group"] == "Project" and out["checks"][-2]["status"] == "ok"
+    assert (out["checks"][-1]["group"], out["checks"][-1]["status"]) == ("Tracker", "ok")
     assert out["text"].startswith("Checks before planning SMT-56")
 
 

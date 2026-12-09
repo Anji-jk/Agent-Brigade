@@ -90,3 +90,20 @@ class HealthOut(BaseModel):
     jira_site_url: str
     jira_configured: bool
     user_initials: str
+
+
+class SetupCheckOut(BaseModel):
+    """One thing the tracker's setup needs. ok: True fine, False missing, None cannot be told."""
+
+    ok: bool | None
+    what: str
+    fix: str
+    url: str
+
+
+class SetupReportOut(BaseModel):
+    """What a project's tracker still lacks; `ready` when nothing is missing."""
+
+    tracker: str
+    ready: bool
+    checks: list[SetupCheckOut]

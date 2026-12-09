@@ -2,6 +2,7 @@ import json
 
 import pytest
 
+from core.trackers.contract import SetupCheck, SetupReport
 from pipeline.planning.agent import planner as p
 from pipeline.planning.agent.planner_limits import planner_limits
 from pipeline.planning.plan.plan_file import load_plan
@@ -132,6 +133,16 @@ def test_a_failed_readiness_check_stops_before_the_planner(tmp_path):
     with pytest.raises(p.NotReady) as caught:
         p.plan_story(story(), settings, fake)
     assert caught.value.checks.failed and fake.requests == []
+
+
+def test_a_tracker_that_is_not_set_up_stops_before_the_planner(tmp_path):
+    repo, settings = project(tmp_path)
+    fake = planner(tmp_path, GOOD)
+    setup = SetupReport("github", (SetupCheck(False, "No Status field.", "Add it."),))
+    with pytest.raises(p.NotReady) as caught:
+        p.plan_story(story(), settings, fake, setup=setup)
+    assert [c.what for c in caught.value.checks.failed] == ["No Status field."]
+    assert fake.requests == []
 
 
 def test_a_subtask_without_criteria_stops_before_anything_runs(tmp_path):

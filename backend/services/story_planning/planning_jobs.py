@@ -55,6 +55,7 @@ def _plan(job: PlanningJob, context: JobContext) -> PlanResult:
     tracker = context.tracker_factory(settings)
     try:
         story = tracker.read_story(job.story_key)
+        setup = tracker.check_setup()
     finally:
         tracker.close()
     if job.previous_run_id:
@@ -66,8 +67,11 @@ def _plan(job: PlanningJob, context: JobContext) -> PlanResult:
             job.changes or "",
             budget=job.budget,
             run_id=job.run_id,
+            setup=setup,
         )
-    return plan_story(story, settings, context.runner, budget=job.budget, run_id=job.run_id)
+    return plan_story(
+        story, settings, context.runner, budget=job.budget, run_id=job.run_id, setup=setup
+    )
 
 
 def _planning_total(record: dict, name: str) -> float | None:

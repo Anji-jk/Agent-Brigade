@@ -9,10 +9,12 @@ Story     it has sub-tasks and some are open; each open one has acceptance crite
 Checkout  the base branch exists; the checkout has no uncommitted changes and is on that
           branch, so the plan matches what the build starts from
 Project   CLAUDE.md has its structure, commands and rules; the docs folder exists (warnings)
+Tracker   the tracker's setup check (core.trackers.contract.SetupReport) when one is given: each
+          missing thing fails with its fix, each thing that cannot be told warns
 The project's own test, lint and build commands are not run here: they come from its CLAUDE.md
 with the plan, and the build runs them once on the untouched story branch before any agent starts.
 
-Nothing here writes anything or starts an agent. It only reads Jira and Git.
+Nothing here writes anything or starts an agent. It only reads the tracker and Git.
 
 python -m pipeline.planning.ready.readiness SMT-12
 """
@@ -22,6 +24,7 @@ import sys
 
 from core.project_settings import ProjectError, command_settings
 from core.settings import Settings, get_settings
+from core.trackers.contract import SetupReport
 from core.trackers.errors import TrackerError
 from core.trackers.factory import tracker_for
 from core.trackers.models import Story
@@ -51,14 +54,30 @@ __all__ = [
     "check_checkout",
     "check_project_files",
     "check_story",
+    "check_tracker",
     "format_checks",
     "main",
     "run_checks",
 ]
 
 
-def run_checks(story: Story, settings: Settings) -> StoryCheck:
-    """All the checks, in order."""
+def check_tracker(setup: SetupReport) -> list[Check]:
+    """The setup report's missing things (FAIL) and unknowns (warnings); one ok line if none."""
+    found = [
+        Check(
+            "Tracker",
+            FAILED if check.ok is False else WARNING,
+            check.what,
+            " ".join(part for part in (check.fix, check.url) if part),
+        )
+        for check in setup.checks
+        if check.ok is not True
+    ]
+    return found or [Check("Tracker", OK, f"The {setup.tracker} tracker is set up")]
+
+
+def run_checks(story: Story, settings: Settings, setup: SetupReport | None = None) -> StoryCheck:
+    """All the checks, in order; the tracker's only when its `setup` report is given."""
     checks = check_story(story)
     folder = settings.project_path
     if folder is None:
@@ -73,6 +92,8 @@ def run_checks(story: Story, settings: Settings) -> StoryCheck:
     else:
         checks += check_checkout(folder, settings.base_branch)
         checks += check_project_files(folder, settings.docs_dir)
+    if setup is not None:
+        checks += check_tracker(setup)
     return StoryCheck(story.story.key, tuple(checks))
 
 
@@ -116,12 +137,13 @@ def main(argv: list[str] | None = None) -> int:
         tracker = tracker_for(settings)
         try:
             story = tracker.read_story(args.story)
+            setup = tracker.check_setup()
         finally:
             tracker.close()
     except (TrackerError, ProjectError) as exc:
         print(f"Could not read {args.story}: {exc}", file=sys.stderr)
         return 1
-    result = run_checks(story, settings)
+    result = run_checks(story, settings, setup)
     print(format_checks(result))
     return 0 if result.ready else 2
 

@@ -3,8 +3,9 @@
 The fake is the opener the clients call instead of urlopen. It keeps issues (with `id`,
 `number`, `type`, `body`, labels, state, a parent pointer and a pull-request marker) and the
 board's cards with their Status, and answers the REST reads the GitHub adapter makes (with
-each issue's "blocked by" dependencies); its writes are in github_writes.py and
-github_changes.py.
+each issue's "blocked by" dependencies, and the repository with the account's `permissions`).
+Every answer carries the token's scopes (`scopes`) as GitHub sends a classic token's. Its
+writes are in github_writes.py and github_changes.py.
 """
 
 import copy
@@ -26,9 +27,9 @@ TYPE_NAMES = {"epic": "Epic", "story": "Story", "sub-task": "Sub-task", "bug": "
 
 
 class FakeResponse:
-    def __init__(self, body) -> None:
+    def __init__(self, body, scopes: str | None = "project") -> None:
         self._body = json.dumps(body).encode("utf-8")
-        self.headers = {"X-OAuth-Scopes": "project"}
+        self.headers = {} if scopes is None else {"X-OAuth-Scopes": scopes}
 
     def read(self) -> bytes:
         return self._body
@@ -48,6 +49,8 @@ class FakeGitHub(FakeGitHubWrites):
         self.statuses = ["To Do", "In Progress", "In Review", "Done", "Error"]
         self.status_field = True  # False: the board has no Status field
         self.requests: list[tuple[str, str]] = []
+        self.scopes: str | None = "project"  # the token's X-OAuth-Scopes; None: fine-grained
+        self.permissions: dict | None = {"admin": False, "push": True, "pull": True}
         self._start_writes(TYPE_NAMES.values())
 
     def add(
@@ -111,7 +114,9 @@ class FakeGitHub(FakeGitHubWrites):
         failure = self._failure(method, path)
         if failure is not None:
             raise refuse(url, failure)
-        if method == "GET" and path.startswith(issues):
+        if method == "GET" and path == f"/repos/{REPO}":
+            found = self._repository()
+        elif method == "GET" and path.startswith(issues):
             found = self._issue_read(path[len(issues) :].strip("/").split("/"), query)
         elif method == "GET" and path.startswith(board):
             found = self._board_read(path[len(board) :].strip("/"), query)
@@ -120,7 +125,14 @@ class FakeGitHub(FakeGitHubWrites):
             found = self._write(url, method, path, issues, board, payload)
         if found is None:
             raise urllib.error.HTTPError(request.full_url, 404, "Not Found", {}, None)
-        return FakeResponse(found)
+        return FakeResponse(found, self.scopes)
+
+    def _repository(self) -> dict:
+        """`GET /repos/{o}/{r}`: `permissions` are the signed-in account's on the repository."""
+        found = {"full_name": REPO, "has_issues": True}
+        if self.permissions is not None:
+            found["permissions"] = self.permissions
+        return found
 
     def _view(self, number: int) -> dict:
         view = copy.deepcopy(self.issues[number])

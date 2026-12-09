@@ -1,8 +1,10 @@
 """Is a Jira space set up for Brigade? Reads only.
 
 The connection, the space, its Story and Sub-task work types and the five status names. A
-status name Jira does not list is a warning, not a stop: some accounts cannot read the list,
-and a move to a missing status fails on its own later with a clear message.
+status name Jira does not list is a warning, not a stop: a move to a missing status fails on its
+own later with a clear message. A status list Jira refuses to give is a stop: then none of the
+five names can be confirmed. A refused request is told by its HTTP status alone, never with
+Jira's reply, so no text Jira sent back reaches the report.
 """
 
 from typing import Any
@@ -17,6 +19,19 @@ NAME = "jira"
 SETTINGS_FIX = (
     "Check the Jira site on the Projects page, and JIRA_EMAIL and JIRA_API_TOKEN in .env."
 )
+REFUSED = {
+    401: "Jira refused the email and API token (HTTP 401).",
+    403: "This account has no permission for it (HTTP 403).",
+    404: "Jira found nothing there, or this account cannot see it (HTTP 404).",
+}
+
+
+def plain(exc: TrackerError) -> str:
+    """Why a request failed, without what Jira sent back."""
+    status = getattr(exc, "status", None)
+    if status is None:
+        return str(exc)
+    return REFUSED.get(status, f"Jira answered HTTP {status}.")
 
 
 def work_types_of(project: dict[str, Any], space: str) -> WorkTypes:
@@ -38,7 +53,13 @@ def _status_checks(client: JiraClient, space: str, names: StatusNames) -> list[S
     except JiraError as exc:
         if exc.status is None:
             raise
-        known = set()
+        return [
+            SetupCheck(
+                False,
+                f"The status names of space {space} could not be read: {plain(exc)}",
+                "Give this account permission to browse the space, so its statuses can be checked.",
+            )
+        ]
     if not known:
         return [SetupCheck(None, "The space's status names could not be listed.")]
     missing = [name for name in names.all() if name.lower() not in known]
@@ -64,7 +85,7 @@ def check_setup(client: JiraClient, space: str, names: StatusNames) -> SetupRepo
         me = client.myself()
     except TrackerError as exc:
         checks.append(
-            SetupCheck(False, f"Cannot sign in to {client.site_url}: {exc}", SETTINGS_FIX)
+            SetupCheck(False, f"Cannot sign in to {client.site_url}: {plain(exc)}", SETTINGS_FIX)
         )
         return report()
     checks.append(SetupCheck(True, f"Signed in to {client.site_url} as {me.get('displayName')}"))
@@ -74,7 +95,13 @@ def check_setup(client: JiraClient, space: str, names: StatusNames) -> SetupRepo
     try:
         project = client.project(space)
     except TrackerError as exc:
-        checks.append(SetupCheck(False, str(exc), "Check the Jira key on the Projects page."))
+        checks.append(
+            SetupCheck(
+                False,
+                f"Jira space {space} cannot be read: {plain(exc)}",
+                "Check the Jira key on the Projects page.",
+            )
+        )
         return report()
     checks.append(SetupCheck(True, f"Space {space} can be read"))
     try:
@@ -86,5 +113,5 @@ def check_setup(client: JiraClient, space: str, names: StatusNames) -> SetupRepo
     try:
         checks += _status_checks(client, space, names)
     except TrackerError as exc:
-        checks.append(SetupCheck(False, str(exc), SETTINGS_FIX))
+        checks.append(SetupCheck(False, plain(exc), SETTINGS_FIX))
     return report()

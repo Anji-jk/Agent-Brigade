@@ -15,6 +15,7 @@ from typing import Any
 
 from core.runs import new_run_id, run_directory, validate_run_id
 from core.settings import Settings
+from core.trackers.contract import SetupReport
 from core.trackers.models import Story
 from pipeline.planning.agent.agent_conversation import PlanningError
 from pipeline.planning.agent.planner_limits import planner_limits
@@ -106,19 +107,21 @@ def plan_story(
     budget: float | None = None,
     previous: dict[str, Any] | None = None,
     changes: str | None = None,
+    setup: SetupReport | None = None,
 ) -> PlanResult:
     """Check, plan and save one story. PlanningError (or NotReady) says why it stopped.
 
     `budget` is the most the whole story may spend, planning and building together; it is
     written into the plan and lowers this run's own spending limit if it is smaller.
     `previous` and `changes` make this a re-plan; replan.py is the way to ask for one.
+    `setup` is the tracker's setup report: a tracker that is not set up stops planning.
     """
     budget = check_budget(budget)
     try:
         jira_tasks(story)
     except PlanValidationError as exc:
         raise PlanningError(str(exc)) from None
-    checks = run_checks(story, settings)
+    checks = run_checks(story, settings, setup)
     if not checks.ready:
         raise NotReady(checks)
     try:

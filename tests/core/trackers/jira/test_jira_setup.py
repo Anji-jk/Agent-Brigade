@@ -4,7 +4,7 @@ import httpx
 
 from core.trackers.jira.setup import check_setup
 from core.trackers.names import StatusNames
-from tests.core.trackers.jira_client_setup import make
+from tests.core.trackers.jira_client_setup import TOKEN, make
 from tests.doubles.jira import FakeJira
 
 NAMES = StatusNames("To Do", "In Progress", "In Review", "Done", "Error")
@@ -64,7 +64,7 @@ def test_a_missing_status_name_only_warns():
     assert report.ready
 
 
-def test_a_status_list_jira_refuses_only_warns():
+def test_a_status_list_jira_refuses_is_not_ready():
     def handler(request):
         path = request.url.path
         if path.endswith("/myself"):
@@ -74,5 +74,17 @@ def test_a_status_list_jira_refuses_only_warns():
         return httpx.Response(200, json={"key": "SMT", "issueTypes": FakeJira().issue_types})
 
     report = check_setup(make(handler), "SMT", NAMES)
-    assert oks(report) == [True, True, True, None]
-    assert report.ready
+    assert oks(report) == [True, True, True, False]
+    assert "403" in report.checks[3].what
+    assert report.checks[3].fix
+    assert not report.ready
+
+
+def test_the_jira_token_never_appears_in_any_check_text():
+    def handler(request):
+        if request.url.path.endswith("/myself"):
+            return httpx.Response(200, json={"displayName": "A"})
+        return httpx.Response(401, json={"message": TOKEN})
+
+    report = check_setup(make(handler), "SMT", NAMES)
+    assert not any(TOKEN in f"{c.what} {c.fix} {c.url}" for c in report.checks)

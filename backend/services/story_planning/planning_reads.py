@@ -32,16 +32,17 @@ class PlanningReads:
             )
 
     def checks(self, key: str) -> StoryCheck:
-        """The checks before planning (they read Jira and Git and start nothing)."""
+        """The checks before planning (they read the tracker and Git and start nothing)."""
         with get_session(self._engine) as session:
             own = self._of_key(session, key)
         key = check_story_key(key, own.jira_project_key or None)
         tracker = self._tracker_factory(own)
         try:
             story = tracker.read_story(key)
+            setup = tracker.check_setup()
         finally:
             tracker.close()
-        return run_checks(story, own)
+        return run_checks(story, own, setup)
 
     def checks_context(self, key: str) -> tuple[str, str]:
         """The project folder (empty if none is set) and the base branch the checks look at."""

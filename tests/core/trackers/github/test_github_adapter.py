@@ -1,5 +1,5 @@
-"""The GitHub adapter's reads over the fake GitHub; its setup check is not built yet (the writes
-are tested in changes/)."""
+"""The GitHub adapter's reads over the fake GitHub (the writes are tested in changes/, the setup
+check in test_setup.py)."""
 
 import pytest
 
@@ -25,11 +25,6 @@ def test_the_adapter_is_a_tracker_named_github():
     assert isinstance(tracker, Tracker)
     assert tracker.name == "github"
     tracker.close()
-
-
-def test_the_setup_check_is_not_built_yet():
-    with pytest.raises(TrackerError, match="^not built yet$"):
-        board().tracker().check_setup()
 
 
 def test_browse_url_is_the_issue_page():

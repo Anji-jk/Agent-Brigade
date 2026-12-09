@@ -39,13 +39,20 @@ class IssuesClient(IssueWrites):
     def _urlopen(self, request: urllib.request.Request) -> Any:
         return (self._open or urllib.request.urlopen)(request, timeout=self.timeout)
 
+    def repository_info(self) -> dict[str, Any]:
+        """The repository itself, with the signed-in account's `permissions` on it."""
+        found = self._get("")
+        if not isinstance(found, dict):
+            raise GitHubError("Unexpected response when reading the repository.")
+        return found
+
     def read(self, path: str) -> Any:
         """The JSON GitHub answers for a GET of `path`, under the repository."""
         return self._get(path)
 
     def _get(self, path: str) -> Any:
         """Perform a read-only GitHub API request."""
-        url = f"{self.base_url}/{path.lstrip('/')}"
+        url = self.base_url + (f"/{path.lstrip('/')}" if path else "")
         headers = {
             "Accept": "application/vnd.github+json",
             "User-Agent": "agent-lab-orchestrator",

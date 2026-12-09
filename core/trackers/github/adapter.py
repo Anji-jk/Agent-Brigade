@@ -10,8 +10,8 @@ Issue types: GitHub's REST API lists issue types only for an organisation
 takes the names from the repository's newest issues, and falls back to Story and Sub-task.
 
 The writes are in changes/: creating items and editing their text (writes.py, with body.py),
-statuses (status.py), and labels, comments and blocked-by (links.py). The setup check is not
-built yet: it raises TrackerError("not built yet").
+statuses (status.py), and labels, comments and blocked-by (links.py). The setup check, which
+only reads, is in setup.py.
 """
 
 import time
@@ -19,8 +19,7 @@ from collections.abc import Callable, Sequence
 
 from core.db.repositories.tracker_items import BoardItem
 from core.trackers.contract import ItemState, PreparedEdit, SetupReport, WorkTypes
-from core.trackers.errors import TrackerError
-from core.trackers.github import body, reads, story
+from core.trackers.github import body, reads, setup, story
 from core.trackers.github.board import card_statuses
 from core.trackers.github.changes.links import Links
 from core.trackers.github.changes.status import BoardStatus
@@ -33,12 +32,7 @@ from core.trackers.github.kinds import has_usable_type, kind_of_issue, work_type
 from core.trackers.models import BacklogItem, Issue, Story
 from core.trackers.names import DONE, StatusNames
 
-NOT_BUILT = "not built yet"
-NAME = "github"
-
-
-def _not_built() -> TrackerError:
-    return TrackerError(NOT_BUILT)
+NAME = setup.NAME
 
 
 class GitHubTracker:
@@ -66,7 +60,7 @@ class GitHubTracker:
         return f"https://github.com/{self.issues.repository}/issues/{number}"
 
     def check_setup(self) -> SetupReport:
-        raise _not_built()
+        return setup.check_setup(self.issues, self.project, self.names)
 
     def work_types(self) -> WorkTypes:
         story_name, sub_task = work_type_names(self.issues.list_issues(state="all", limit=100))

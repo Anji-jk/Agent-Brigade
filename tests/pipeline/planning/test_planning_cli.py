@@ -1,5 +1,6 @@
 import pytest
 
+from core.trackers.contract import SetupCheck, SetupReport
 from pipeline.planning import __main__ as cli
 from pipeline.planning.agent.planner import plan_story
 from pipeline.planning.plan.plan_file import load_plan
@@ -13,6 +14,9 @@ class Tracker:
 
     def read_story(self, key):
         return story()
+
+    def check_setup(self):
+        return SetupReport("jira", (SetupCheck(True, "Signed in"),))
 
     def close(self):
         Tracker.closed = True

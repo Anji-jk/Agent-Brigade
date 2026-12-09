@@ -12,10 +12,12 @@ from backend.schemas.project import (
     ProjectDefaultsOut,
     ProjectIn,
     ProjectOut,
+    SetupReportOut,
 )
 from backend.services.common.planning_types import PlanningServiceError
 from backend.services.projects.folder_picker import pick_folder
 from backend.services.projects.projects import ProjectService
+from backend.services.projects.setup_check import SetupCheckService
 from pipeline.workspace.vcs.git import GitError
 
 router = APIRouter()
@@ -64,3 +66,10 @@ def branches(folder: str, request: Request) -> BranchesOut:
 @router.get("/projects/defaults")
 def defaults(request: Request) -> ProjectDefaultsOut:
     return service(request).defaults()
+
+
+@router.get("/projects/{project_id}/setup-check")
+def setup_check(project_id: int, request: Request) -> SetupReportOut:
+    """What the project's tracker still lacks. Reads the tracker; writes nothing."""
+    checks: SetupCheckService = request.app.state.setup_check
+    return run(lambda: checks.report(project_id))

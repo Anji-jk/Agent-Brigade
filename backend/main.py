@@ -16,6 +16,7 @@ from backend.api import health, orchestrator, planning, projects, publisher, run
 from backend.services.orchestrator.overview import OverviewService
 from backend.services.orchestrator.progress import ProgressService
 from backend.services.projects.projects import ProjectService
+from backend.services.projects.setup_check import SetupCheckService
 from backend.services.publishing.publisher import PublisherService
 from backend.services.runs.run_control import Launcher, RunControlService
 from backend.services.runs.task_continue import ContinueService
@@ -75,6 +76,7 @@ def create_app(
             seed_env_project(session, settings)
         app.state.engine = engine
         app.state.projects = ProjectService(settings, engine)
+        app.state.setup_check = SetupCheckService(settings, engine, tracker_factory)
         agents = runner or ClaudeCliRunner()
         app.state.publisher = PublisherService(
             settings, engine, agents, tracker_factory, claude_home, lines=command_line

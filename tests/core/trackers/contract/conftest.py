@@ -19,7 +19,7 @@ GITHUB_STORY = "Users sign in with email.\n\n### Acceptance criteria\n- [ ] a us
 GITHUB_SUBTASK = "Build the form.\n\n### Acceptance criteria\n- [ ] the form shows"
 
 # The tasks whose writes each tracker has; it skips the write tests of the others.
-WRITERS = {"jira": {"Task 12", "Task 13", "Task 14"}, "github": {"Task 12", "Task 13"}}
+WRITERS = {"jira": {"Task 12", "Task 13", "Task 14"}, "github": {"Task 12", "Task 13", "Task 14"}}
 
 
 def jira_tracker():

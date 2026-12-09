@@ -7,6 +7,7 @@ again instead. The budget of the earlier plan carries over unless a new one is g
 """
 
 from core.settings import Settings
+from core.trackers.contract import SetupReport
 from core.trackers.models import Story
 from pipeline.planning.agent.planner import PlanningError, PlanResult, plan_story
 from pipeline.planning.approval import SUPERSEDED, ApprovalError, mark_superseded
@@ -25,6 +26,7 @@ def replan_story(
     *,
     budget: float | None = None,
     run_id: str | None = None,
+    setup: SetupReport | None = None,
 ) -> PlanResult:
     """Plan `story` again following `changes`; the plan of `previous_run_id` is marked replaced."""
     changes = (changes or "").strip()
@@ -61,6 +63,7 @@ def replan_story(
         budget=budget if budget is not None else previous["config"].get("budget_usd"),
         previous=previous,
         changes=changes,
+        setup=setup,
     )
     try:
         mark_superseded(root, previous_run_id, result.run_id)
