@@ -155,3 +155,11 @@ def test_format_of_a_story_without_subtasks():
 def test_source_links_end_the_criteria():
     text = "Acceptance criteria:\nThe icon renders.\nClicking it routes to /quiz.\nSource links: x"
     assert acceptance_criteria(text) == "The icon renders.\nClicking it routes to /quiz."
+
+
+def test_a_status_with_the_done_name_is_done_even_in_another_category():
+    jira = board().add("SMT-15", "sub-task", "Shipped", "SMT-10", CRITERIA, status="Done")
+    by_key = {s.key: s for s in read_story(jira.client(), "SMT-10", "SMT", "Done").subtasks}
+    assert by_key["SMT-15"].done and by_key["SMT-14"].done and not by_key["SMT-13"].done
+    plain = {s.key: s for s in read_story(jira.client(), "SMT-10", "SMT").subtasks}
+    assert not plain["SMT-15"].done  # without the name, only Jira's own category counts

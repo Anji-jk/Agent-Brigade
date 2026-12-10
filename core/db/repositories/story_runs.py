@@ -4,6 +4,7 @@ A row is made when planning starts, with the run id that names its folder and pl
 status then moves: planning -> waiting (a plan to review) or failed; waiting -> approved or
 superseded (a re-plan replaced it); approved -> superseded (another plan of the story was
 approved). The approved row is the story's run: Phase 4 builds from it.
+An approved row goes back to planning and waiting while new sub-tasks are added to its run.
 """
 
 from datetime import datetime
@@ -91,10 +92,12 @@ def latest_runs(session: Session, project_id: int) -> dict[str, StoryRun]:
 
 
 def fail_unfinished(session: Session, reason: str, now: datetime) -> int:
-    """Mark every run still planning as failed (Brigade stopped while it planned)."""
+    """Mark every run still planning as failed (Brigade stopped while it planned). A run that
+    already had a plan was getting new sub-tasks: it is approved again, as it was."""
     rows = list(session.scalars(select(StoryRun).where(StoryRun.status == PLANNING)))
     for row in rows:
-        row.status, row.error, row.ended_at = FAILED, reason, now
+        row.status = APPROVED if row.plan_file else FAILED
+        row.error, row.ended_at = reason, now
     session.flush()
     return len(rows)
 

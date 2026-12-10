@@ -1,7 +1,9 @@
 """A story's plan file: the whole task list, the planner's answer, and saving and loading.
 
 A plan is stored at ``<project>/.agent-brigade/runs/<run_id>/plan.json``. It is written once
-and never overwritten (Re-plan makes a new run); only its ``approval`` block changes later.
+(Re-plan makes a new run); later only its ``approval`` block changes, and approved new sub-tasks
+are appended to it (planning/addition.py). The functions take ``name`` for another file of the
+same shape in the run's folder.
 Everything read back from disk or from the planner is checked again, since neither is trusted.
 """
 
@@ -69,13 +71,15 @@ def parse_planner_answer(text: object) -> dict[str, Any]:
 # ---------- the file ----------
 
 
-def plan_path(project_root: Path, run_id: str) -> Path:
-    return run_directory(project_root, run_id) / PLAN_FILE_NAME
+def plan_path(project_root: Path, run_id: str, name: str = PLAN_FILE_NAME) -> Path:
+    return run_directory(project_root, run_id) / name
 
 
-def save_plan(project_root: Path, run_id: str, document: dict[str, Any]) -> Path:
+def save_plan(
+    project_root: Path, run_id: str, document: dict[str, Any], name: str = PLAN_FILE_NAME
+) -> Path:
     """Write a new plan. Never overwrites: a plan that exists stays as it is."""
-    path = plan_path(project_root, run_id)
+    path = plan_path(project_root, run_id, name)
     if path.exists():
         raise FileExistsError(f"A plan already exists for run {run_id}: {path}")
     record = {
@@ -91,9 +95,9 @@ def save_plan(project_root: Path, run_id: str, document: dict[str, Any]) -> Path
     return path
 
 
-def load_plan(project_root: Path, run_id: str) -> dict[str, Any]:
+def load_plan(project_root: Path, run_id: str, name: str = PLAN_FILE_NAME) -> dict[str, Any]:
     """Read a stored plan and check it again."""
-    path = plan_path(project_root, run_id)
+    path = plan_path(project_root, run_id, name)
     try:
         record = json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
@@ -115,16 +119,18 @@ def load_plan(project_root: Path, run_id: str) -> dict[str, Any]:
     return record
 
 
-def save_approval(project_root: Path, run_id: str, approval: dict[str, Any]) -> dict[str, Any]:
+def save_approval(
+    project_root: Path, run_id: str, approval: dict[str, Any], name: str = PLAN_FILE_NAME
+) -> dict[str, Any]:
     """Replace the plan's ``approval`` block; every other part of plan.json stays as it is.
 
     Approve calls this after each Jira link it writes, so a stop half-way keeps what was done.
     """
-    load_plan(project_root, run_id)  # the same checks as reading it
-    path = plan_path(project_root, run_id)
+    load_plan(project_root, run_id, name)  # the same checks as reading it
+    path = plan_path(project_root, run_id, name)
     record = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(record.get("approval"), dict):
         raise PlanFileError(f"Run {run_id} is not a plan that waits for approval.")
     record["approval"] = approval
     write_json_atomic(path, record)
-    return load_plan(project_root, run_id)
+    return load_plan(project_root, run_id, name)

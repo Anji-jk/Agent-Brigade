@@ -34,7 +34,7 @@ from core.project_settings import find_project, settings_for
 from core.runs import run_directory
 from core.settings import Settings
 from pipeline.control.process import state
-from pipeline.planning.plan.plan_file import PlanFileError, load_plan
+from pipeline.planning.plan.plan_file import PlanFileError, load_plan, plan_path
 
 FINISHED, RUNNING, STOPPED, FAILED, INTERRUPTED = (
     "finished",
@@ -43,7 +43,8 @@ FINISHED, RUNNING, STOPPED, FAILED, INTERRUPTED = (
     "failed",
     "interrupted",
 )
-_PLANNED: dict[tuple[Path, str], int] = {}  # (project, run id) -> tasks in its plan, once read
+# (project, run id) -> (when its plan file last changed, tasks in it), once read
+_PLANNED: dict[tuple[Path, str], tuple[int, int]] = {}
 
 
 def _no_process(_pid: int) -> None:
@@ -54,12 +55,14 @@ def planned_tasks(root: Path | None, run_id: str) -> int | None:
     """How many tasks the run's plan lists; None when the plan file cannot be read."""
     if root is None:
         return None
-    if (root, run_id) not in _PLANNED:
-        try:
-            _PLANNED[(root, run_id)] = len(load_plan(root, run_id)["tasks"])
-        except (PlanFileError, KeyError, TypeError):
-            return None
-    return _PLANNED[(root, run_id)]
+    try:
+        changed = plan_path(root, run_id).stat().st_mtime_ns
+        known = _PLANNED.get((root, run_id))
+        if known is None or known[0] != changed:  # new sub-tasks may have been added
+            known = _PLANNED[(root, run_id)] = (changed, len(load_plan(root, run_id)["tasks"]))
+    except (OSError, ValueError, PlanFileError, KeyError, TypeError):
+        return None
+    return known[1]
 
 
 def run_state(root: Path | None, run_id: str, usage: rows.RunUsage, planned: int) -> str:

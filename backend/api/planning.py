@@ -11,6 +11,7 @@ from backend.schemas.planning import (
     ChecksOut,
     EpicOut,
     ItemOut,
+    PlanAgainOut,
     PlanIn,
     ReplanIn,
     RunBrief,
@@ -79,11 +80,14 @@ def summary_out(row: StoryRun) -> RunSummaryOut:
 def run_out(view: RunView) -> RunOut:
     tasks = (view.plan or {}).get("tasks") or []
     sizes = {task["id"]: profile_for(task["complexity"]) for task in tasks}
+    earlier = (view.earlier_plan or {}).get("tasks") or []
+    shown = {**{t["id"]: profile_for(t["complexity"]) for t in earlier}, **sizes}
     return RunOut(
         **summary_out(view.row).model_dump(),
         plan=view.plan,
         plan_error=view.plan_error,
-        run_as={task_id: size.describe() for task_id, size in sizes.items()},
+        earlier_plan=view.earlier_plan,
+        run_as={task_id: size.describe() for task_id, size in shown.items()},
         task_limits_usd=sum(size.max_budget_usd for size in sizes.values()) if sizes else None,
     )
 
@@ -124,6 +128,11 @@ def tree(request: Request, project: int | None = None) -> TreeOut:
             )
             if latest
             else None,
+            plan_again=PlanAgainOut(
+                can=node.plan_again.can,
+                new_subtasks=node.plan_again.new_subtasks,
+                base=node.plan_again.base,
+            ),
         )
 
     epics = [
@@ -172,6 +181,12 @@ def get_run(run_id: str, request: Request) -> RunOut:
 @router.post("/runs/{run_id}/replan", status_code=202)
 def replan(run_id: str, body: ReplanIn, request: Request) -> RunSummaryOut:
     return summary_out(run(lambda: service(request).replan(run_id, body.changes, body.budget)))
+
+
+@router.post("/runs/{run_id}/discard")
+def discard(run_id: str, request: Request) -> RunOut:
+    """Drop the new sub-tasks waiting to be added to a run; the run stays as it was."""
+    return run_out(run(lambda: service(request).discard(run_id)))
 
 
 @router.post("/runs/{run_id}/approve")

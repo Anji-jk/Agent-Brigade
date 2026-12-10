@@ -19,7 +19,12 @@ from core.runs import utc_now
 from core.trackers.errors import TrackerError
 from core.trackers.jira.client import JiraClient
 from core.trackers.jira.story import read_story
-from pipeline.planning.plan.plan_file import PlanFileError, load_plan, save_approval
+from pipeline.planning.plan.plan_file import (
+    PLAN_FILE_NAME,
+    PlanFileError,
+    load_plan,
+    save_approval,
+)
 from pipeline.planning.plan.story_plan import APPROVED
 
 SUPERSEDED = "superseded"
@@ -88,11 +93,15 @@ def _check(record: dict[str, Any], story: Any) -> None:
 
 
 def approve_plan(
-    project_root: Path, run_id: str, client: JiraClient, space: str | None = None
+    project_root: Path,
+    run_id: str,
+    client: JiraClient,
+    space: str | None = None,
+    name: str = PLAN_FILE_NAME,
 ) -> dict[str, Any]:
     """Write the plan's new dependencies to Jira, read them back, and mark the plan approved."""
     try:
-        record = load_plan(project_root, run_id)
+        record = load_plan(project_root, run_id, name)
         approval = _waiting(record, run_id)
         links = approval.get("jira_links") or []
         key = record["source"]["key"]
@@ -112,11 +121,11 @@ def approve_plan(
                 entry = {"subtask": pair[0], "blocked_by": pair[1], "commented": False}
                 written.append(entry)
                 by_pair[pair] = entry
-                save_approval(project_root, run_id, {**approval, "written": written})
+                save_approval(project_root, run_id, {**approval, "written": written}, name)
             if not entry["commented"]:
                 client.add_comment(link["subtask"], _comment(run_id, link))
                 entry["commented"] = True
-                save_approval(project_root, run_id, {**approval, "written": written})
+                save_approval(project_root, run_id, {**approval, "written": written}, name)
         seen = {item.key: item.blocked_by for item in read_story(client, key, space).subtasks}
         missing = [f"{a} is blocked by {b}" for a, b in map(_pair, links) if b not in seen[a]]
         if missing:
@@ -134,6 +143,7 @@ def approve_plan(
                 "written": written,
                 "already_in_jira": already,
             },
+            name,
         )
     except TrackerError as exc:
         raise JiraWriteError(

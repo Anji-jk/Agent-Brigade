@@ -22,7 +22,7 @@ from pipeline.planning.agent.planner_prompt import planner_prompt
 from pipeline.planning.agent.planner_session import AGENT, REPO_ROOT
 from pipeline.planning.agent.review_loop import Facts, Outcome, plan_and_review
 from pipeline.planning.plan.plan_fields import PlanValidationError
-from pipeline.planning.plan.plan_file import load_plan, plan_path, save_plan
+from pipeline.planning.plan.plan_file import PLAN_FILE_NAME, load_plan, plan_path, save_plan
 from pipeline.planning.plan.story_plan import WAITING
 from pipeline.planning.plan.story_tasks import jira_tasks
 from pipeline.planning.ready.readiness import StoryCheck, run_checks
@@ -106,12 +106,16 @@ def plan_story(
     budget: float | None = None,
     previous: dict[str, Any] | None = None,
     changes: str | None = None,
+    into: Path | None = None,
+    name: str = PLAN_FILE_NAME,
 ) -> PlanResult:
     """Check, plan and save one story. PlanningError (or NotReady) says why it stopped.
 
     `budget` is the most the whole story may spend, planning and building together; it is
     written into the plan and lowers this run's own spending limit if it is smaller.
     `previous` and `changes` make this a re-plan; replan.py is the way to ask for one.
+    `into` and `name` save the plan in another project folder or file than the one that is read
+    (add_tasks.py reads a story worktree and saves beside the run's plan).
     """
     budget = check_budget(budget)
     try:
@@ -133,7 +137,8 @@ def plan_story(
                 story.story.key, lambda candidate: run_directory(root, candidate).exists()
             )
         )
-        if plan_path(root, run_id).exists():
+        store = into or root
+        if plan_path(store, run_id, name).exists():
             raise PlanningError(f"A plan already exists for run {run_id}.")
         docs = docs_folder(root, settings.docs_dir)
         files = tracked_files(root)
@@ -167,7 +172,8 @@ def plan_story(
                 else None
             ),
         }
-        save_plan(root, run_id, plan_record(story, outcome, config))
+        save_plan(store, run_id, plan_record(story, outcome, config), name)
     except GitError as exc:
         raise PlanningError(str(exc)) from None
-    return PlanResult(run_id, plan_path(root, run_id), load_plan(root, run_id), checks)
+    saved = load_plan(store, run_id, name)
+    return PlanResult(run_id, plan_path(store, run_id, name), saved, checks)

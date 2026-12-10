@@ -18,6 +18,7 @@ from backend.services.publishing.publisher_records import (
 from backend.services.publishing.publisher_types import ConfirmResult, Conflict
 from core.db import get_session
 from core.db.models import ChatSession, PublishRecord
+from core.trackers.jira.names import StatusNames
 from pipeline.publisher.agent.chat import Turn
 from pipeline.publisher.agent.transcript import find_transcript
 from pipeline.publisher.plan.guard import Plan, parse_plan
@@ -39,7 +40,15 @@ class PublisherConfirm:
                 client = self._client_factory(own)
                 try:
                     space = own.jira_project_key
-                    result = publish(plan, client, space, items.get("basis"), facts, asked)
+                    result = publish(
+                        plan,
+                        client,
+                        space,
+                        items.get("basis"),
+                        facts,
+                        asked,
+                        StatusNames.from_settings(own),
+                    )
                 finally:
                     client.close()
             with get_session(self._engine) as session:

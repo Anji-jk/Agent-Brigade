@@ -17,7 +17,7 @@ class Created:
 
 @dataclass
 class Step:
-    action: str  # "create", "edit" or "comment"
+    action: str  # "create", "edit", "comment" or "status"
     summary: str
     key: str = ""  # the item written to; a create gets its key when done
     parent: str = ""

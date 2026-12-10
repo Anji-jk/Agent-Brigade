@@ -12,6 +12,9 @@ from core.trackers.errors import TrackerError
 from core.trackers.jira.adf import adf_to_text, text_to_adf
 from core.trackers.jira.backlog import BacklogItem
 from core.trackers.jira.client import JiraClient
+from core.trackers.jira.moves import move_to
+from core.trackers.jira.names import DONE as STATUS_DONE
+from core.trackers.jira.names import IN_REVIEW, StatusNames
 from pipeline.publisher.jira_copy.snapshot import text_print
 from pipeline.publisher.jira_copy.view import JiraView
 from pipeline.publisher.plan.apply import edited, text_of
@@ -28,8 +31,14 @@ class Expected:
 
 
 class Writer:
-    def __init__(self, client: JiraClient, space: str, types: tuple[str, str]) -> None:
-        self.client, self.space = client, space
+    def __init__(
+        self,
+        client: JiraClient,
+        space: str,
+        types: tuple[str, str],
+        names: StatusNames | None = None,
+    ) -> None:
+        self.client, self.space, self.names = client, space, names
         self.story_type, self.subtask_type = types
         self.result = PublishResult()
         self.expected: dict[str, Expected] = {}
@@ -87,6 +96,22 @@ class Writer:
             Step("comment", "what changed", story.key),
             lambda _step: self.client.add_comment(change.story, text),
         )
+        if change.new_subtasks and self.names is not None:
+            self._queue_reopen(story)
+
+    def _queue_reopen(self, story: BacklogItem) -> None:
+        """A Story in review or done that got new Sub-tasks is work in progress again."""
+        names = self.names
+        assert names is not None
+        target = names.in_progress
+
+        def reopen(_step: Step) -> None:
+            raw = self.client.issue_raw(story.key, ["status"])
+            current = str(((raw or {}).get("fields") or {}).get("status", {}).get("name") or "")
+            if names.meaning_of(current) in (IN_REVIEW, STATUS_DONE):
+                move_to(self.client, story.key, target, current=current)
+
+        self._add(Step("status", f"back to {target}", story.key), reopen)
 
     def _queue_edit(self, item: BacklogItem, summary: str | None, document: dict | None) -> None:
         def write(_step: Step) -> None:

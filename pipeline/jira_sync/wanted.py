@@ -45,6 +45,7 @@ class StoryFacts:
     tasks: list[TaskFacts]
     finished: bool  # the loop has ended
     report: str  # the story report as text
+    round: int = 1  # 2 and up: the run is being built again for sub-tasks added to it
 
 
 @dataclass(frozen=True)
@@ -81,18 +82,19 @@ def _story(facts: StoryFacts) -> Wanted:
     started = any(t.attempts or t.running or t.status in settled for t in facts.tasks)
     if not started:
         return Wanted(TODO)
+    again = f":{facts.round}" if facts.round > 1 else ""  # each round says its own
     begun = (
-        "story:started",
+        f"story:started{again}",
         f"Agent Brigade started building on branch {facts.branch}: "
         f"{len(facts.tasks)} sub-task(s) planned.",
     )
     states = {t.status for t in facts.tasks}
     if facts.finished and states == {MERGED}:
-        return Wanted(
-            IN_REVIEW, (LABEL_UNMERGED,), (begun, ("story:report:unmerged", facts.report))
-        )
+        report = (f"story:report:unmerged{again}", facts.report)
+        return Wanted(IN_REVIEW, (LABEL_UNMERGED,), (begun, report))
     if facts.finished and FAILED in states:
-        return Wanted(IN_REVIEW, (LABEL_ERROR,), (begun, ("story:report:error", facts.report)))
+        report = (f"story:report:error{again}", facts.report)
+        return Wanted(IN_REVIEW, (LABEL_ERROR,), (begun, report))
     return Wanted(IN_PROGRESS, (), (begun,))
 
 

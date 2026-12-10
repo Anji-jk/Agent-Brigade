@@ -6,6 +6,7 @@ The planning itself is in pipeline.planning; this service adds what needs the da
   for the run's status, so a reload loses nothing. One planning run per story at a time;
 - Approve writes the plan's links to Jira. One approved run per story: approving another plan
   of the story marks the earlier approved one superseded, in its row and in its plan.json;
+- new sub-tasks of a built run are added to it, on the same row (planning_additions.py);
 - a run left planning when Brigade stopped is marked failed at the next start (recover).
 """
 
@@ -28,6 +29,8 @@ from backend.services.common.planning_types import (
     run_id_of,
 )
 from backend.services.common.run_lookup import open_run
+from backend.services.story_planning.plan_again import plan_again_of
+from backend.services.story_planning.planning_additions import PlanningAdditions
 from backend.services.story_planning.planning_jobs import JobContext, PlanningJob, run_job
 from backend.services.story_planning.planning_reads import PlanningReads
 from core.db import get_session
@@ -44,13 +47,14 @@ from core.settings import Settings
 from core.trackers.jira.client import JiraClient
 from core.trackers.jira.story import check_story_key
 from core.trackers.jira.sync import SyncResult, sync_board
+from pipeline.planning.addition import approve_addition, has_addition
 from pipeline.planning.approval import ApprovalError, approve_plan, mark_superseded
 from pipeline.planning.plan.plan_file import PlanFileError
 from pipeline.runner.agent_types import AgentRunner
 from pipeline.workspace.vcs.git import repository_root
 
 
-class PlanningService(PlanningReads):
+class PlanningService(PlanningAdditions, PlanningReads):
     def __init__(
         self,
         settings: Settings,
@@ -100,8 +104,14 @@ class PlanningService(PlanningReads):
             item = session.get(TrackerItem, key)
             if item is None or item.project_id != own.project_id or item.type != "story":
                 raise NotFound(f"{key} is not a story on the board: Sync from Jira first.")
-            row = self._start(session, own, key, budget)
-        return self._submit(PlanningJob(row.project_id, key, run_id_of(row), budget))
+            again = plan_again_of(session, own, key)
+            if again.base and again.run_id:
+                job = self._add_to_run(session, own, key, again, budget)
+            else:
+                row = self._start(session, own, key, budget)
+                leave_out = again.leave_out if again.can else frozenset()
+                job = PlanningJob(row.project_id, key, run_id_of(row), budget, leave_out=leave_out)
+        return self._submit(job)
 
     def replan(self, run_id: str, changes: str, budget: float | None) -> StoryRun:
         changes = (changes or "").strip()
@@ -115,9 +125,13 @@ class PlanningService(PlanningReads):
                     f"Run {run_id} is {old.status}: only a plan waiting for approval can be "
                     f"re-planned.{hint}"
                 )
-            budget = budget if budget is not None else old.budget
-            row = self._start(session, own, old.story_key, budget)
-        job = PlanningJob(row.project_id, row.story_key, run_id_of(row), budget, run_id, changes)
+            job = self._replan_addition(session, own, old, changes, budget)
+            if job is None:
+                budget = budget if budget is not None else old.budget
+                row = self._start(session, own, old.story_key, budget)
+                job = PlanningJob(
+                    row.project_id, row.story_key, run_id_of(row), budget, run_id, changes
+                )
         return self._submit(job)
 
     def approve(self, run_id: str) -> RunView:
@@ -138,13 +152,15 @@ class PlanningService(PlanningReads):
             if own.project_path is None:
                 raise PlanningServiceError(NO_PROJECT)
             root = repository_root(own.project_path)
+            approving = approve_addition if has_addition(root, run_id) else approve_plan
             client = self._client_factory(own)
             try:
-                approve_plan(root, run_id, client, own.jira_project_key or None)
+                approving(root, run_id, client, own.jira_project_key or None)
             finally:
                 client.close()
             with get_session(self._engine) as session:
-                self._row(session, project_id, run_id).status = runs.APPROVED
+                row = self._row(session, project_id, run_id)
+                row.status, row.error = runs.APPROVED, None
                 for other in earlier:
                     self._replace_approved(session, project_id, root, other, run_id)
         return self.run(run_id)

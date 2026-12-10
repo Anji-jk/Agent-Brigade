@@ -18,7 +18,7 @@ class Client:
 @pytest.fixture
 def jira(monkeypatch):
     monkeypatch.setattr(cli.JiraClient, "from_settings", staticmethod(lambda _s: Client()))
-    monkeypatch.setattr(cli, "read_story", lambda _client, key, _space: story())
+    monkeypatch.setattr(cli, "read_story", lambda _client, key, _space, _done: story())
 
 
 def use(monkeypatch, settings):

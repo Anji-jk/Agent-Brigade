@@ -47,6 +47,7 @@ class RunSummaryOut(BaseModel):
 class RunOut(RunSummaryOut):
     plan: dict[str, Any] | None  # plan.json, once the run has one
     plan_error: str | None
+    earlier_plan: dict[str, Any] | None  # the approved plan, while new sub-tasks wait
     run_as: dict[str, str]  # task id -> what its size gets, e.g. "sonnet, low effort, ..."
     task_limits_usd: float | None  # the tasks' spending limits added up
 
@@ -63,9 +64,16 @@ class RunBrief(BaseModel):
     started_at: UtcTime
 
 
+class PlanAgainOut(BaseModel):
+    can: bool  # an approved story with sub-tasks its plan does not cover
+    new_subtasks: int
+    base: str | None  # the branch to build on; None: the project's base branch
+
+
 class StoryOut(ItemOut):
     subtasks: list[ItemOut]
     latest_run: RunBrief | None
+    plan_again: PlanAgainOut
 
 
 class EpicOut(BaseModel):

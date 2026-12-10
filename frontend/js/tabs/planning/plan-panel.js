@@ -1,7 +1,7 @@
 "use strict";
 /*
- * The plan panel of the Planning page: which story's plan is open, loading it, Re-plan and
- * Approve. Re-plan never blocks reading: the plan on screen stays as it is while the new run is
+ * The plan panel of the Planning page: which story's plan is open, loading it, Re-plan,
+ * Approve and Discard (of new sub-tasks waiting to be added to a run). Re-plan never blocks reading: the plan on screen stays as it is while the new run is
  * made, and the panel switches to the new plan when planning.js reports that it has finished.
  */
 window.Brigade = window.Brigade || {};
@@ -9,7 +9,7 @@ window.Brigade = window.Brigade || {};
 Brigade.planPanel = (function () {
   const { $, api } = Brigade.dom;
   const SHOWN = ["waiting", "approved"];
-  let ctx = null; // { memOf, poll, render } from planning.js
+  let ctx = null; // { memOf, poll, render, reload } from planning.js
   let view = null;
 
   /** The run to read: the newest plan waiting or approved, else the newest replaced one. */
@@ -30,7 +30,7 @@ Brigade.planPanel = (function () {
 
   async function showRun(runId) {
     const mine = view;
-    Object.assign(mine, { runId, run: null, loading: true });
+    Object.assign(mine, { runId, run: null, version: null, loading: true });
     paint();
     try {
       const run = await api("GET", "/api/runs/" + runId);
@@ -70,7 +70,7 @@ Brigade.planPanel = (function () {
   }
 
   function open(key) {
-    view = { key, runs: [], run: null, runId: null, busy: false, fresh: false, working: false, loading: true, error: null };
+    view = { key, runs: [], run: null, runId: null, version: null, busy: false, fresh: false, working: false, loading: true, error: null };
     paint();
     return refresh(key, true);
   }
@@ -99,15 +99,20 @@ Brigade.planPanel = (function () {
     if (view === mine) paint();
   }
 
-  async function approve() {
+  /** Approve or Discard: the run's new state is shown, and the tree is read again. */
+  async function decide(action) {
     const mine = view;
     if (!mine || !mine.run || mine.working) return;
-    Object.assign(mine, { working: true, error: null });
+    Object.assign(mine, { working: true, error: null, fresh: false });
     paint();
     try {
-      mine.run = await api("POST", "/api/runs/" + mine.run.run_id + "/approve");
-      ctx.memOf(mine.key).run = mine.run;
+      mine.run = await api("POST", "/api/runs/" + mine.run.run_id + "/" + action);
+      mine.version = null;
+      const mem = ctx.memOf(mine.key);
+      mem.run = mine.run;
+      mem.check = null; // it was a check of what has now been decided
       await refresh(mine.key, false);
+      await ctx.reload();
     } catch (error) {
       mine.error = error.message;
     }
@@ -119,7 +124,7 @@ Brigade.planPanel = (function () {
   /** planning.js: a planning run of `key` has stopped (`run` is what the server now says). */
   function finished(key, run) {
     const mem = ctx.memOf(key);
-    const failed = run.status === "failed";
+    const failed = run.status === "failed" || Boolean(run.error);
     if (failed && mem.prevRun) mem.run = mem.prevRun; // the plan being read is still the story's plan
     mem.prevRun = null;
     if (!view) {
@@ -150,6 +155,10 @@ Brigade.planPanel = (function () {
       view = null;
       paint();
     },
+    onVersion: (id) => {
+      view.version = id;
+      paint();
+    },
     onSelect: (runId) => {
       view.fresh = false;
       view.error = null;
@@ -160,7 +169,8 @@ Brigade.planPanel = (function () {
       refresh(view.key, true);
     },
     onReplan: replan,
-    onApprove: approve,
+    onApprove: () => decide("approve"),
+    onDiscard: () => decide("discard"),
   };
 
   return { init: (context) => (ctx = context), open, close: handlers.onClose, finished, learn };

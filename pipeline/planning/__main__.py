@@ -44,7 +44,7 @@ def project_root(settings: Settings) -> Path:
 def fetch_story(key: str, settings: Settings) -> Story:
     client = JiraClient.from_settings(settings)
     try:
-        return read_story(client, key, settings.jira_project_key or None)
+        return read_story(client, key, settings.jira_project_key or None, settings.jira_status_done)
     finally:
         client.close()
 

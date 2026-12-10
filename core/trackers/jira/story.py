@@ -81,7 +81,7 @@ def item_links(fields: dict[str, Any]) -> tuple[Link, ...]:
     return tuple(links)
 
 
-def _item(data: dict[str, Any], client: JiraClient) -> WorkItem:
+def _item(data: dict[str, Any], client: JiraClient, done_name: str | None = None) -> WorkItem:
     fields = data.get("fields") or {}
     key = str(data.get("key") or "")
     status = fields.get("status") or {}
@@ -92,13 +92,19 @@ def _item(data: dict[str, Any], client: JiraClient) -> WorkItem:
         summary=str(fields.get("summary") or "").strip(),
         description=description,
         status=str(status.get("name") or ""),
-        done=str((status.get("statusCategory") or {}).get("key") or "") == "done",
+        done=str((status.get("statusCategory") or {}).get("key") or "") == "done"
+        or _named(status.get("name"), done_name),
         labels=tuple(str(x) for x in fields.get("labels") or []),
         priority=(fields.get("priority") or {}).get("name"),
         url=client.browse_url(key),
         links=item_links(fields),
         acceptance_criteria=acceptance_criteria(description),
     )
+
+
+def _named(status: object, done_name: str | None) -> bool:
+    """The status carries the project's Done name (a Done status can sit in another category)."""
+    return bool(done_name) and str(status or "").strip().lower() == str(done_name).strip().lower()
 
 
 def _blocked_by(item: WorkItem, siblings: set[str]) -> tuple[str, ...]:
@@ -124,15 +130,17 @@ def _refuse_non_story(key: str, fields: dict[str, Any]) -> None:
         raise StoryError(f"{key} is an epic; plan one of its stories.")
 
 
-def read_story(client: JiraClient, key: str, space: str | None = None) -> Story:
-    """The story, its epic and its sub-tasks."""
+def read_story(
+    client: JiraClient, key: str, space: str | None = None, done_name: str | None = None
+) -> Story:
+    """The story, its epic and its sub-tasks. `done_name` is the project's Done status name."""
     key = check_story_key(key, space)
     data = client.issue_raw(key, STORY_FIELDS)
     if data is None:
         raise StoryError(f"{key} was not found in Jira, or this account cannot see it.")
     fields = data.get("fields") or {}
     _refuse_non_story(key, fields)
-    story = _item(data, client)
+    story = _item(data, client, done_name)
 
     parent = fields.get("parent") or {}
     epic = None
@@ -148,7 +156,7 @@ def read_story(client: JiraClient, key: str, space: str | None = None) -> Story:
     if listed:
         jql = f"parent = {key} ORDER BY key ASC"
         for raw in client.search_raw(jql, ITEM_FIELDS, MAX_SUBTASKS):
-            item = _item(raw, client)
+            item = _item(raw, client, done_name)
             found[item.key] = item
     order = listed + sorted(found.keys() - set(listed))
     siblings = set(order)

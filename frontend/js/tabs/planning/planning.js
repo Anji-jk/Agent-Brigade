@@ -186,7 +186,7 @@ Brigade.planning = (function () {
         mem.run = await api("GET", "/api/runs/" + runId);
         if (gen !== state.gen) return;
         if (mem.run.status === "planning") return poll(key, runId, 0);
-        mem.open = mem.run.status === "failed";
+        mem.open = mem.run.status === "failed" || Boolean(mem.run.error);
         Brigade.planPanel.finished(key, mem.run);
       } catch (error) {
         if (errors + 1 < MAX_POLL_ERRORS) return poll(key, runId, errors + 1);
@@ -214,7 +214,7 @@ Brigade.planning = (function () {
   // ---------- start ----------
 
   function init() {
-    Brigade.planPanel.init({ memOf, poll, render });
+    Brigade.planPanel.init({ memOf, poll, render, reload: load });
     state.leftOpen = recall("brigade.planLeft") !== "closed";
     $("plan-sync").addEventListener("click", sync);
     $("plan-search").addEventListener("input", (event) => {

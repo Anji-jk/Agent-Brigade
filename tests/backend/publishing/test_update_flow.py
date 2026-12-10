@@ -45,12 +45,14 @@ def test_confirm_publishes_an_update_and_reports_every_step(world):
     done = client.post(f"/api/publisher/sessions/{body['chat_id']}/confirm").json()
 
     assert done["ok"] is True, done
-    assert [s["status"] for s in done["steps"]] == ["done"] * 5
+    assert [s["status"] for s in done["steps"]] == ["done"] * 6
+    assert [s["action"] for s in done["steps"]][-1] == "status"  # SMT-10 was in review
+    assert jira.issues["SMT-10"]["fields"]["status"]["name"] == "In Progress"
     assert [c["key"] for c in done["created"]] == ["SMT-100", "SMT-101"]
     opened = client.get(f"/api/publisher/sessions/{body['chat_id']}").json()
     record = opened["records"][0]
     assert record["created_keys"] == ["SMT-100", "SMT-101"]
-    assert [s["status"] for s in record["plan"]["result"]["steps"]] == ["done"] * 5
+    assert [s["status"] for s in record["plan"]["result"]["steps"]] == ["done"] * 6
     assert record["plan"]["before"]["SMT-10"]["description"] == STORY_TEXT
 
 

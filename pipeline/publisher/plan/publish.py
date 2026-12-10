@@ -22,6 +22,7 @@ from core.settings import get_settings
 from core.trackers.errors import TrackerError
 from core.trackers.jira.backlog import read_backlog
 from core.trackers.jira.client import JiraClient
+from core.trackers.jira.names import StatusNames
 from pipeline.publisher.jira_copy.states import NO_FACTS, Facts
 from pipeline.publisher.jira_copy.view import view_of
 from pipeline.publisher.plan.guard import Plan, check_against_jira, parse_plan
@@ -70,8 +71,11 @@ def publish(
     basis: dict[str, Any] | None,
     facts: Facts = NO_FACTS,
     asked: frozenset[str] = frozenset(),
+    names: StatusNames | None = None,
 ) -> PublishResult:
-    """`basis`: stale.basis_of at the time of the proposal. `facts` and `asked` are today's."""
+    """`basis`: stale.basis_of at the time of the proposal. `facts` and `asked` are today's.
+    `names` are the space's status names: with them, a Story in review or done that gets new
+    Sub-tasks moves to In Progress."""
     if not plan.has_changes:
         return _refused("The plan has nothing to publish.")
     if plan.questions:
@@ -84,7 +88,7 @@ def publish(
         problems = check_against_jira(plan, view, space, asked)
         if problems:
             return _refused(" ".join(problems))
-        writer = Writer(client, space, work_types(client, space))
+        writer = Writer(client, space, work_types(client, space), names)
     except TrackerError as exc:
         return _refused(str(exc))
     writer.queue(plan, view)

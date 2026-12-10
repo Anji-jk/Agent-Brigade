@@ -4,6 +4,7 @@ tracker_items (the last Sync), with each story's newest run."""
 from dataclasses import dataclass, field
 from datetime import datetime
 
+from backend.services.story_planning.plan_again import PlanAgain
 from core.db.models import StoryRun, TrackerItem
 
 NO_EPIC = "No epic"
@@ -14,6 +15,7 @@ class StoryNode:
     item: TrackerItem
     subtasks: list[TrackerItem] = field(default_factory=list)
     latest_run: StoryRun | None = None
+    plan_again: PlanAgain = field(default_factory=PlanAgain)
 
 
 @dataclass

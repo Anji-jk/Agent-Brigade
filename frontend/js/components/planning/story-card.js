@@ -45,7 +45,8 @@ Brigade.storyCard = (function () {
     const body = el("div", "pl-panel");
     const run = mem.run || story.latest_run;
     if (run) body.append(runLine(run));
-    if (run && run.status === "failed" && run.error) body.append(Brigade.checkPanel.message(run.error));
+    // A run keeps its status when adding sub-tasks to it fails, so the error is what tells.
+    if (run && run.error && run.status !== "superseded") body.append(Brigade.checkPanel.message(run.error));
     if (mem.planError) body.append(Brigade.checkPanel.message(mem.planError));
     if (mem.checkError) body.append(Brigade.checkPanel.message(mem.checkError));
     if (mem.check) body.append(Brigade.checkPanel.render(mem, handlers.onCheck));

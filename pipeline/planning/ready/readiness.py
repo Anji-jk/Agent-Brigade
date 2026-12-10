@@ -116,7 +116,9 @@ def main(argv: list[str] | None = None) -> int:
         settings = command_settings(get_settings(), issue_key=args.story)
         client = JiraClient.from_settings(settings)
         try:
-            story = read_story(client, args.story, settings.jira_project_key or None)
+            story = read_story(
+                client, args.story, settings.jira_project_key or None, settings.jira_status_done
+            )
         finally:
             client.close()
     except (TrackerError, ProjectError) as exc:
