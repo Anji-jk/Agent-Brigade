@@ -10,11 +10,14 @@ from collections.abc import Sequence
 from typing import Any
 
 from core.trackers.github.clients.transport import (
+    API,
     GitHubError,
     ProjectError,
     ProjectTransport,
     Response,
 )
+
+ISSUE_TYPES_VERSION = "2026-03-10"  # the API version GitHub's reference gives for /user/issue-types
 
 # After GitHub says an Issue is already on the board, its card may not be in the list yet
 # (the board's own "add sub-issues" rule just put it there): look a few times, a moment apart.
@@ -75,6 +78,17 @@ class ProjectClient(ProjectTransport):
 
     def project(self) -> Response:
         return self._get()
+
+    def user_issue_types(self) -> list[dict[str, Any]]:
+        """The issue types of the board token's account: ``GET /user/issue-types``.
+
+        A classic token needs the ``read:user`` scope; GitHub does not say what a fine-grained
+        token needs. Each entry has ``name`` and ``is_enabled``; a user has at most 25 types.
+        """
+        response = self._get_url(f"{API}/user/issue-types", ISSUE_TYPES_VERSION)
+        if not isinstance(response.body, list):
+            raise GitHubError("GitHub's answer for the account's issue types was not a list.")
+        return [kind for kind in response.body if isinstance(kind, dict) and kind.get("name")]
 
     def fields(self) -> list[dict[str, Any]]:
         return self._pages("/fields?per_page=100")

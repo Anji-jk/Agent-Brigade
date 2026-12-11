@@ -5,9 +5,9 @@ sub-issue of the epic, a sub-task a sub-issue of its story; statuses are the Sta
 each issue's card on the project's board. Pull requests are never items, nor are issues
 without one of Brigade's issue types: listings skip them, and asking for one by key raises.
 
-Issue types: GitHub's REST API lists issue types only for an organisation
-(`GET /orgs/{org}/issue-types`); nothing lists a personal account's types. So `work_types`
-takes the names from the repository's newest issues, and falls back to Story and Sub-task.
+Issue types: `work_types` takes the names from the account's own list (`GET /user/issue-types`,
+asked with the board's classic token, which needs `read:user`). When that list cannot be read,
+it takes them from the repository's newest issues, and falls back to Story and Sub-task.
 
 The writes are in changes/: creating items and editing their text (writes.py, with body.py),
 statuses (status.py), and labels, comments and blocked-by (links.py). The setup check, which
@@ -26,9 +26,16 @@ from core.trackers.github.changes.status import BoardStatus
 from core.trackers.github.changes.writes import Spacing, Writes, type_name
 from core.trackers.github.clients.issues import IssuesClient
 from core.trackers.github.clients.projects import ProjectClient
+from core.trackers.github.clients.transport import GitHubError
 from core.trackers.github.items import Items, body_text
 from core.trackers.github.keys import number_of
-from core.trackers.github.kinds import has_usable_type, kind_of_issue, work_type_names
+from core.trackers.github.kinds import (
+    enabled_type_names,
+    has_usable_type,
+    kind_of_issue,
+    work_type_names,
+    work_type_names_of,
+)
 from core.trackers.models import BacklogItem, Issue, Story
 from core.trackers.names import DONE, StatusNames
 
@@ -63,8 +70,11 @@ class GitHubTracker:
         return setup.check_setup(self.issues, self.project, self.names)
 
     def work_types(self) -> WorkTypes:
-        story_name, sub_task = work_type_names(self.issues.list_issues(state="all", limit=100))
-        return WorkTypes(story_name, sub_task)
+        try:
+            names = work_type_names_of(enabled_type_names(self.project.user_issue_types()))
+        except GitHubError:  # no `read:user` scope: the names the newest issues use
+            names = work_type_names(self.issues.list_issues(state="all", limit=100))
+        return WorkTypes(*names)
 
     # ---------- reads ----------
 

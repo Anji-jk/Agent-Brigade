@@ -68,7 +68,6 @@
 .pj-switch b { font-weight: 500; }
 
 .pj-limits { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--accent-soft); }
-[data-for][hidden] + .pj-limits { margin-top: 0; } /* a GitHub project has no status names above */
 .pj-limits p { display: flex; align-items: center; gap: 7px; margin: 0 0 8px; font-weight: 600; }
 .pj-limits p .icon { width: 15px; height: 15px; color: #7a24e0; }
 
@@ -103,17 +102,17 @@
   .pj-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* Base branch: the open list looks like the project drop-downs (shared/picker.css). */
+/* Base branch and Tracker: the open list looks like the project drop-downs (shared/picker.css). */
 @supports (appearance: base-select) {
-  #pj-base_branch, #pj-base_branch::picker(select) { appearance: base-select; }
-  #pj-base_branch { align-items: center; justify-content: space-between; gap: 8px; min-height: 0; height: 100%; padding: 0; border: 0; color: inherit; cursor: pointer; }
-  #pj-base_branch::picker-icon { content: ""; width: 7px; height: 7px; margin: 0 2px 3px 0; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform 0.15s; }
-  #pj-base_branch:open::picker-icon { margin-bottom: -3px; transform: rotate(225deg); }
-  #pj-base_branch::picker(select) { min-width: anchor-size(width); max-height: 220px; position-try-order: normal; margin-top: 8px; padding: 6px; border: 1px solid #ece6f8; border-radius: 14px; background: #fff; box-shadow: 0 10px 28px rgba(60, 40, 110, 0.18), 0 0 12px rgba(180, 60, 244, 0.16); }
-  #pj-base_branch option { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 34px; padding: 6px 12px; border: 1px solid transparent; border-radius: 9px; color: var(--heading); font-weight: 500; white-space: nowrap; cursor: pointer; }
-  #pj-base_branch option + option { margin-top: 3px; }
-  #pj-base_branch option:hover,
-  #pj-base_branch option:focus-visible { outline: 0; background: #f6f0fe; }
-  #pj-base_branch option:checked { background: #eee1fd; border-color: #b640f2; font-weight: 700; }
-  #pj-base_branch option::checkmark { order: 1; color: #a315e8; }
+  .pj-box select, .pj-box select::picker(select) { appearance: base-select; }
+  .pj-box select { align-items: center; justify-content: space-between; gap: 8px; min-height: 0; height: 100%; padding: 0; border: 0; color: inherit; cursor: pointer; }
+  .pj-box select::picker-icon { content: ""; width: 7px; height: 7px; margin: 0 2px 3px 0; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform 0.15s; }
+  .pj-box select:open::picker-icon { margin-bottom: -3px; transform: rotate(225deg); }
+  .pj-box select::picker(select) { min-width: anchor-size(width); max-height: 220px; position-try-order: normal; margin-top: 8px; padding: 6px; border: 1px solid #ece6f8; border-radius: 14px; background: #fff; box-shadow: 0 10px 28px rgba(60, 40, 110, 0.18), 0 0 12px rgba(180, 60, 244, 0.16); }
+  .pj-box select option { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 34px; padding: 6px 12px; border: 1px solid transparent; border-radius: 9px; color: var(--heading); font-weight: 500; white-space: nowrap; cursor: pointer; }
+  .pj-box select option + option { margin-top: 3px; }
+  .pj-box select option:hover,
+  .pj-box select option:focus-visible { outline: 0; background: #f6f0fe; }
+  .pj-box select option:checked { background: #eee1fd; border-color: #b640f2; font-weight: 700; }
+  .pj-box select option::checkmark { order: 1; color: #a315e8; }
 }

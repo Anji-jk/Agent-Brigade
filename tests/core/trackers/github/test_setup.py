@@ -48,14 +48,42 @@ def test_all_good_board_is_ready():
     assert only_read(fake)
 
 
-def test_missing_epic_type_says_where_to_create_it():
-    fake = FakeGitHub().add(2, "story", "Sign in").add(3, "sub-task", "Form", parent=2)
+def test_a_missing_epic_type_stops_planning_and_says_where_to_create_it():
+    fake = good()
+    fake.types.discard("Epic")
     report = tracker(fake).check_setup()
     epic = check(report, "issue type Epic")
-    assert epic.ok is None  # not seen in use: it cannot be confirmed either way
-    assert "confirm" in epic.what.lower()
+    assert epic.ok is False
     assert "create" in epic.fix.lower()
     assert epic.url == TYPES_URL == "https://github.com/settings/issue-types"
+    assert check(report, "issue type Story").ok is True
+    assert not report.ready
+    assert ("GET", "https://api.github.com/user/issue-types") in fake.requests
+    assert only_read(fake)
+
+
+def test_a_turned_off_type_counts_as_missing():
+    fake = good()
+    fake.disabled_types = {"Sub-task"}
+    sub_task = check(tracker(fake).check_setup(), "issue type Sub-task")
+    assert sub_task.ok is False and "turned-on" in sub_task.what
+
+
+def test_types_are_listed_even_when_the_repository_has_no_issues():
+    report = tracker(FakeGitHub()).check_setup()
+    assert all(check(report, f"issue type {name}").ok is True for name in ("Epic", "Story"))
+    assert report.ready
+
+
+def test_unlisted_types_ask_for_read_user_and_fall_back_to_the_newest_issues():
+    fake = FakeGitHub().add(2, "story", "Sign in").add(3, "sub-task", "Form", parent=2)
+    fake.types_listed = False  # GitHub refuses: the token lacks `read:user`
+    report = tracker(fake).check_setup()
+    unlisted = check(report, "could not be listed")
+    assert unlisted.ok is None and "404" in unlisted.what
+    assert "`read:user`" in unlisted.fix and "BRIGADE_GITHUB_PROJECT_TOKEN" in unlisted.fix
+    epic = check(report, "issue type Epic")
+    assert epic.ok is None and "confirm" in epic.what.lower()
     assert check(report, "issue type Story").ok is True
     assert report.ready
     assert only_read(fake)
@@ -152,7 +180,13 @@ def test_a_token_never_appears_in_any_check_text():
         fake = good()
         fake.scopes = None if status == 403 else "repo"
         if status is not None:
-            for ending in (f"/repos/{REPO}", "/issues", f"/projectsV2/{BOARD}", "/fields"):
+            for ending in (
+                f"/repos/{REPO}",
+                "/issues",
+                "/issue-types",
+                f"/projectsV2/{BOARD}",
+                "/fields",
+            ):
                 fake.fail_once("GET", ending, status)
         report = tracker(fake).check_setup()
         texts += [f"{c.what} {c.fix} {c.url}" for c in report.checks]

@@ -57,12 +57,25 @@ def kind_of_issue(issue: dict[str, Any]) -> str:
     return kind_of_type(type_name(issue), issue.get("number"))
 
 
+def enabled_type_names(types: Iterable[dict[str, Any]]) -> list[str]:
+    """The names of the account's issue types (`GET /user/issue-types`) that are turned on."""
+    return [
+        str(kind["name"]).strip()
+        for kind in types
+        if kind.get("name") and kind.get("is_enabled") is not False
+    ]
+
+
 def work_type_names(issues: Iterable[dict[str, Any]]) -> tuple[str, str]:
     """The story and sub-task type names as `issues` spell them, else Story and Sub-task."""
+    return work_type_names_of(type_name(issue) for issue in issues)
+
+
+def work_type_names_of(names: Iterable[str | None]) -> tuple[str, str]:
+    """The story and sub-task type names as `names` spell them, else Story and Sub-task."""
     story, sub_task = DEFAULT_STORY, DEFAULT_SUB_TASK
     found_story = found_sub_task = False
-    for issue in issues:
-        name = type_name(issue)
+    for name in names:
         wanted = (name or "").strip().lower()
         if not found_story and wanted == "story":
             story, found_story = str(name).strip(), True

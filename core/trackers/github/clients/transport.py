@@ -27,9 +27,17 @@ from core.trackers.errors import TrackerError
 
 PROJECT_TOKEN_VARIABLE = "BRIGADE_GITHUB_PROJECT_TOKEN"
 API = "https://api.github.com"
+API_VERSION = "2022-11-28"
 MAX_PAGES = 20
 
 Opener = Callable[..., Any]  # urllib.request.urlopen, or a fake in tests
+
+
+REFUSED = {
+    401: "GitHub refused the token (HTTP 401)",
+    403: "GitHub refused it to this token (HTTP 403)",
+    404: "GitHub found nothing there, or the token cannot see it (HTTP 404)",
+}
 
 
 class GitHubError(TrackerError):
@@ -38,6 +46,12 @@ class GitHubError(TrackerError):
     def __init__(self, message: str, status: int | None = None) -> None:
         super().__init__(message)
         self.status = status
+
+    def reason(self) -> str:
+        """Why the request failed, by its HTTP status alone."""
+        if self.status is None:
+            return "GitHub could not be reached"
+        return REFUSED.get(self.status, f"GitHub answered HTTP {self.status}")
 
 
 class ProjectError(GitHubError):
@@ -90,13 +104,13 @@ class ProjectTransport:
     def _get(self, path: str = "") -> Response:
         return self._get_url(self.base + path)
 
-    def _get_url(self, url: str) -> Response:
+    def _get_url(self, url: str, version: str = API_VERSION) -> Response:
         if not url.startswith(API + "/"):  # a Link header never sends the token elsewhere
             raise GitHubError("GitHub sent a next page outside api.github.com; not followed.")
         headers = {
             "Accept": "application/vnd.github+json",
             "User-Agent": "agent-brigade",
-            "X-GitHub-Api-Version": "2022-11-28",
+            "X-GitHub-Api-Version": version,
         }
         if self.token:
             headers["Authorization"] = f"Bearer {self.token}"

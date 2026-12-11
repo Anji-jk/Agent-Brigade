@@ -2,7 +2,8 @@
 /*
  * The Projects form's tracker choice: which fields a tracker uses, what they are called, and the
  * part of the request body that belongs to the tracker. A field the tracker does not use is hidden
- * and left out of the body, so a GitHub project never sends a Jira site or a Jira status name.
+ * and left out of the body, so a GitHub project never sends a Jira site. The status names belong
+ * to both: a Jira workflow and a GitHub board's Status field can each be renamed.
  */
 window.Brigade = window.Brigade || {};
 
@@ -10,7 +11,6 @@ Brigade.projectTracker = (function () {
   const { $ } = Brigade.dom;
   const NAMES = { jira: "Jira", github: "GitHub" };
   const STATUSES = ["status_todo", "status_in_progress", "status_in_review", "status_done", "status_error"];
-  const JIRA_TEXTS = ["jira_site_url", ...STATUSES];
   const KEY = "Key code"; // a Jira project key or a GitHub key code: the front of every item key
   const EXAMPLE = "Key code, e.g. SMT";
   const NOTES = {
@@ -35,15 +35,12 @@ Brigade.projectTracker = (function () {
 
   /** The part of the request body the tracker owns; `sync` is the "Update the tracker during builds" switch as it is to be sent. */
   function body(tracker, text, sync) {
-    if (tracker === "github") {
-      return {
-        repository: text("repository"),
-        board_number: text("board_number") ? Number(text("board_number")) : null,
-        jira_sync: sync,
-      };
-    }
-    const data = { board_number: null, jira_sync: sync }; // a Jira project has no board; its repository is kept
-    for (const field of JIRA_TEXTS) data[field] = text(field) || null;
+    const data =
+      tracker === "github"
+        ? { repository: text("repository"), board_number: text("board_number") ? Number(text("board_number")) : null }
+        : { jira_site_url: text("jira_site_url") || null, board_number: null }; // a Jira project has no board; its repository is kept
+    data.jira_sync = sync;
+    for (const field of STATUSES) data[field] = text(field) || null;
     return data;
   }
 

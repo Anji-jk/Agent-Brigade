@@ -29,6 +29,14 @@ def test_an_edit_that_leaves_out_the_tracker_and_board_keeps_them(world):  # noq
     assert (out["tracker"], out["board_number"], out["repository"]) == ("github", 4, "org/pay")
 
 
+def test_a_github_project_keeps_its_own_status_names(world):  # noqa: F811
+    client, tmp_path = world
+    made = github(client, tmp_path, status_todo="Todo", status_in_review="Needs review")
+    assert made.status_code == 201, made.text
+    out = made.json()
+    assert (out["status_todo"], out["status_in_review"]) == ("Todo", "Needs review")
+
+
 def test_an_edit_that_sends_the_board_as_null_clears_it(world):  # noqa: F811
     client, tmp_path = world
     made = add(client, tmp_path).json()

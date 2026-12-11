@@ -4,6 +4,7 @@ import pytest
 
 from core.trackers.errors import TrackerError
 from core.trackers.github.kinds import (
+    enabled_type_names,
     has_usable_type,
     kind_of_issue,
     kind_of_type,
@@ -68,3 +69,13 @@ def test_has_usable_type_and_untyped_count():
     ]
     assert [has_usable_type(issue) for issue in issues] == [True, True, False, False, False]
     assert untyped_count(issues) == 3
+
+
+def test_enabled_type_names_skip_turned_off_and_unnamed_types():
+    types = [
+        {"name": " Epic ", "is_enabled": True},
+        {"name": "Task", "is_enabled": False},
+        {"name": "Story"},
+        {"name": ""},
+    ]
+    assert enabled_type_names(types) == ["Epic", "Story"]

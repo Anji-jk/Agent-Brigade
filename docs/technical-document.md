@@ -608,12 +608,12 @@ Agent Brigade connects to Jira Cloud through its REST API (v3), using an account
 | Acceptance criteria | A `### Acceptance criteria` checklist in the issue body |
 | Priority | A hidden `<!-- brigade priority: ... -->` line at the end of the body, because GitHub has none |
 
-Type names are matched without regard to case. `Subtask` and `Sub-task` both count as sub-tasks, and Bug counts as a story. The five status names are the five option names of the Status field; they default to To Do, In Progress, In Review, Done and Error. Everything uses GitHub's REST API with the standard library: no GraphQL and no new dependency. A project's repository and board belong to the same personal account.
+Type names are matched without regard to case. `Subtask` and `Sub-task` both count as sub-tasks, and Bug counts as a story. The five status names are the five option names of the Status field; they default to To Do, In Progress, In Review, Done and Error and are set under Status Mapping on the Projects page, as for Jira. GitHub's own board template names the first one Todo. Everything uses GitHub's REST API with the standard library: no GraphQL and no new dependency. A project's repository and board belong to the same personal account.
 
 **Tokens.** Both live only in `.env`, and are never stored in the database, logged or given to an agent. Errors never contain a token.
 
 - `BRIGADE_GITHUB_TOKEN`: a fine-grained token limited to the repository, with Issues read and write. It reads and writes issues, sub-issues, labels, comments and dependencies.
-- `BRIGADE_GITHUB_PROJECT_TOKEN`: a classic token with only the `project` scope, because a Project owned by a personal account cannot be written with a fine-grained token. When it is unset, the first token is tried, and the setup check says what is wrong.
+- `BRIGADE_GITHUB_PROJECT_TOKEN`: a classic token with the `project` and `read:user` scopes. `project` is needed because a Project owned by a personal account cannot be written with a fine-grained token; `read:user` lets it list the account's issue types (`GET /user/issue-types`). When it is unset, the first token is tried, and the setup check says what is wrong.
 
 **Behaviour**
 
@@ -626,7 +626,7 @@ Type names are matched without regard to case. `Subtask` and `Sub-task` both cou
 **Setup check.** The Projects page has a **Check setup** button, and a project must pass it before it can plan or build. It reads and writes nothing. For GitHub it reports each point as fine, wrong or unknown, and says what to create or change, with a link:
 
 - The repository exists, and the issue token can read and write its issues.
-- The enabled issue types include Epic, Story and Sub-task (Bug is optional). A missing one is created at `https://github.com/settings/issue-types`.
+- The enabled issue types include Epic, Story and Sub-task (Bug is optional). They are read from the account's own list, `GET /user/issue-types`, with the project token; a missing or turned-off one stops planning and is created at `https://github.com/settings/issue-types`. When the list is refused (no `read:user` scope), that is a warning and the types are looked for on the newest 100 issues instead: a type seen there exists, one not seen is unconfirmed.
 - The Project exists, and the project token can read and write it (the token's scopes are read from GitHub).
 - The Project has a single-select Status field with an option for each of the five statuses. Missing options are listed by name; the person adds them on the board. Brigade never creates types or options.
 
@@ -634,7 +634,7 @@ For Jira the same check reports the site, the space, the work types and the stat
 
 **Known limits of the GitHub tracker**
 
-- GitHub has no REST call that lists the issue types of a personal account, so the types in use are inferred from the newest 100 issues. A type seen there exists; one not seen is reported as unconfirmed, with a reminder to create it.
+- The account's issue types are listed with API version `2026-03-10`, the one GitHub's reference gives for `GET /user/issue-types`; every other call uses `2022-11-28`. The list is of the token owner's types, so the project token must belong to the account that owns the repository. Without `read:user` the types are inferred from the newest 100 issues, and the names used when creating issues come from there too.
 - An issue with no Epic, Story, Sub-task or Bug type is skipped in listings and refused, naming the issue, when it is addressed directly by its key. The setup check counts them.
 - The board is read whole each time it is read; a board with more than 2,000 cards (20 pages of 100) is cut there without an error, so cards past that are not seen.
 - The marker of an issue made before a crash is looked for only among the parent's sub-issues and the newest 100 open issues (pull requests count inside that page). An issue left unlinked by a crash and pushed out of that page by newer ones before the rerun is created again.

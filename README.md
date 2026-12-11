@@ -26,8 +26,8 @@ The full step-by-step description, with every check, failure and recovery, is in
 
 ## Screens
 
-**Projects**: add a project (folder, base branch, tracker, key code, limits; for Jira also the
-site and status names, for GitHub the repository and Project number). The page
+**Projects**: add a project (folder, base branch, tracker, key code, status names, limits; for
+Jira also the site, for GitHub the repository and Project number). The page
 opens on an empty form; pick a project in the list and press Update Project to change it. Browse
 opens this computer's folder window for the Folder field. Every
 other page has a project dropdown and shows one project at a time.
@@ -98,7 +98,7 @@ go back, stop Brigade and put the copy back as `brigade.db`.
 ## Settings
 
 `.env` holds only what is the same for every project. Everything about one project (folder, base
-branch, docs folder, tracker and its key code, Jira site and status names or GitHub repository and
+branch, docs folder, tracker and its key code, status names, Jira site or GitHub repository and
 Project number, retries, tasks at once, command timeout) is on the Projects page.
 
 Projects may be on different Jira sites. There is one Jira email and token, so that account must be
@@ -152,20 +152,21 @@ Done and Error and can be changed per project.
 **GitHub:** a repository `OWNER/REPO` in a personal account, and these set up once:
 
 1. **Issue types.** Create the types Epic, Story and Sub-task (Bug is optional) at
-   <https://github.com/settings/issue-types>. Epics hold stories as sub-issues, stories hold
+   <https://github.com/settings/issue-types> (Settings, Planning, Issue types; an account starts
+   with only Task, Bug and Feature). Epics hold stories as sub-issues, stories hold
    sub-tasks. An issue with no such type is skipped in lists and refused when asked for by key.
 2. **A Project board** (`https://github.com/users/<owner>/projects/<number>`) with a
    single-select field named **Status** that has five options: To Do, In Progress, In Review,
    Done and Error. The board's Project number goes on the Projects page.
 3. **Two tokens in `.env`.** `BRIGADE_GITHUB_TOKEN` is a fine-grained token limited to the
    repository, with Issues read and write. `BRIGADE_GITHUB_PROJECT_TOKEN` is a classic token with
-   only the `project` scope, because a fine-grained token cannot write to a personal account's
-   Project. When the second is empty, the first is tried.
+   the `project` and `read:user` scopes: `project` because a fine-grained token cannot write to a
+   personal account's Project, `read:user` to list the account's issue types. When the second is
+   empty, the first is tried.
 4. **The Projects page:** choose GitHub, give the repository, the key code and the Project number.
 
 Limits of the GitHub tracker: a story or epic holds at most 100 sub-issues (more is refused, not
-cut); the issue types in use are found from the newest 100 issues because GitHub offers no list
-for a personal account; the whole board is read on each sync; an issue made before a crash is
+cut); without `read:user` the issue types are guessed from the newest 100 issues; the whole board is read on each sync; an issue made before a crash is
 found again only among the newest 100 open issues; organisation repositories, Enterprise and
 Projects owned by someone else are not supported. Details are in section 12.2 of the
 [technical document](docs/technical-document.md).

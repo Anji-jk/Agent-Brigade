@@ -4,6 +4,7 @@ The fake is the opener the clients call instead of urlopen. It keeps issues (wit
 `number`, `type`, `body`, labels, state, a parent pointer and a pull-request marker) and the
 board's cards with their Status, and answers the REST reads the GitHub adapter makes (with
 each issue's "blocked by" dependencies, and the repository with the account's `permissions`).
+It lists the owner's issue types (`types`, less `disabled_types`) unless `types_listed` is False.
 Every answer carries the token's scopes (`scopes`) as GitHub sends a classic token's. Its
 writes are in github_writes.py and github_changes.py.
 """
@@ -51,6 +52,8 @@ class FakeGitHub(FakeGitHubWrites):
         self.requests: list[tuple[str, str]] = []
         self.scopes: str | None = "project"  # the token's X-OAuth-Scopes; None: fine-grained
         self.permissions: dict | None = {"admin": False, "push": True, "pull": True}
+        self.types_listed = True  # False: GitHub refuses GET /user/issue-types (404)
+        self.disabled_types: set[str] = set()  # types the owner has but turned off
         self._start_writes(TYPE_NAMES.values())
 
     def add(
@@ -114,7 +117,9 @@ class FakeGitHub(FakeGitHubWrites):
         failure = self._failure(method, path)
         if failure is not None:
             raise refuse(url, failure)
-        if method == "GET" and path == f"/repos/{REPO}":
+        if method == "GET" and path == "/user/issue-types":
+            found = self._user_types()
+        elif method == "GET" and path == f"/repos/{REPO}":
             found = self._repository()
         elif method == "GET" and path.startswith(issues):
             found = self._issue_read(path[len(issues) :].strip("/").split("/"), query)
@@ -126,6 +131,16 @@ class FakeGitHub(FakeGitHubWrites):
         if found is None:
             raise urllib.error.HTTPError(request.full_url, 404, "Not Found", {}, None)
         return FakeResponse(found, self.scopes)
+
+    def _user_types(self) -> list[dict] | None:
+        """`GET /user/issue-types`: every type the owner has, turned on or off."""
+        if not self.types_listed:
+            return None
+        names = sorted(self.types)
+        return [
+            {"id": i, "name": n, "is_enabled": n not in self.disabled_types}
+            for i, n in enumerate(names)
+        ]
 
     def _repository(self) -> dict:
         """`GET /repos/{o}/{r}`: `permissions` are the signed-in account's on the repository."""

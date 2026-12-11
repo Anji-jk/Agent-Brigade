@@ -36,8 +36,16 @@ def test_a_key_of_another_code_is_refused():
         board().tracker().read_item("ABC-2")
 
 
-def test_work_types_use_the_names_the_issues_use():
+def test_work_types_use_the_names_the_account_lists():
+    fake = FakeGitHub()
+    fake.types, fake.disabled_types = {"Epic", "story", "Sub-task", "Subtask"}, {"Sub-task"}
+    types = fake.tracker().work_types()
+    assert (types.story, types.sub_task) == ("story", "Subtask")
+
+
+def test_work_types_use_the_names_the_issues_use_when_the_list_is_refused():
     fake = FakeGitHub().add(1, "story", type_name="story").add(2, "sub-task", type_name="Subtask")
+    fake.types_listed = False
     types = fake.tracker().work_types()
     assert (types.story, types.sub_task) == ("story", "Subtask")
 
