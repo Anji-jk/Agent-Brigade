@@ -30,6 +30,7 @@ class RunView:
     row: StoryRun
     plan: dict[str, Any] | None  # plan.json, once the run has one
     plan_error: str | None = None  # why a plan file that should be there could not be read
+    earlier_plan: dict[str, Any] | None = None  # the approved plan, while new tasks wait
 
 
 def run_id_of(row: StoryRun) -> str:

@@ -20,6 +20,7 @@ from core.db import get_session
 from core.db.models import ChatSession, PublishRecord
 from core.trackers.contract import Tracker
 from core.trackers.errors import TrackerError
+from core.trackers.names import StatusNames
 from pipeline.publisher.agent.chat import Turn
 from pipeline.publisher.agent.transcript import find_transcript
 from pipeline.publisher.plan.guard import Plan, parse_plan
@@ -53,7 +54,9 @@ class PublisherConfirm:
                 tracker = self._tracker_factory(own)
                 try:
                     space = own.jira_project_key
-                    result = publish(plan, tracker, space, items.get("basis"), facts, asked)
+                    names = StatusNames.from_settings(own)
+                    basis = items.get("basis")
+                    result = publish(plan, tracker, space, basis, facts, asked, names)
                     urls = _addresses(tracker, [c.key for c in result.created])
                 finally:
                     tracker.close()

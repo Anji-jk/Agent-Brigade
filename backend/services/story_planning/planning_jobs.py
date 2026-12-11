@@ -5,6 +5,9 @@ A planning run takes minutes, so the request that starts it only makes the story
 the tracker, plans it (pipeline.planning) and writes the outcome on the row: waiting, with the plan
 file, branch and cost; or failed, with the reason. A re-plan that succeeds also marks the row
 it came from superseded. Nothing here raises: every stop ends as a failed row.
+
+An addition (new sub-tasks for a built run) is planned on that run's own row: waiting when it
+worked; when it did not, back to approved (or to waiting, for a re-plan of it) with the reason.
 """
 
 import logging
@@ -14,13 +17,15 @@ from datetime import datetime
 
 from sqlalchemy import Engine
 
+from backend.services.story_planning.plan_again import without
 from core.db import get_session
 from core.db.models import Project
-from core.db.repositories.story_runs import FAILED, SUPERSEDED, WAITING, get_run
+from core.db.repositories.story_runs import APPROVED, FAILED, SUPERSEDED, WAITING, get_run
 from core.project_settings import settings_for
 from core.settings import Settings
 from core.trackers.errors import TrackerError
 from core.trackers.factory import TrackerFactory
+from pipeline.planning.agent.add_tasks import plan_addition
 from pipeline.planning.agent.planner import NotReady, PlanningError, PlanResult, plan_story
 from pipeline.planning.agent.replan import replan_story
 from pipeline.planning.ready.readiness import format_checks
@@ -38,6 +43,8 @@ class PlanningJob:
     budget: float | None
     previous_run_id: str | None = None  # set for a re-plan
     changes: str | None = None
+    addition: bool = False  # new sub-tasks for the run `run_id`, which is already built
+    leave_out: frozenset[str] = frozenset()  # sub-tasks that are not planned again
 
 
 @dataclass(frozen=True)
@@ -58,6 +65,17 @@ def _plan(job: PlanningJob, context: JobContext) -> PlanResult:
         setup = tracker.check_setup()
     finally:
         tracker.close()
+    story = without(story, job.leave_out)
+    if job.addition:
+        return plan_addition(
+            story,
+            settings,
+            context.runner,
+            job.run_id,
+            budget=job.budget,
+            changes=job.changes,
+            setup=setup,
+        )
     if job.previous_run_id:
         return replan_story(
             story,
@@ -81,6 +99,22 @@ def _planning_total(record: dict, name: str) -> float | None:
     return sum(known) if known else None
 
 
+def _record_usage(row, record: dict, add: bool) -> None:
+    """What planning used; an addition adds to what the run's earlier planning used."""
+    for column, name in (
+        ("cost", "total_cost_usd"),
+        ("plan_input_tokens", "input_tokens"),
+        ("plan_output_tokens", "output_tokens"),
+        ("plan_cache_tokens", "cache_tokens"),
+        ("plan_seconds", "duration_seconds"),
+    ):
+        used = _planning_total(record, name)
+        before = getattr(row, column) if add else None
+        if before is not None:
+            used = before + (used or 0)
+        setattr(row, column, used)
+
+
 def _finish(job: PlanningJob, context: JobContext, result: PlanResult | None, error: str) -> None:
     with get_session(context.engine) as session:
         row = get_run(session, job.project_id, job.run_id)
@@ -88,16 +122,16 @@ def _finish(job: PlanningJob, context: JobContext, result: PlanResult | None, er
             return
         row.ended_at = context.now()
         if result is None:
-            row.status, row.error = FAILED, error[:MAX_ERROR_CHARS]
+            kept = WAITING if job.changes else APPROVED  # what the run was before
+            row.status = kept if job.addition else FAILED
+            row.error = error[:MAX_ERROR_CHARS]
             return
         row.status, row.error = WAITING, None
+        _record_usage(row, result.record, job.addition)
+        if job.addition:
+            return  # the run keeps its plan file and branch
         row.plan_file = str(result.path)
         row.branch = result.record["config"]["branch"]
-        row.cost = _planning_total(result.record, "total_cost_usd")
-        row.plan_input_tokens = _planning_total(result.record, "input_tokens")
-        row.plan_output_tokens = _planning_total(result.record, "output_tokens")
-        row.plan_cache_tokens = _planning_total(result.record, "cache_tokens")
-        row.plan_seconds = _planning_total(result.record, "duration_seconds")
         if job.previous_run_id:
             old = get_run(session, job.project_id, job.previous_run_id)
             if old is not None:

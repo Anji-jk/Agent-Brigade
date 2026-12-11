@@ -22,6 +22,7 @@ from core.settings import get_settings
 from core.trackers.contract import Tracker
 from core.trackers.errors import TrackerError
 from core.trackers.factory import tracker_for
+from core.trackers.names import StatusNames
 from pipeline.publisher.plan.guard import Plan, check_against_jira, parse_plan
 from pipeline.publisher.plan.result import (
     NOTE_END,
@@ -56,9 +57,11 @@ def publish(
     basis: dict[str, Any] | None,
     facts: Facts = NO_FACTS,
     asked: frozenset[str] = frozenset(),
+    names: StatusNames | None = None,
 ) -> PublishResult:
     """`space`: the project's key code. `basis`: stale.basis_of at the time of the proposal.
-    `facts` and `asked` are today's."""
+    `facts` and `asked` are today's. `names` are the project's status names: with them, a Story
+    in review or done that gets new Sub-tasks moves to In Progress."""
     if not plan.has_changes:
         return _refused("The plan has nothing to publish.")
     if plan.questions:
@@ -73,7 +76,7 @@ def publish(
         problems = check_against_jira(plan, view, tracker, space, asked)
         if problems:
             return _refused(" ".join(problems))
-        writer = Writer(tracker, tracker.work_types())
+        writer = Writer(tracker, tracker.work_types(), names)
     except TrackerError as exc:
         return _refused(str(exc))
     writer.queue(plan, view)

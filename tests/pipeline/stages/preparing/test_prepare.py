@@ -2,6 +2,7 @@ import json
 
 import pytest
 
+from pipeline.planning.plan.plan_file import plan_path
 from pipeline.stages.preparing import prepare as p
 from pipeline.workspace.vcs.git import commit_of
 from tests.pipeline.stages.stage_setup import (
@@ -43,6 +44,24 @@ def test_a_run_is_prepared_once(tmp_path):
     p.prepare_story(config, RUN)
     with pytest.raises(p.PrepareError, match="already exists.*clean"):
         p.prepare_story(config, RUN)
+
+
+def test_a_run_that_got_new_tasks_is_prepared_again_on_its_story_branch(tmp_path):
+    repo, config, base = approved_project(tmp_path, setup=[MAKE_FILE])
+    p.prepare_story(config, RUN)
+    story = tmp_path / "bw" / RUN / "story"
+    (story / "built.txt").write_text("x", encoding="utf-8")
+    git(story, "add", "built.txt")
+    git(story, "commit", "-m", "built")
+    tip = git(story, "rev-parse", "HEAD")
+    p.clean_run(config, RUN, discard_changes=True)
+    path = plan_path(repo, RUN)
+    record = json.loads(path.read_text(encoding="utf-8"))
+    record["additions"] = [{"tasks": ["SMT-64"]}]
+    path.write_text(json.dumps(record), encoding="utf-8")
+    prepared, _ = p.prepare_story(config, RUN)
+    assert prepared.ok and prepared.base_commit == tip != base
+    assert (story / "built.txt").exists() and (story / "made.txt").exists()
 
 
 def test_a_failing_setup_line_stops_before_the_baseline(tmp_path):

@@ -34,8 +34,11 @@ Brigade.planView = (function () {
       row("Run ID", config.run_id),
       row("Branch", config.branch + " (from " + config.base_ref + " at " + String(config.base_commit).slice(0, 12) + ")"),
       row("Model", config.model || "(default)"),
-      row("Budget", budgetLines(plan, run)),
     );
+    if (!config.part) box.append(row("Budget", budgetLines(plan, run)));
+    if (config.addition) {
+      box.append(row("New sub-tasks", "To be added to this run. The sub-tasks it already built are not changed."));
+    }
     if (config.replan) {
       box.append(row("Re-plan of", config.replan.from_run), row("Changes asked", config.replan.changes));
     }
@@ -107,7 +110,8 @@ Brigade.planView = (function () {
       runAs: run.run_as || {},
       approved,
     };
-    root.append(header(plan, run), ...Brigade.planReport.overview(plan), el("h4", "pl-tasks-title", "Tasks (" + plan.tasks.length + "), in the tracker's order:"));
+    const overview = plan.config.part === "added" ? [] : Brigade.planReport.overview(plan);
+    root.append(header(plan, run), ...overview, el("h4", "pl-tasks-title", "Tasks (" + plan.tasks.length + "), in the tracker's order:"));
     for (const task of plan.tasks) root.append(Brigade.planTask.render(task, ctx));
     const tail = el("section", "pl-tail");
     tail.append(...notes(plan), links(plan, approved));

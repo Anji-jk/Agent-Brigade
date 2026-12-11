@@ -33,7 +33,14 @@ Brigade.storyState = (function () {
     if (mem.checking) return { group: "checking", kind: "busy", text: "Checking...", action: null };
     if (status === "planning") return { group: "planning", kind: "busy", text: "Planning...", action: null };
     if (status === "waiting") return { group: "ready", kind: "ok", text: "Plan ready", action: null };
-    if (status === "approved") return { group: "approved", kind: "ok", text: "Approved", action: null };
+    // An approved story with sub-tasks its plan does not cover can be checked and planned again.
+    const again = status === "approved" && story.plan_again && story.plan_again.can ? story.plan_again : null;
+    if (status === "approved" && !again) return { group: "approved", kind: "ok", text: "Approved", action: null };
+    if (again && !mem.check) {
+      // With a base branch they are added to the built run; without one a new run plans them.
+      const text = plural(again.new_subtasks, "new sub-task") + (again.base ? " to add" : " to plan");
+      return { group: "approved", kind: "warn", text, action: "check" };
+    }
     if (mem.check) {
       const t = tally(mem.check);
       if (!mem.check.ready) return { group: "failed", kind: "bad", text: t.failed + " failed", action: "check" };

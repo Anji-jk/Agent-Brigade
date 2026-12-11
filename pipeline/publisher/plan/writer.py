@@ -11,6 +11,8 @@ from dataclasses import dataclass
 from core.trackers.contract import PreparedEdit, Tracker, WorkTypes
 from core.trackers.errors import TrackerError
 from core.trackers.models import BacklogItem
+from core.trackers.names import DONE as STATUS_DONE
+from core.trackers.names import IN_PROGRESS, IN_REVIEW, StatusNames
 from pipeline.publisher.plan.apply import edited
 from pipeline.publisher.plan.plan_model import Plan, PlannedStory, PlannedSubtask, Update
 from pipeline.publisher.plan.result import DONE, NOT_DONE, UNKNOWN, Created, PublishResult, Step
@@ -27,9 +29,12 @@ class Expected:
 
 
 class Writer:
-    def __init__(self, tracker: Tracker, types: WorkTypes) -> None:
-        """`types`: read before the first write, so a project without them writes nothing."""
-        self.tracker, self.types = tracker, types
+    def __init__(
+        self, tracker: Tracker, types: WorkTypes, names: StatusNames | None = None
+    ) -> None:
+        """`types`: read before the first write, so a project without them writes nothing.
+        `names`: with them, a Story in review or done that gets new Sub-tasks is reopened."""
+        self.tracker, self.types, self.names = tracker, types, names
         self.result = PublishResult()
         self.expected: dict[str, Expected] = {}
         self._queue: list[tuple[Step, Callable[[Step], None]]] = []
@@ -85,6 +90,22 @@ class Writer:
             Step("comment", "what changed", story.key),
             lambda _step: self.tracker.add_comment(change.story, text),
         )
+        if change.new_subtasks and self.names is not None:
+            self._queue_reopen(story)
+
+    def _queue_reopen(self, story: BacklogItem) -> None:
+        """A Story in review or done that got new Sub-tasks is work in progress again."""
+        names = self.names
+        assert names is not None
+        target = names.in_progress
+
+        def reopen(_step: Step) -> None:
+            state = self.tracker.read_state(story.key)
+            current = state.status if state is not None else ""
+            if names.meaning_of(current) in (IN_REVIEW, STATUS_DONE):
+                self.tracker.move(story.key, IN_PROGRESS, current=current)
+
+        self._add(Step("status", f"back to {target}", story.key), reopen)
 
     def _queue_edit(
         self, item: BacklogItem, summary: str | None, prepared: PreparedEdit | None

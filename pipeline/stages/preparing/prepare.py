@@ -1,7 +1,8 @@
 """Prepare the ground for a build, from an approved plan. No agent runs and nothing is spent.
 
 prepare_story   the story branch at the plan's base commit, the story worktree, the plan's setup
-                lines, then the project's own checks once on the untouched branch (the baseline)
+                lines, then the project's own checks once on the untouched branch (the baseline).
+                A run that got new sub-tasks keeps the story branch it already built.
 prepare_attempt a fresh worktree for one attempt of one sub-task, from the story branch tip, with
                 the setup lines run in it (an empty leftover branch of that name is replaced)
 clean_run       remove the run's worktrees; branches stay
@@ -69,8 +70,12 @@ def prepare_story(settings: Settings, run_id: str) -> tuple[Prepared, Path]:
     if commit_of(root, base) is None:
         raise PrepareError(f"The plan's base commit {base[:12]} is not in the project any more.")
     path = layout.story_worktree(settings.worktrees_dir, run_id)
+    built = commit_of(root, f"refs/heads/{branch}") if plan.get("additions") else None
     try:
-        worktrees.create_branch(root, branch, base)
+        if built:
+            base = built
+        else:
+            worktrees.create_branch(root, branch, base)
         worktrees.add_story_worktree(root, path, branch)
     except GitError as exc:
         raise PrepareError(

@@ -45,7 +45,9 @@ def check(client: JiraClient, settings: Settings) -> list[str]:
 
 def story(client: JiraClient, settings: Settings, key: str) -> list[str]:
     own = command_settings(settings, issue_key=key)
-    return [format_story(read_story(client, key, own.jira_project_key or None))]
+    return [
+        format_story(read_story(client, key, own.jira_project_key or None, own.jira_status_done))
+    ]
 
 
 def synced_project(settings: Settings) -> Settings:

@@ -423,6 +423,15 @@ Each failure names the item and the fix. A missing docs folder is a warning, not
 
 - **Re-plan** asks what should change (your own idea) and makes a new plan from the previous plan and your idea. The previous plan is kept, marked replaced. An approved plan cannot be re-planned
 
+- **Plan again.** A story whose newest run is approved shows Check and Plan again ("N new sub-tasks to plan") when, after the last Sync, it has sub-tasks that are not Done in Jira and that the approved plan does not cover, and no loop is working on it. What happens depends on what that run built:
+  - **It merged work and its story branch is there** ("N new sub-tasks to add"): only the new sub-tasks are planned, reading the story branch, and they are **added to the same run**. Approve appends them to its plan and the run can be started again; the loop builds only the new ones. Discard leaves the run as it was.
+  - **It merged work but the branch is gone**: a new run from the base branch, with only the new sub-tasks.
+  - **It built nothing**: a new run from the base branch that plans every sub-task that is not Done. Approving it marks the earlier run replaced.
+
+  See ADR 0006.
+
+- **New sub-tasks move the story.** When the Publisher adds sub-tasks to a story that is In Review or Done, the system (not the agent) moves the story to In Progress after Confirm.
+
 **Advantages:** wrong plans are cheap to correct; dependencies become visible to the whole team.
 
 **Achieves:** an executable, checkable plan approved by a person.
@@ -513,7 +522,7 @@ Everything lives in the target project's .agent-brigade/ folder. That folder hol
 | File         | Contents                                                          | Written by                             |
 |--------------|-------------------------------------------------------------------|----------------------------------------|
 | brigade.db   | The database (tables below)                                       | Backend and orchestrator               |
-| plan.json    | One plan per planning run, <project>/.agent-brigade/runs/<run_id>/plan.json, with the context report and the review. A re-plan writes a new one. | Planner and Plan Reviewer, validated by the orchestrator |
+| plan.json    | One plan per planning run, <project>/.agent-brigade/runs/<run_id>/plan.json, with the context report and the review. A re-plan writes a new one. Approved new sub-tasks of a built run are appended to its plan. | Planner and Plan Reviewer, validated by the orchestrator |
 | jira.json    | The last Sync from Jira                                           | Jira sync                              |
 | events.jsonl | One line per event, appended as work happens; feeds the live view | Orchestrator                           |
 | reports/     | One report per story                                              | Delivery                               |
@@ -683,6 +692,7 @@ The page talks to the backend through a JSON API and one live event stream. The 
 | Planning   | POST /api/stories/{key}/checks                                  | Readiness checks                                        |
 | Planning   | POST /api/stories/{key}/plan                                    | Plan, with an optional budget                           |
 | Planning   | POST /api/stories/{key}/replan                                  | Re-plan with the requested changes                      |
+| Planning   | POST /api/runs/{run_id}/discard                                 | Drop new sub-tasks waiting to be added to a run         |
 | Planning   | POST /api/stories/{key}/approve                                 | Approve; write dependency links                         |
 | Build      | POST /api/stories/{key}/build                                   | Start the orchestrator for the story                    |
 | Control    | POST /api/subtasks/{key}/cancel, /continue, /reattempt          | Run control                                             |

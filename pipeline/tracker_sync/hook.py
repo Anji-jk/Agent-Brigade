@@ -31,8 +31,10 @@ class StorySync:
         story_key: str,
         branch: str,
         engine: Engine,
+        round: int = 1,
     ) -> None:
         self.tracker, self.names, self.run_id = tracker, names, run_id
+        self.round = round
         self.story_key, self.branch, self.engine = story_key, branch, engine
         self.space = story_key.rsplit("-", 1)[0]
         self.journal = Journal(run_dir)
@@ -59,7 +61,13 @@ class StorySync:
             for k, t in result.tasks.items()
         ]
         return StoryFacts(
-            self.story_key, self.epic_key(), self.branch, tasks, finished, result.text()
+            self.story_key,
+            self.epic_key(),
+            self.branch,
+            tasks,
+            finished,
+            result.text(),
+            self.round,
         )
 
     def update(self, result: StoryResult, running: set[str], finished: bool = False) -> list[str]:
@@ -96,6 +104,6 @@ def make_sync(
     branch = str((plan.get("config") or {}).get("branch") or "")
     if not story:
         return None
-    return StorySync(
-        tracker, StatusNames.from_settings(settings), run_dir, run_id, story, branch, engine
-    )
+    names = StatusNames.from_settings(settings)
+    rounds = 1 + len(plan.get("additions") or [])
+    return StorySync(tracker, names, run_dir, run_id, story, branch, engine, rounds)

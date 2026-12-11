@@ -122,3 +122,10 @@ def test_a_failed_task_and_finished_the_story_is_in_review_with_the_error_label(
 def test_finished_only_because_a_person_must_act_the_story_stays_in_progress():
     got = wanted_for(facts(task(status=NEEDS_PERSON, attempts=1), finished=True))["SMT-61"]
     assert got.status == IN_PROGRESS and ids(got) == ["story:started"]
+
+
+def test_a_second_round_of_building_posts_its_own_story_comments():
+    done = StoryFacts(
+        "SMT-61", None, "agent/RUN", [task(status=MERGED, attempts=1)], True, "REPORT", round=2
+    )
+    assert ids(wanted_for(done)["SMT-61"]) == ["story:started:2", "story:report:unmerged:2"]

@@ -47,7 +47,7 @@ class JiraTracker:
     # ---------- reads ----------
 
     def read_story(self, key: str) -> Story:
-        return story.read_story(self.client, key, self.space or None)
+        return story.read_story(self.client, key, self.space or None, self.names.done)
 
     def read_backlog(self, limit: int = backlog.MAX_ITEMS) -> tuple[BacklogItem, ...]:
         return backlog.read_backlog(self.client, self.space, limit)
