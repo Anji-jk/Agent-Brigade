@@ -31,11 +31,12 @@ def story_in(status: str):
 
 def publish_in(fake, raw, names=NAMES):
     seen = view(fake)
-    checked = check_plan(raw, seen, "SMT")
+    tracker = fake.tracker(names=NAMES)
+    checked = check_plan(raw, seen, tracker, "SMT")
     assert checked.ok, checked.problems
     return publish(
         checked.plan,
-        fake.tracker(names=NAMES),
+        tracker,
         "SMT",
         basis_of(checked.plan, seen),
         NO_FACTS,
